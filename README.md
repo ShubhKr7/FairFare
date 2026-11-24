@@ -92,6 +92,8 @@
 - **Express.js** - Web framework
 - **MongoDB** - NoSQL database
 - **Mongoose** - MongoDB ODM
+- **MongoDB Change Streams** - Database change capture
+- **Apache Kafka** - Partitioned event streaming
 - **JWT** - Authentication tokens
 - **bcrypt** - Password hashing
 - **Cloudinary** - Image storage
@@ -163,6 +165,28 @@ To run the application inside Docker containers (avoiding local machine node ver
 3. **Access the application**
    - Frontend: `http://localhost:5173`
    - Backend: `http://localhost:8000`
+
+---
+
+## ⚡ CDC Event Streaming
+
+The CDC worker watches MongoDB Change Streams and publishes sanitized events to Kafka.
+
+```bash
+docker compose up --build mongo mongo-init kafka cdc
+```
+
+Monitored collections:
+- `users`
+- `expenses`
+- `groups`
+- `notifications`
+
+Kafka topics use the `fairfare.<collection>` naming pattern. Events are keyed by document ID,
+and resume tokens are persisted in MongoDB's `cdc_checkpoints` collection after Kafka acknowledgment.
+
+Sensitive user fields such as `password`, `googleId`, `fcmToken`, `upiId`, `legalAgreements`,
+and `profilePhotoId` are excluded before Kafka publication.
 
 ---
 

@@ -1436,8 +1436,6 @@ const updateFriendBalance = async (req, res) => {
         throw new Error("Balance already settled");
       }
 
-      let userIncrement, friendIncrement;
-
       if (action === "paid") {
         userIncrement = value;
         friendIncrement = -value;
@@ -1511,11 +1509,13 @@ const updateFriendBalance = async (req, res) => {
     /* =================================================================== */
 
     /* ================= SNAPSHOT: EXPENSE APPLY ================= */
-    try {
-      await applyExpenseCreate(savedExpense);
-    } catch (snapshotErr) {
+    // Full aggregation rebuild of each affected user's financial snapshot.
+    // Expensive on large datasets, so run it AFTER the response is sent to
+    // avoid holding up the request (snapshots are a derived cache, not the
+    // source of truth — the balances + expense are already committed above).
+    applyExpenseCreate(savedExpense).catch((snapshotErr) => {
       console.error("Snapshot expense apply failed:", snapshotErr);
-    }
+    });
     /* =========================================================== */
 
     /* ================= INVALIDATE AI CACHE ================= */

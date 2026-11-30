@@ -1492,58 +1492,71 @@ const updateFriendBalance = async (req, res) => {
       userToNotifyAs = user;
     });
 
-    /* ================= SNAPSHOT: FRIEND BALANCE UPDATE ================= */
-    try {
-      await UserFinancialSnapshot.updateOne(
-        { userId: userIdObj, "friends.friendId": friendIdObj },
-        { $inc: { "friends.$.netBalance": userIncrement } }
-      );
+    // Return after the transaction commits; defer non-critical post-commit work.
+    setImmediate(() => {
+      void (async () => {
+        /* ============ SNAPSHOT: FRIEND BALANCE UPDATE ============ */
+        try {
+          await UserFinancialSnapshot.updateOne(
+            { userId: userIdObj, "friends.friendId": friendIdObj },
+            { $inc: { "friends.$.netBalance": userIncrement } }
+          );
 
-      await UserFinancialSnapshot.updateOne(
-        { userId: friendIdObj, "friends.friendId": userIdObj },
-        { $inc: { "friends.$.netBalance": friendIncrement } }
-      );
-    } catch (snapshotErr) {
-      console.error("Snapshot friend balance update failed:", snapshotErr);
-    }
-    /* =================================================================== */
+          await UserFinancialSnapshot.updateOne(
+            { userId: friendIdObj, "friends.friendId": userIdObj },
+            { $inc: { "friends.$.netBalance": friendIncrement } }
+          );
+        } catch (snapshotErr) {
+          console.error("Snapshot friend balance update failed:", snapshotErr);
+        }
+        /* ============================================================ */
 
-    /* ================= SNAPSHOT: EXPENSE APPLY ================= */
-    // Full aggregation rebuild of each affected user's financial snapshot.
-    // Expensive on large datasets, so run it AFTER the response is sent to
-    // avoid holding up the request (snapshots are a derived cache, not the
-    // source of truth — the balances + expense are already committed above).
-    applyExpenseCreate(savedExpense).catch((snapshotErr) => {
-      console.error("Snapshot expense apply failed:", snapshotErr);
-    });
-    /* =========================================================== */
+        /* ================= SNAPSHOT: EXPENSE APPLY ================ */
+        // Full aggregation rebuild of each affected user's financial snapshot.
+        // Expensive on large datasets, so run it AFTER the response is sent.
+        // Snapshots are a derived cache, not the source of truth — the
+        // balances + expense are already committed in the transaction above.
+        try {
+          await applyExpenseCreate(savedExpense);
+        } catch (snapshotErr) {
+          console.error("Snapshot expense apply failed:", snapshotErr);
+        }
+        /* ============================================================ */
 
-    /* ================= INVALIDATE AI CACHE ================= */
-    invalidateAICache(userIdObj);
-    invalidateAICache(friendIdObj);
-    /* ======================================================= */
+        // Send notifications AFTER commit
+        if (friendToNotify?.fcmToken) {
+          try {
+            await sendOneNotification(
+              friendToNotify.fcmToken,
+              "Balance Updated",
+              `Your transaction with ${userToNotifyAs.username} has been updated.`
+            );
+          } catch (fcmErr) {
+            console.error("Error sending balance update notification:", fcmErr);
+          }
+        }
 
-    // Send notifications AFTER commit
-    if (friendToNotify?.fcmToken) {
-      sendOneNotification(
-        friendToNotify.fcmToken,
-        "Balance Updated",
-        `Your transaction with ${userToNotifyAs.username} has been updated.`
-      );
-    }
+        // create activity entry
+        try {
+          await Notification.create({
+            recipient: owedUser._id,
+            sender: payer._id,
+            type: "payment_received",
+            message: `₹${value} received`,
+            referenceId: savedExpense._id,
+          });
+        } catch (notifErr) {
+          console.error("Error creating payment received activity:", notifErr);
+        }
 
-    // create activity entry
-    try {
-      await Notification.create({
-        recipient: owedUser._id,
-        sender: payer._id,
-        type: "payment_received",
-        message: `₹${value} received`,
-        referenceId: savedExpense._id,
+        /* ================= INVALIDATE AI CACHE ================= */
+        invalidateAICache(userIdObj);
+        invalidateAICache(friendIdObj);
+        /* ======================================================= */
+      })().catch((postCommitErr) => {
+        console.error("Post-commit balance processing failed:", postCommitErr);
       });
-    } catch (notifErr) {
-      console.error("Error creating payment received activity:", notifErr);
-    }
+    });
 
     return res.status(200).json({
       message: "Friend balance updated & expense added",

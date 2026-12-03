@@ -1492,7 +1492,41 @@ const updateFriendBalance = async (req, res) => {
       userToNotifyAs = user;
     });
 
-    // Return after the transaction commits; defer non-critical post-commit work.
+    // Fetch updated balances after transaction commits
+    const updatedUser = await User.findOne({ email: userEmail });
+    const updatedFriend = await User.findOne({ email: friendEmail });
+
+    const userFriendRecord = updatedUser.friends.find(
+      (f) => f.friend.toString() === friendIdObj.toString()
+    );
+    const friendUserRecord = updatedFriend.friends.find(
+      (f) => f.friend.toString() === userIdObj.toString()
+    );
+
+    const balances = {
+      [userIdObj.toString()]: userFriendRecord?.balance ?? 0,
+      [friendIdObj.toString()]: friendUserRecord?.balance ?? 0
+    };
+
+    // Populate expense with paidBy, owedBy.user, and group for complete response
+    const populatedExpense = await Expense.findById(savedExpense._id)
+      .populate("paidBy", "username email profilePhotoUrl upiId")
+      .populate("owedBy.user", "username email profilePhotoUrl upiId")
+      .populate("group", "name");
+
+    // Convert to JSON-safe object with ObjectIds as strings
+    const expenseObj = JSON.parse(JSON.stringify(populatedExpense.toObject()));
+
+    // Add groupName field derived from group.name (must be after toObject)
+    expenseObj.groupName = expenseObj.group?.name || null;
+
+    res.status(200).json({
+      message: "Friend balance updated & expense added",
+      expense: expenseObj,
+      balances,
+    });
+
+    // After the transaction commits; defer non-critical post-commit work.
     setImmediate(() => {
       void (async () => {
         /* ============ SNAPSHOT: FRIEND BALANCE UPDATE ============ */
@@ -1556,11 +1590,6 @@ const updateFriendBalance = async (req, res) => {
       })().catch((postCommitErr) => {
         console.error("Post-commit balance processing failed:", postCommitErr);
       });
-    });
-
-    return res.status(200).json({
-      message: "Friend balance updated & expense added",
-      expense: savedExpense,
     });
   } catch (error) {
     if (error.message === "User or friend not found") {

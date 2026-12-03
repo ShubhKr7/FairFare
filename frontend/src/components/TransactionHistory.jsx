@@ -28,7 +28,6 @@ const TransactionHistory = () => {
   const [amount, setAmount] = useState("");
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(true);
-  const [txLoading, setTxLoading] = useState(true);
   const [activityInfo, setActivityInfo] = useState(null);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -434,7 +433,7 @@ const TransactionHistory = () => {
   };
 
   useEffect(() => {
-    if (!transactions || transactions.length === 0) return;
+    if (!transactions || transactions.length === 0 || loading) return;
 
     const hash = window.location.hash.replace("#", "");
     if (hash) {
@@ -457,7 +456,7 @@ const TransactionHistory = () => {
         handleScroll();
       });
     }
-  }, [transactions]);
+  }, [transactions, loading]);
 
   useEffect(() => {
     handleScroll();
@@ -528,11 +527,8 @@ const TransactionHistory = () => {
       setFriendName(friend?.friend || { username: "Unknown" });
       setNetBalance(friend?.balance || 0);
 
-      // Only set global loading to false if this is the first load
-      if (!silent) setLoading(false);
-
       // 3. Fetch remote data (Transactions & Last Seen)
-      if (!silent) setTxLoading(true);
+      if (!silent) setLoading(true);
 
       // If a URL hash is present (deep link to specific tx), load all transactions
       // so we can guarantee the linked tx is in the list. Otherwise paginate.
@@ -568,7 +564,7 @@ const TransactionHistory = () => {
       toast.error("Error fetching data!");
       console.error(err);
     } finally {
-      setTxLoading(false);
+      setLoading(false);
     }
   }
 
@@ -642,6 +638,7 @@ const TransactionHistory = () => {
     const newNet = isUserPayer ? netBalance - txAmount : netBalance + txAmount;
 
     try {
+      setLoading(true);
       await api.delete(`${API_BASE}/expenses/${targetId}`);
     } catch (error) {
       console.warn("Backend delete route pending or error:", error);
@@ -649,6 +646,7 @@ const TransactionHistory = () => {
       setTransactions((prev) => prev.filter((t) => t._id !== targetId));
       setNetBalance(newNet);
       setDeleteConfirm(null);
+      setLoading(false);
       setDeleteSuccessOverlay(true);
       setTimeout(() => setDeleteSuccessOverlay(false), 2200);
     }
@@ -1284,7 +1282,7 @@ const TransactionHistory = () => {
                 </h2>
 
                 <div className="flex items-center overflow-hidden">
-                  {(txLoading || loading) ? (
+                  {loading ? (
                     <div className="flex items-center gap-1 py-0.5">
                       <div className="w-1 h-1 bg-indigo-500 rounded-full animate-pulse"></div>
                       <span className="text-[9px] font-mono text-indigo-400/70 animate-pulse tracking-tight">
@@ -1318,16 +1316,16 @@ const TransactionHistory = () => {
             </button>
             <motion.button
               onClick={confirmSettle}
-              disabled={loading || txLoading}
-              className={`flex items-center gap-1 px-2 py-1.5 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md transition-all duration-200 ${loading || txLoading
+              disabled={loading}
+              className={`flex items-center gap-1 px-2 py-1.5 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md transition-all duration-200 ${loading
                   ? "opacity-50 cursor-not-allowed"
                   : "hover:from-indigo-500 hover:to-violet-500"
                 }`}
               title="Settle Up"
-              whileTap={!(loading || txLoading) ? { scale: 0.95 } : {}}
-              whileHover={!(loading || txLoading) ? { scale: 1.03 } : {}}
+              whileTap={!loading ? { scale: 0.95 } : {}}
+              whileHover={!loading ? { scale: 1.03 } : {}}
             >
-              {loading || txLoading ? (
+              {loading ? (
                 <motion.span
                   animate={{ opacity: [0.5, 1, 0.5] }}
                   transition={{ duration: 1.5, repeat: Infinity }}
@@ -1407,7 +1405,7 @@ const TransactionHistory = () => {
         className="flex-1 overflow-y-auto p-4 custom-scrollbar relative z-0"
       >
         <div className="max-w-3xl mx-auto space-y-6">
-          {(txLoading || loading) ? (
+          {loading ? (
             <div className="h-full flex flex-col items-center justify-center space-y-4">
               {/* Sequential pulse bars for transaction list loading */}
               {[1, 2, 3].map((i) => (

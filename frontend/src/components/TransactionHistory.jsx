@@ -557,8 +557,8 @@ const TransactionHistory = () => {
       }
 
       // Extract activity info
-      if (txRes.data.lastAtive) {
-        setActivityInfo({ lastAtive: txRes.data.lastAtive });
+      if (txRes.data.lastActive) {
+        setActivityInfo({ lastActive: txRes.data.lastActive });
       } else if (txRes.data.updatedAt) {
         setActivityInfo({ updatedAt: txRes.data.updatedAt });
       } else {
@@ -698,12 +698,22 @@ const TransactionHistory = () => {
     setShowPaidConfirm(true);
   };
 
+  const appendTransaction = (expense) => {
+    if (!expense) return;
+    setTransactions((prev) => {
+      // Prevent duplicate expense if already in array
+      if (prev.some((t) => t._id === expense._id)) {
+        return prev;
+      }
+      return [...prev, expense];
+    });
+  };
+
   const handlePaid = async () => {
     setShowPaidConfirm(false);
     const paidAmount = Math.abs(amount);
     try {
-      setLoading(true);
-      await api.post(`${API_BASE}/user/update-friend-balance`, {
+      const res = await api.post(`${API_BASE}/user/update-friend-balance`, {
         userEmail: storedUser?.email,
         friendEmail: friendName?.email,
         amount: paidAmount,
@@ -711,17 +721,18 @@ const TransactionHistory = () => {
         note: text,
         friendFcmToken: friendName?.fcmToken,
       });
+      // Use response data directly: update balance and append expense
+      if (res.data.balances) {
+        setNetBalance(res.data.balances[userId?.toString()]);
+      }
+      appendTransaction(res.data.expense);
       setSuccessOverlay({ type: "paid", amount: paidAmount });
       setTimeout(() => setSuccessOverlay(null), 2000);
       setAmount("");
       setText("");
-      // Silent refetch to avoid flickering
-      await fetchData(storedUser, true);
     } catch (error) {
       toast.error("Error updating friend balance (paid)");
       console.error("Error updating friend balance (paid):", error);
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -747,8 +758,7 @@ const TransactionHistory = () => {
     setShowReceivedConfirm(false);
     const receivedAmount = Math.abs(amount);
     try {
-      setLoading(true);
-      await api.post(`${API_BASE}/user/update-friend-balance`, {
+      const res = await api.post(`${API_BASE}/user/update-friend-balance`, {
         userEmail: storedUser?.email,
         friendEmail: friendName?.email,
         amount: receivedAmount,
@@ -756,17 +766,18 @@ const TransactionHistory = () => {
         note: text,
         friendFcmToken: friendName?.fcmToken,
       });
+      // Use response data directly: update balance and append expense
+      if (res.data.balances) {
+        setNetBalance(res.data.balances[userId?.toString()]);
+      }
+      appendTransaction(res.data.expense);
       setSuccessOverlay({ type: "received", amount: receivedAmount });
       setTimeout(() => setSuccessOverlay(null), 2000);
       setAmount("");
       setText("");
-      // Silent refetch to avoid flickering
-      await fetchData(storedUser, true);
     } catch (error) {
       toast.error("Error updating friend balance (received)");
       console.error("Error updating friend balance (received):", error);
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -806,9 +817,9 @@ const TransactionHistory = () => {
 
     const settledAmount = Math.abs(currentBalance);
     try {
-      setLoading(true);
+      let res;
       if (currentBalance > 0) {
-        await api.post(`${API_BASE}/user/update-friend-balance`, {
+        res = await api.post(`${API_BASE}/user/update-friend-balance`, {
           userEmail: storedUser?.email,
           friendEmail: friendName?.email,
           amount: currentBalance,
@@ -817,7 +828,7 @@ const TransactionHistory = () => {
           friendFcmToken: friendName?.fcmToken,
         });
       } else {
-        await api.post(`${API_BASE}/user/update-friend-balance`, {
+        res = await api.post(`${API_BASE}/user/update-friend-balance`, {
           userEmail: storedUser?.email,
           friendEmail: friendName?.email,
           amount: Math.abs(currentBalance),
@@ -826,15 +837,17 @@ const TransactionHistory = () => {
           friendFcmToken: friendName?.fcmToken,
         });
       }
-      await fetchData(storedUser, true);
+      // Use response data directly: update balance and append expense
+      if (res.data.balances) {
+        setNetBalance(res.data.balances[userId?.toString()]);
+      }
+      appendTransaction(res.data.expense);
       setNetBalance(0);
       // Show the settle celebration overlay
       setSuccessOverlay({ type: "settled", amount: settledAmount });
       setTimeout(() => setSuccessOverlay(null), 3000);
     } catch (error) {
       toast.error("Please refresh the page first!");
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -854,7 +867,7 @@ const TransactionHistory = () => {
   const getActivityText = () => {
     if (!activityInfo) return "NO_ACTIVITY_DATA";
 
-    const value = activityInfo.lastAtive || activityInfo.updatedAt;
+    const value = activityInfo.lastActive || activityInfo.updatedAt;
     if (!value) return "NO_ACTIVITY_DATA";
 
     const lastSeenDate = new Date(value);
@@ -868,7 +881,7 @@ const TransactionHistory = () => {
       }
     }
 
-    if (activityInfo.lastAtive && diffInSeconds <= 10) {
+    if (activityInfo.lastActive && diffInSeconds <= 10) {
       return "Active";
     }
 

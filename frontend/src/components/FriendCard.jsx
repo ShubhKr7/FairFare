@@ -1,13 +1,8 @@
-import PropTypes from "prop-types";
 import { useState } from "react";
-import { FaTrash, FaCopy } from "react-icons/fa";
-import { FiLink } from "react-icons/fi";
-import { MdOutlineCurrencyExchange } from "react-icons/md";
-import axios from "axios";
+import { FaCopy } from "react-icons/fa";
 import { QRCodeCanvas } from "qrcode.react";
 import { FaHistory } from "react-icons/fa"; // history icon
 import { toast } from "react-hot-toast";
-import { Link } from "react-router-dom";
 import { useNavigate } from "react-router-dom";
 import api from "../utils/api";
 import { guardOfflineAction } from "../utils/offlineGuard";

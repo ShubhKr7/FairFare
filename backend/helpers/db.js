@@ -11,9 +11,8 @@
 //   the server stops. This gives us production-faithful behavior with zero
 //   side effects.
 //
-//   This helper wraps the connect/disconnect lifecycle so every test tier
-//   uses the SAME pattern. If the pattern changes later (e.g. we switch to a
-//   Dockerized Mongo), only this file changes.
+//   We use MongoMemoryReplSet (not standalone MongoMemoryServer) because
+//   Mongoose transactions require replica set mode to work.
 //
 // USAGE
 //   import { connectTestDb, disconnectTestDb, clearDb } from "../../helpers/db.js";
@@ -23,18 +22,18 @@
 //   afterAll(async () => { await disconnectTestDb(); });
 // =============================================================================
 
-import { MongoMemoryServer } from "mongodb-memory-server";
+import { MongoMemoryReplSet } from "mongodb-memory-server";
 import mongoose from "mongoose";
 
-let mongo; // holds the in-memory server instance for teardown
+let mongo; // holds the in-memory replica set instance for teardown
 
 /**
- * Start an in-memory MongoDB and connect mongoose to it.
+ * Start an in-memory MongoDB replica set and connect mongoose to it.
  * Also overrides process.env.MONGO_URI so any module that reads it
  * (e.g. db/mongoDb.js) points at the test instance.
  */
 export async function connectTestDb() {
-  mongo = await MongoMemoryServer.create();
+  mongo = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
   const uri = mongo.getUri();
 
   process.env.MONGO_URI = uri; // redirect db/mongoDb.js to the test instance

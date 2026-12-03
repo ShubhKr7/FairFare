@@ -54,7 +54,10 @@ const getUserFriendExpenses = async (req, res) => {
       query = query.limit(parsedLimit + 1);
     }
 
-    const expenses = await query.lean();
+    const [expenses, friend] = await Promise.all([
+      query.lean(),
+      User.findById(friendId).select("lastActive updatedAt").lean(),
+    ]);
 
     // Determine hasMore and trim the extra item
     let hasMore = false;
@@ -76,13 +79,11 @@ const getUserFriendExpenses = async (req, res) => {
     }));
 
     // Fetch friend's activity status
-    const friend = await User.findById(friendId).select("lastActive updatedAt").lean();
-
     const friendActivity = {};
     if (friend) {
       if (friend.lastActive) {
-        friendActivity.lastAtive = friend.lastActive;
-      } else {
+        friendActivity.lastActive = friend.lastActive;
+      } else if (friend.updatedAt) {
         friendActivity.updatedAt = friend.updatedAt;
       }
     }

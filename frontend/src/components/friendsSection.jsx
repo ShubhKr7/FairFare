@@ -1,17 +1,18 @@
 /* eslint-disable react/prop-types */
-import { useEffect, useState } from "react";
+import { useState, useMemo } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import FriendCard from "./FriendCard";
 import toast from "react-hot-toast";
 import api from "../utils/api";
-import { updateDashboardSnapshot } from "../utils/dashboardCache";
 import { guardOfflineAction } from "../utils/offlineGuard";
 
+const API_BASE = import.meta.env.VITE_API_BASE_URL;
+
 const FriendsSection = ({ user }) => {
-  const [friends, setFriends] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
-  const API_BASE = import.meta.env.VITE_API_BASE_URL;
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   const getInitials = (name) =>
     name
@@ -23,62 +24,8 @@ const FriendsSection = ({ user }) => {
           .join("")
       : "U";
 
-  useEffect(() => {
-    if (user?.friends) {
-      setFriends(user.friends); // Initial load
-    }
-  }, [user]);
-
-  // 🔁 POLLING: Update balances every 2 seconds
-  useEffect(() => {
-    const fetchUpdatedBalances = async () => {
-      if (!navigator.onLine) return;
-      try {
-        const res = await api.post(
-          `${API_BASE}/user/get-updated-friend-balances`,
-          { userId: user?._id }
-        );
-
-        const updatedData = res.data; // [{ friendId, balance }]
-        // Assuming `setFriends` updates the friends list with the new balances
-        setFriends((prevFriends) => {
-          const updatedFriends = prevFriends?.map((friend) => {
-            // Find matching friend in updated data
-            const updatedFriend = updatedData.find(
-              (data) =>
-                data?.friendId?.toString() === friend?.friend?._id?.toString()
-            );
-
-            if (!updatedFriend) return friend;
-
-            // Update balance, username, and profile photo safely
-            return {
-              ...friend,
-              balance: updatedFriend.balance ?? friend.balance,
-              friend: {
-                ...friend.friend,
-                username: updatedFriend.username ?? friend.friend.username,
-                profilePhotoUrl:
-                  updatedFriend.profilePhotoUrl ??
-                  friend.friend.profilePhotoUrl,
-              },
-            };
-          });
-
-          updateDashboardSnapshot(user?._id, { friends: updatedFriends });
-          return updatedFriends;
-        });
-      } catch (err) {
-        console.error("Error fetching updated friend balances:", err);
-      }
-    };
-
-    const interval = setInterval(() => {
-      fetchUpdatedBalances();
-    }, 2000); // Every 2 seconds
-
-    return () => clearInterval(interval); // Cleanup
-  }, [API_BASE, user?._id]);
+  // Use user.friends directly from props (data comes from Dashboard via React Query)
+  const friends = useMemo(() => user?.friends || [], [user?.friends]);
 
   const handleDeleteFriend = async (friendIdToDelete) => {
     if (!guardOfflineAction()) return;
@@ -91,22 +38,15 @@ const FriendsSection = ({ user }) => {
       });
 
       if (res.status === 200) {
-        setFriends((prev) => {
-          const updatedFriends = prev.filter(
-            (f) => f.friend?._id !== friendIdToDelete
-          );
-          updateDashboardSnapshot(user?._id, { friends: updatedFriends });
-          return updatedFriends;
-        });
+        queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+        queryClient.invalidateQueries({ queryKey: ["friendBalances", user?._id] });
         toast.success("Friend removed successfully!");
       }
     } catch (error) {
       console.error("Failed to delete friend:", error);
-      // Extract error message from backend response
       const errorMessage = error.response?.data?.message || "Could not delete friend. Try again.";
       const balance = error.response?.data?.balance;
-      
-      // Show balance info if available
+
       if (balance !== undefined) {
         toast.error(`${errorMessage} Current balance: ₹${Math.abs(balance).toFixed(2)}`);
       } else {
@@ -118,16 +58,6 @@ const FriendsSection = ({ user }) => {
   const filteredFriends = friends.filter((f) =>
     f.friend?.username?.toLowerCase().includes(searchQuery.toLowerCase())
   );
-
-  const handleUpdateFriendBalance = (email, newBalance) => {
-    setFriends((prev) => {
-      const updatedFriends = prev.map((f) =>
-        f?.friend?.email === email ? { ...f, balance: newBalance } : f
-      );
-      updateDashboardSnapshot(user?._id, { friends: updatedFriends });
-      return updatedFriends;
-    });
-  };
 
   // Split and sort
   const sortedFriends = [
@@ -317,7 +247,6 @@ const FriendsSection = ({ user }) => {
               balance={f.balance}
               index={index}
               handleDeleteFriend={() => handleDeleteFriend(f.friend?._id)}
-              updateFriendBalance={handleUpdateFriendBalance}
             />
           ))
         )}

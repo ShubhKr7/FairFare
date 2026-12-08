@@ -4,13 +4,28 @@ import router from './App.jsx'
 import './index.css'
 import { RouterProvider } from 'react-router-dom'
 import devToolsBlocker from './utils/devToolsBlocker'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 // Initialize dev tools blocker (only runs in production)
 devToolsBlocker.init();
 
+// Create QueryClient with sensible defaults
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 30000, // 30 seconds
+      gcTime: 5 * 60 * 1000, // 5 minutes
+      refetchOnWindowFocus: false,
+      retry: 1,
+    },
+  },
+})
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
+    <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
+    </QueryClientProvider>
   </StrictMode>,
 )
 

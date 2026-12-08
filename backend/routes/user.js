@@ -31,6 +31,7 @@ import {
   googleAuth,
   checkUsernameAvailability,
   getAiUsage,
+  getDashboardData,
 } from "../controllers/user.js";
 import upload from "../middleware/multer.js";
 import { auth } from "../middleware/auth.js";
@@ -75,6 +76,7 @@ router.get("/last-updated-at/:id", auth, getUserLastUpdatedAt);
 router.get("/ai-usage/:id", auth, getAiUsage);
 router.get("/public/:id", publicUserDetails);
 router.get("/friend-suggestions/:userId", auth, getFriendSuggestions);
+router.get("/dashboard/:id", auth, getDashboardData);
 router.get("/:id", auth, userDetails);
 
 //DELETE routes

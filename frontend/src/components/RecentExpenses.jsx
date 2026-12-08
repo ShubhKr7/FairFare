@@ -1,33 +1,25 @@
 import ExpenseCard from "./expenseCard"; // Make sure this path is correct based on your folder structure
 import { Link } from "react-router-dom";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { guardOfflineAction } from "../utils/offlineGuard";
 
-const RecentExpenses = (user) => {
+const RecentExpenses = ({ user }) => {
   const [recentExpenses, setRecentExpenses] = useState([]);
 
-  useEffect(() => {
-    if (user) {
-      try {
-        const parsedUser = user?.user;
-
-        if (
-          parsedUser?.recentExpense &&
-          Array.isArray(parsedUser.recentExpense)
-        ) {
-          // Sort expenses by createdAt in descending order (most recent first)
-          const sortedExpenses = [...parsedUser.recentExpense].sort(
-            (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
-          );
-          // Take the top 4 expenses after sorting.
-          const topExpenses = sortedExpenses.slice(0, 3);
-          setRecentExpenses(topExpenses);
-        }
-      } catch (error) {
-        console.error("Error parsing user from localStorage:", error);
-      }
+  // Use useMemo to compute sorted expenses from user.recentExpense
+  const sortedExpenses = useMemo(() => {
+    if (!user?.recentExpense || !Array.isArray(user.recentExpense)) {
+      return [];
     }
-  }, [user]);
+    // Sort expenses by createdAt in descending order (most recent first)
+    return [...user.recentExpense].sort(
+      (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+    ).slice(0, 3);
+  }, [user?.recentExpense]);
+
+  useEffect(() => {
+    setRecentExpenses(sortedExpenses);
+  }, [sortedExpenses]);
 
   return (
     <div className="flex flex-col bg-transparent">

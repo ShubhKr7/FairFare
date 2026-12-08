@@ -13,7 +13,6 @@ const FriendCard = ({
   index,
   balance,
   handleDeleteFriend,
-  updateFriendBalance,
 }) => {
   const [showDropdown, setShowDropdown] = useState(false);
   const [settleAmount, setSettleAmount] = useState(balance);
@@ -48,7 +47,6 @@ const FriendCard = ({
         action: "paid",
       });
       balance = parseFloat((Number(balance) + amount).toFixed(2));
-      updateFriendBalance(friend?.email, balance);
       setSettleAmount(balance);
       setShowDropdown(false);
       setShowQRCode(false);
@@ -69,7 +67,6 @@ const FriendCard = ({
         action: "received",
       });
       balance = parseFloat((Number(balance) - amount).toFixed(2));
-      updateFriendBalance(friend?.email, balance);
       setSettleAmount(balance);
       setShowDropdown(false);
       setShowQRCode(false);
@@ -113,7 +110,6 @@ const FriendCard = ({
         );
       }
       balance = 0;
-      updateFriendBalance(friend?.email, balance);
       setSettleAmount(0);
     } catch (error) {
       toast.error("Please refresh the page first!");

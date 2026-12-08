@@ -1,17 +1,19 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, Suspense, lazy } from "react";
 import Cookies from "js-cookie";
+import { useDashboardData, useFriendBalances } from "../hooks/useDashboardData";
 import TripsSection from "./TripsSection";
 import FairFareCard from "./FairFareCard";
-import FriendsSection from "./friendsSection";
-import RecentExpenses from "./RecentExpenses";
 import TopNavbar from "./TopNavbar";
 import NotificationBanner from "./NotificationBanner";
 import { requestNotificationPermission } from "../../notifications";
 import api from "../utils/api";
-import TermsPopup from "./TermsPopup";
 import QuickActions from "./QuickActions";
 import QuickAddExpenseModal from "./QuickAddExpenseModal";
 import { motion } from "framer-motion";
+
+// Code split below-fold components
+const FriendsSectionLazy = lazy(() => import("./friendsSection"));
+const RecentExpensesLazy = lazy(() => import("./RecentExpenses"));
 import { getDashboardSnapshot, saveDashboardSnapshot } from "../utils/dashboardCache";
 import { guardOfflineAction } from "../utils/offlineGuard";
 
@@ -64,12 +66,47 @@ const headerDrop = {
 };
 
 const Dashboard = () => {
-  const [user, setUser] = useState(null);
   const [isMobile, setIsMobile] = useState(false);
   const [showQuickExpense, setShowQuickExpense] = useState(false);
+  const [userFromStorage, setUserFromStorage] = useState(null);
   const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
-  // --- LOGIC SECTION (Unchanged) ---
+  // Fetch dashboard data using React Query (single request, cached)
+  const { data: dashboardData, refetch } = useDashboardData();
+
+  // Get user from dashboard data or localStorage fallback
+  const user = dashboardData?.user || userFromStorage;
+
+  // Fetch friend balances with optimized polling (15s instead of 2s)
+  const { data: friendBalances } = useFriendBalances(user?._id, !!user);
+
+  // Merge polled friend balances onto user.friends for child sections
+  const userWithBalances = useMemo(() => {
+    if (!user) return null;
+    if (!Array.isArray(friendBalances) || !user.friends) return user;
+
+    const updatedFriends = user.friends.map((friend) => {
+      const updatedFriend = friendBalances.find(
+        (data) => data?.friendId?.toString() === friend?.friend?._id?.toString()
+      );
+      if (!updatedFriend) return friend;
+
+      return {
+        ...friend,
+        balance: updatedFriend.balance ?? friend.balance,
+        friend: {
+          ...friend.friend,
+          username: updatedFriend.username ?? friend.friend.username,
+          profilePhotoUrl:
+            updatedFriend.profilePhotoUrl ?? friend.friend.profilePhotoUrl,
+        },
+      };
+    });
+
+    return { ...user, friends: updatedFriends };
+  }, [user, friendBalances]);
+
+  // --- LOGIC SECTION ---
   useEffect(() => {
     const handleResize = () => {
       setIsMobile(window.innerWidth <= 768);
@@ -83,78 +120,76 @@ const Dashboard = () => {
     handleScrollTop();
   }, []);
 
+  // Load user from localStorage / IndexedDB snapshot immediately for fast/offline initial render
   useEffect(() => {
-    async function getDetails() {
+    let isMounted = true;
+    const loadInitialUser = async () => {
+      try {
+        const stored = localStorage.getItem("user");
+        if (stored && isMounted) {
+          setUserFromStorage(JSON.parse(stored));
+        }
+        const userId = Cookies.get("id");
+        if (userId) {
+          const cachedUser = await getDashboardSnapshot(userId);
+          if (cachedUser && isMounted) {
+            setUserFromStorage(cachedUser);
+          }
+        }
+      } catch (e) {
+        console.error("Failed to load cached user:", e);
+      }
+    };
+    loadInitialUser();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // Persist fresh dashboard user data for offline fallback
+  useEffect(() => {
+    const userId = Cookies.get("id");
+    if (userId && dashboardData?.user) {
+      saveDashboardSnapshot(userId, dashboardData.user);
+    }
+  }, [dashboardData?.user]);
+
+  // Sync FCM token without making an extra GET /user/:id request
+  useEffect(() => {
+    if (!user?._id || !navigator.onLine) return;
+
+    async function syncFcmToken() {
       const userId = Cookies.get("id");
       if (!userId) return;
 
       localStorage.removeItem("tripMembers");
       localStorage.removeItem("currentGroup");
-      let fcmTokens = [];
-
-      const applyCachedUser = async () => {
-        const cachedUser = await getDashboardSnapshot(userId);
-        if (cachedUser) {
-          setUser(cachedUser);
-        }
-        return cachedUser;
-      };
-
-      await applyCachedUser();
-
-      if (!navigator.onLine) {
-        return;
-      }
 
       try {
-        const response = await api.get(`${API_BASE}/user/${userId}`);
-        const serverUser = response.status === 200 ? response.data?.user : null;
-
-        if (serverUser) {
-          setUser(serverUser);
-          await saveDashboardSnapshot(userId, serverUser);
-          fcmTokens = serverUser.fcmToken || [];
-        }
-
+        const fcmTokens = user.fcmToken || [];
         const fcmToken = await requestNotificationPermission();
-        if (fcmToken && (!fcmTokens.includes(fcmToken) || fcmTokens === null)) {
+        if (fcmToken && !fcmTokens.includes(fcmToken)) {
           await api.post(`${API_BASE}/user/set-fcm-token`, {
             fcmToken,
             userId,
           });
         }
       } catch (err) {
-        console.error("Error fetching user:", err);
-        await applyCachedUser();
+        console.error("Error syncing FCM token:", err);
       }
     }
-    getDetails();
-  }, [API_BASE]);
+
+    syncFcmToken();
+  }, [API_BASE, user?._id, user?.fcmToken]);
 
   useEffect(() => {
-    const handleOnline = async () => {
-      const userId = Cookies.get("id");
-      if (!userId) return;
-
-      try {
-        const response = await api.get(`${API_BASE}/user/${userId}`);
-        const serverUser = response.status === 200 ? response.data?.user : null;
-        if (serverUser) {
-          setUser(serverUser);
-          await saveDashboardSnapshot(userId, serverUser);
-        }
-      } catch (error) {
-        console.error("Error refreshing dashboard after reconnect:", error);
-        const cachedUser = await getDashboardSnapshot(userId);
-        if (cachedUser) {
-          setUser(cachedUser);
-        }
-      }
+    const handleOnline = () => {
+      refetch();
     };
 
     window.addEventListener("online", handleOnline);
     return () => window.removeEventListener("online", handleOnline);
-  }, [API_BASE]);
+  }, [refetch]);
 
   // --- UI SECTION (Redesigned) ---
   return (
@@ -205,7 +240,7 @@ const Dashboard = () => {
               className="bg-zinc-900/50 border border-white/5 rounded-2xl p-1 backdrop-blur-sm overflow-hidden"
             >
               <div className="p-4 md:p-6">
-                <TripsSection user={user} />
+                <TripsSection user={userWithBalances} />
               </div>
             </motion.div>
           </motion.div>
@@ -217,31 +252,34 @@ const Dashboard = () => {
             animate="show"
             className="md:col-span-1 lg:col-span-5 flex flex-col gap-6"
           >
-            {/* Recent Expenses - The 'Ledger' */}
+            {/* Recent Expenses - The 'Ledger' (lazy loaded - below fold) */}
             <motion.div
               variants={popIn}
               className="flex-1 bg-zinc-900/50 border border-white/5 rounded-2xl backdrop-blur-sm overflow-hidden flex flex-col"
             >
               <div className="p-4 md:p-6 flex-1">
-                <RecentExpenses user={user} />
+                <Suspense fallback={<div className="animate-pulse h-72 bg-zinc-800/50 rounded-xl"></div>}>
+                  <RecentExpensesLazy user={userWithBalances} />
+                </Suspense>
               </div>
             </motion.div>
 
-            {/* Friends Section - The 'Contacts' */}
+            {/* Friends Section - The 'Contacts' (lazy loaded - below fold) */}
             {!isMobile && (
               <motion.div
                 variants={popIn}
                 className="bg-zinc-900/50 border border-white/5 rounded-2xl backdrop-blur-sm overflow-hidden"
               >
                 <div className="p-4 md:p-6">
-                  <FriendsSection user={user} />
+                  <Suspense fallback={<div className="animate-pulse h-72 bg-zinc-800/50 rounded-xl"></div>}>
+                    <FriendsSectionLazy user={userWithBalances} />
+                  </Suspense>
                 </div>
               </motion.div>
             )}
           </motion.div>
         </div>
       </div>
-      <TermsPopup user={user} setUser={setUser} />
 
       {/* Quick Add Expense Modal */}
       {showQuickExpense && (

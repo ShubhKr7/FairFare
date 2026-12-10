@@ -66,6 +66,7 @@ const AppLayout = () => {
   const [termsList, setTermsList] = useState([]);
   const [showQuickExpense, setShowQuickExpense] = useState(false);
   const [autoStartVoice, setAutoStartVoice] = useState(false);
+  const [quickAddPrefill, setQuickAddPrefill] = useState(null);
   const [isOffline, setIsOffline] = useState(() => !navigator.onLine);
   const showNavbar = !isPublicRoute(location.pathname);
 
@@ -99,6 +100,24 @@ const AppLayout = () => {
       setAutoStartVoice(true);
       setShowQuickExpense(true);
       // Remove the query param so it doesn't trigger again on refresh
+      window.history.replaceState({}, document.title, location.pathname);
+    }
+
+    // UPI screenshot scanner hands off here: open the quick-add modal already
+    // in the friends section with the captured image/amount/title/friends.
+    if (params.get("quickAdd") === "true") {
+      let prefill = null;
+      try {
+        const raw = sessionStorage.getItem("quickAddPrefill");
+        if (raw) prefill = JSON.parse(raw);
+      } catch (error) {
+        console.error("Could not read quick-add prefill:", error);
+      }
+      if (prefill) {
+        setQuickAddPrefill(prefill);
+        setShowQuickExpense(true);
+      }
+      sessionStorage.removeItem("quickAddPrefill");
       window.history.replaceState({}, document.title, location.pathname);
     }
   }, [location.pathname, location.search]);
@@ -150,6 +169,7 @@ const AppLayout = () => {
   const handleCloseQuickExpense = () => {
     setShowQuickExpense(false);
     setAutoStartVoice(false);
+    setQuickAddPrefill(null);
   };
 
   if (isOffline && location.pathname !== "/dash") {
@@ -223,6 +243,8 @@ const AppLayout = () => {
               isOpen={showQuickExpense}
               onClose={handleCloseQuickExpense}
               autoStartVoice={autoStartVoice}
+              initialMode={quickAddPrefill?.mode}
+              prefill={quickAddPrefill}
             />
           )}
         </>

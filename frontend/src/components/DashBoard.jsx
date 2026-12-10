@@ -8,7 +8,7 @@ import NotificationBanner from "./NotificationBanner";
 import { requestNotificationPermission } from "../../notifications";
 import api from "../utils/api";
 import QuickActions from "./QuickActions";
-import QuickAddExpenseModal from "./QuickAddExpenseModal";
+import UpiScreenshotExpensePopup from "../features/upi-screenshot-expense/UpiScreenshotExpensePopup";
 import { motion } from "framer-motion";
 
 // Code split below-fold components
@@ -283,10 +283,9 @@ const Dashboard = () => {
 
       {/* Quick Add Expense Modal */}
       {showQuickExpense && (
-        <QuickAddExpenseModal
+        <UpiScreenshotExpensePopup
           isOpen={showQuickExpense}
           onClose={() => setShowQuickExpense(false)}
-          user={user}
         />
       )}
     </div>

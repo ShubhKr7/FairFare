@@ -6,11 +6,13 @@ import toast from "react-hot-toast";
 import Cookies from "js-cookie";
 import { motion, AnimatePresence } from "framer-motion";
 
-const QuickAddExpenseModal = ({ isOpen, onClose, user, autoStartVoice }) => {
+const QuickAddExpenseModal = ({ isOpen, onClose, user, autoStartVoice, initialMode, prefill }) => {
     const navigate = useNavigate();
 
     // Mode: "personal" (default), "group", or "friends"
-    const [mode, setMode] = useState("personal");
+    // initialMode + prefill let other flows (e.g. UPI screenshot handoff) open
+    // the modal already inside the friends section with details filled in
+    const [mode, setMode] = useState(initialMode || "personal");
 
     // Personal expense fields
     const [description, setDescription] = useState("");
@@ -55,6 +57,21 @@ const QuickAddExpenseModal = ({ isOpen, onClose, user, autoStartVoice }) => {
             fetchFriends();
         }
     }, [mode]);
+
+    // Prefill from an external handoff (e.g. UPI screenshot scanner)
+    useEffect(() => {
+        if (isOpen && prefill) {
+            if (prefill.description) setDescription(prefill.description);
+            if (prefill.amount) setAmount(prefill.amount);
+            if (Array.isArray(prefill.friends) && prefill.friends.length > 0) {
+                setSelectedFriends(prefill.friends);
+                setIsFriendsFormOpen(true);
+            }
+            // Show the manual fields so the prefilled values are visible/editable
+            setShowManual(true);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isOpen]);
 
     const fetchFriends = async () => {
         try {

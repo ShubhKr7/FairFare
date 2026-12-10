@@ -172,6 +172,33 @@ const UserFinancialSnapshotSchema = new mongoose.Schema({
     lastMonthTotal: { type: Number, default: 0 }
   },
 
+  /* Per-category spending health over a fixed 30-day window, so the AI can
+     judge overspending and name specific cuts. `categories` are sorted by
+     `recent` desc at build time; `topExpenses` are the largest one-offs in
+     the window. All values are derived from Expense at build time — nothing
+     here is user-supplied. */
+  spendingAnalysis: {
+    periodDays: { type: Number, default: 30 },
+    avgDailySpend: { type: Number, default: 0 },
+    categories: [
+      {
+        name: String,
+        recent: { type: Number, default: 0 },     // last 30 days total
+        previous: { type: Number, default: 0 },    // prior 30 days total
+        deltaPct: { type: Number, default: null }, // +150.0 = up, null = no prior
+        count: { type: Number, default: 0 }        // # of recent expenses in category
+      }
+    ],
+    topExpenses: [
+      {
+        title: String,
+        amount: Number,
+        category: String,
+        date: Date
+      }
+    ]
+  },
+
   version: { type: Number, default: 1 },
   lastUpdated: { type: Date, default: Date.now }
 

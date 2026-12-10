@@ -50,32 +50,205 @@ export async function buildFullSnapshot(snapshot, userId) {
   /* ---------- GROUP SPEND ---------- */
   const groups = await Group.find({ members: userId }).lean();
 
-  for (const g of groups) {
-    const expenses = await Expense.find({ group: g._id }).lean();
+  if (groups.length === 0) {
+    snapshot.groups = [];
+  } else {
+    const groupIds = groups.map(g => g._id);
 
-    let yourTotal = 0;
-    let groupTotal = 0;
-    const categoryTotals = {};
-
-    for (const e of expenses) {
-      groupTotal += e.amount;
-      if (String(e.paidBy) === String(userId)) {
-        yourTotal += e.amount;
-        categoryTotals[e.category] =
-          (categoryTotals[e.category] || 0) + e.amount;
+    /* Per-user spend per group (only what user paid) */
+    const userGroupSpending = await Expense.aggregate([
+      { $match: { group: { $in: groupIds }, paidBy: userId } },
+      {
+        $group: {
+          _id: "$group",
+          yourTotalSpend: { $sum: "$amount" },
+          groupTotal: { $sum: "$amount" }
+        }
       }
-    }
+    ]);
 
-    snapshot.groups.push({
-      groupId: g._id,
-      yourTotalSpend: yourTotal,
-      groupTotal,
-      groupName: g.name,
-      topCategory:
-        Object.entries(categoryTotals).sort((a, b) => b[1] - a[1])[0]?.[0],
-      categoryTotals
+    /* Group total (ALL members) per group */
+    const allGroupSpending = await Expense.aggregate([
+      { $match: { group: { $in: groupIds } } },
+      {
+        $group: {
+          _id: "$group",
+          total: { $sum: "$amount" }
+        }
+      }
+    ]);
+
+    const yourSpendMap = {};
+    userGroupSpending.forEach(item => {
+      yourSpendMap[item._id.toString()] = item.yourTotalSpend || 0;
+    });
+
+    const groupTotalMap = {};
+    allGroupSpending.forEach(item => {
+      groupTotalMap[item._id.toString()] = item.total || 0;
+    });
+
+    /* Per-group category totals across ALL group expenses (single query).
+       Groups by (group, category); the group total above already covers the
+       all-members total, so no per-group round trip is needed. */
+    const groupCategoryTotals = await Expense.aggregate([
+      { $match: { group: { $in: groupIds } } },
+      {
+        $group: {
+          _id: { group: "$group", category: "$category" },
+          total: { $sum: "$amount" }
+        }
+      }
+    ]);
+
+    /* Map results back to snapshot groups. categoryTotals is a Map to match
+       the schema declaration (Map of Number), consistent with spending. */
+    snapshot.groups = groups.map(g => {
+      const catTotals = new Map();
+      for (const item of groupCategoryTotals) {
+        if (item._id.group.toString() !== g._id.toString()) continue;
+        const categoryKey = item._id.category || "Uncategorized";
+        catTotals.set(
+          categoryKey,
+          (catTotals.get(categoryKey) || 0) + item.total
+        );
+      }
+      let topCategory = null;
+      let topValue = -1;
+      for (const [cat, val] of catTotals) {
+        if (val > topValue) { topValue = val; topCategory = cat; }
+      }
+      return {
+        groupId: g._id,
+        yourTotalSpend: yourSpendMap[g._id.toString()] || 0,
+        groupTotal: groupTotalMap[g._id.toString()] || 0,
+        groupName: g.name,
+        topCategory,
+        categoryTotals: catTotals
+      };
     });
   }
+
+  /* ---------- TRENDS (30-day windows) ---------- */
+  const now = new Date();
+  const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+  const sixtyDaysAgo = new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000);
+
+  const monthlyExpenses = await Expense.aggregate([
+    { $match: { paidBy: userId, createdAt: { $gte: thirtyDaysAgo } } },
+    {
+      $group: {
+        _id: null,
+        monthlyTotal: { $sum: "$amount" }
+      }
+    }
+  ]);
+
+  const lastMonthExpenses = await Expense.aggregate([
+    { $match: { paidBy: userId, createdAt: { $gte: sixtyDaysAgo, $lt: thirtyDaysAgo } } },
+    {
+      $group: {
+        _id: null,
+        lastMonthTotal: { $sum: "$amount" }
+      }
+    }
+  ]);
+
+  snapshot.trends = {
+    monthlyTotal: monthlyExpenses.length > 0 ? monthlyExpenses[0].monthlyTotal : 0,
+    lastMonthTotal: lastMonthExpenses.length > 0 ? lastMonthExpenses[0].lastMonthTotal : 0
+  };
+
+  /* ---------- SPENDING ANALYSIS (per-category, 30-day windows) ---------- */
+  /* Per-category recent total + count (last 30 days). */
+  const recentByCategory = await Expense.aggregate([
+    { $match: { paidBy: userId, createdAt: { $gte: thirtyDaysAgo } } },
+    {
+      $group: {
+        _id: "$category",
+        recent: { $sum: "$amount" },
+        count: { $sum: 1 }
+      }
+    }
+  ]);
+
+  /* Per-category previous total (30-60 days ago) for the delta. */
+  const previousByCategory = await Expense.aggregate([
+    {
+      $match: {
+        paidBy: userId,
+        createdAt: { $gte: sixtyDaysAgo, $lt: thirtyDaysAgo }
+      }
+    },
+    {
+      $group: {
+        _id: "$category",
+        previous: { $sum: "$amount" }
+      }
+    }
+  ]);
+
+  /* Largest one-off spends in the recent window — the cuts to name. */
+  const topExpenses = await Expense.aggregate([
+    { $match: { paidBy: userId, createdAt: { $gte: thirtyDaysAgo } } },
+    { $sort: { amount: -1 } },
+    { $limit: 10 },
+    {
+      $project: {
+        title: 1,
+        amount: 1,
+        category: 1,
+        date: "$createdAt"
+      }
+    }
+  ]);
+
+  const previousMap = {};
+  previousByCategory.forEach(c => {
+    previousMap[(c._id || "Uncategorized")] = c.previous;
+  });
+
+  /* Union of recent + previous categories, sorted by recent desc. */
+  const catKeys = new Set([
+    ...recentByCategory.map(c => c._id || "Uncategorized"),
+    ...Object.keys(previousMap)
+  ]);
+
+  const analysisCategories = [...catKeys]
+    .map(name => {
+      const recentEntry = recentByCategory.find(
+        c => (c._id || "Uncategorized") === name
+      );
+      const recent = recentEntry?.recent || 0;
+      const count = recentEntry?.count || 0;
+      const previous = previousMap[name] || 0;
+      return {
+        name,
+        recent,
+        previous,
+        count,
+        /* deltaPct: % change recent vs previous; null when no prior spend,
+           so the AI reads "new category" instead of a misleading +Infinity. */
+        deltaPct: previous > 0
+          ? Number((((recent - previous) / previous) * 100).toFixed(1))
+          : (recent > 0 ? null : 0)
+      };
+    })
+    .sort((a, b) => b.recent - a.recent);
+
+  const monthTotal = monthlyExpenses.length > 0 ? monthlyExpenses[0].monthlyTotal : 0;
+
+  snapshot.spendingAnalysis = {
+    periodDays: 30,
+    avgDailySpend: Number((monthTotal / 30).toFixed(2)),
+    categories: analysisCategories,
+    topExpenses: topExpenses.map(e => ({
+      title: e.title,
+      amount: e.amount,
+      category: e.category || "Uncategorized",
+      date: e.date
+    }))
+  };
 
   /* ---------- FRIEND BALANCES ---------- */
   /* ---------- FRIEND BALANCES (SOURCE OF TRUTH: USER MODEL) ---------- */
@@ -84,8 +257,6 @@ export async function buildFullSnapshot(snapshot, userId) {
     .populate("friends.friend", "username")
     .lean();
 
-  console.log(user.friends)
-
   snapshot.friends = (user.friends || [])
     .filter(f => String(f.friend?._id) !== String(userId)) // 🚫 safety: no self
     .map(f => ({
@@ -93,8 +264,6 @@ export async function buildFullSnapshot(snapshot, userId) {
       friendName: f.friend?.username,
       netBalance: f.balance
     }));
-
-  console.log("snapshot", snapshot);
 }
 
 

@@ -1,8 +1,87 @@
 import mongoose from "mongoose";
 import { Expense, User, Notification } from "../models/schema.js";
+import cloudinary from "../config/cloudinary.js";
+import streamifier from "streamifier";
 import { sendMultipleNotifications } from "../controllers/Notifications.js";
 import { applyExpenseDelete } from "./snapshots.js";
 import { invalidateAICache } from "./ai.js";
+import { GoogleGenerativeAI } from "@google/generative-ai";
+
+/**
+ * AI-powered image parsing: send screenshot to Gemini Vision,
+ * extract amount + title. Returns { amount, title } or { amount: null, title: null } on failure.
+ */
+export const parseExpenseImage = async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ amount: null, title: null, error: "No image uploaded" });
+    }
+
+    const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+
+    // Use a vision-capable model to parse the UPI screenshot
+    const model = genAI.getGenerativeModel({
+      model: "gemini-2.5-flash", // vision-capable, fast
+    });
+
+    const prompt = `You are an expense parser for a UPI screenshot splitter app.
+Extract the following from this UPI transaction screenshot:
+1. "amount" — the monetary amount (Number). If no clear amount found, set to null.
+2. "title" — a short payee name or description (String). If no clear title found, set to null.
+Return ONLY a valid JSON object — no markdown, no code fences, no explanation.
+Example: {"amount": 450, "title": "Swiggy order"}
+If nothing found: {"amount": null, "title": null}`.trim();
+
+    // Correct @google/generative-ai inline image format:
+    // { inlineData: { mimeType, data: <base64 string> } }
+    const imageBase64 = req.file.buffer.toString("base64");
+    const result = await model.generateContent([
+      {
+        inlineData: {
+          mimeType: req.file.mimetype || "image/jpeg",
+          data: imageBase64, // base64 string, NOT a Buffer
+        },
+      },
+      { text: prompt },
+    ]);
+
+    const responseText = result.response.text().trim();
+
+    // Strip any code fences if model disobeyed
+    let clean = responseText
+      .replace(/```/g, "")
+      .replace(/^JSON\s*/i, "")
+      .trim();
+
+    let parsed;
+    try {
+      parsed = JSON.parse(clean);
+    } catch {
+      // Fallback: regex extraction
+      const amountMatch = clean.match(/"amount"\s*:\s*(\d+(?:\.\d+)?)/);
+      const titleMatch = clean.match(/"title"\s*:\s*"([^"]+)"/);
+      parsed = {
+        amount: amountMatch ? Number(amountMatch[1]) : null,
+        title: titleMatch ? titleMatch[1] : null,
+      };
+    }
+
+    // Ensure correct types
+    parsed.amount = parsed.amount !== null ? Number(parsed.amount) : null;
+    if (parsed.title !== null && typeof parsed.title !== "string") parsed.title = String(parsed.title);
+
+    if (!parsed.amount && !parsed.title) {
+      parsed = { amount: null, title: null };
+    }
+
+    console.log("AI image parse result:", parsed);
+    return res.status(200).json(parsed);
+  } catch (error) {
+    console.error("AI image parsing error:", error);
+    // Return nulls on failure so the frontend falls back to manual input
+    return res.status(200).json({ amount: null, title: null });
+  }
+};
 
 const getUserFriendExpenses = async (req, res) => {
   try {
@@ -120,6 +199,38 @@ const createPersonalExpense = async (req, res) => {
       return res.status(400).json({ message: "Amount cannot exceed 5,00,000" });
     }
 
+    let imageUrl = null;
+
+    // --- Image upload handling (multer makes req.file available) ---
+    if (req.file) {
+      // Validate: discard if no amount or title
+      if (!parsedAmount || parsedAmount <= 0 || !description?.trim()) {
+        console.error("Discarding image — missing amount or title for expense");
+      } else {
+        try {
+          // Upload buffer to Cloudinary with size transformation
+          imageUrl = await new Promise((resolve, reject) => {
+            const uploadStream = cloudinary.uploader.upload_stream(
+              {
+                folder: "fairfare/expenses",
+                transformation: [{ width: 800, quality: 80 }, { fetch_format: "auto" }],
+              },
+              (error, result) => {
+                if (error) return reject(error);
+                resolve(result.secure_url);
+              }
+            );
+            // streamifier converts Buffer to stream for Cloudinary
+            streamifier.stream(req.file.buffer).pipe(uploadStream);
+          });
+          console.log("Image uploaded to Cloudinary:", imageUrl);
+        } catch (uploadError) {
+          console.error("Cloudinary upload failed:", uploadError);
+          // Continue without imageUrl — expense still created
+        }
+      }
+    }
+
     let newExpense;
 
     await session.withTransaction(async () => {
@@ -127,7 +238,8 @@ const createPersonalExpense = async (req, res) => {
         title: description,
         amount: parseFloat(amount.toFixed(2)),
         date: date || Date.now(),
-        paidBy: userId
+        paidBy: userId,
+        imageUrl: imageUrl  // <-- store Cloudinary URL (or null)
       });
 
       await newExpense.save({ session });

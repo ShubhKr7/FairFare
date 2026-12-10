@@ -46,12 +46,34 @@ const TransactionHistory = () => {
   const [deleteConfirm, setDeleteConfirm] = useState(null);
   const [deleteSuccessOverlay, setDeleteSuccessOverlay] = useState(false);
   const [openMenuTxId, setOpenMenuTxId] = useState(null);
+  const [menuOpenUp, setMenuOpenUp] = useState(false);
   const userId = storedUser?._id;
+
+  // Open a transaction's action menu, choosing to expand upward when the
+  // trigger is near the bottom of the viewport so the menu stays on-screen.
+  const openTxMenu = (e, tx) => {
+    e.stopPropagation();
+    if (openMenuTxId === tx._id) {
+      setOpenMenuTxId(null);
+      setMenuOpenUp(false);
+      return;
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    const MENU_H = 190; // header + 3 items, generous
+    const openUp = rect.bottom + MENU_H > window.innerHeight && rect.top > MENU_H;
+    setOpenMenuTxId(tx._id);
+    setMenuOpenUp(openUp);
+  };
+
+  const closeTxMenu = () => {
+    setOpenMenuTxId(null);
+    setMenuOpenUp(false);
+  };
 
   // Close transaction action menu on outside click
   useEffect(() => {
     if (!openMenuTxId) return;
-    const handleClickOutside = () => setOpenMenuTxId(null);
+    const handleClickOutside = () => closeTxMenu();
     document.addEventListener("click", handleClickOutside);
     return () => document.removeEventListener("click", handleClickOutside);
   }, [openMenuTxId]);
@@ -1464,15 +1486,57 @@ const TransactionHistory = () => {
                     className={`flex w-full items-center group ${isUser ? "justify-end" : "justify-start"
                       } animate-in slide-in-from-bottom-2 duration-500`}
                   >
-                    {/* Delete button for user's non-group transactions */}
+                    {/* Options button (Share & Delete) for user's non-group transactions */}
                     {isUser && isNonGroup && (
-                      <button
-                        onClick={() => setDeleteConfirm(tx)}
-                        className="p-2 rounded-lg bg-zinc-800/80 text-red-400 hover:text-white hover:bg-red-500/20 border border-white/5 transition-all opacity-60 group-hover:opacity-100 mr-1 flex-shrink-0"
-                        title="Delete"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      <div className="relative mr-1 flex-shrink-0">
+                        <button
+                          type="button"
+                          onClick={(e) => openTxMenu(e, tx)}
+                          className={`p-2 rounded-lg border transition-all flex-shrink-0 ${
+                            openMenuTxId === tx._id
+                              ? "bg-zinc-800 text-white border-indigo-500/50 opacity-100"
+                              : "bg-zinc-800/80 text-zinc-400 hover:text-white hover:bg-zinc-700/80 border-white/5 opacity-60 group-hover:opacity-100"
+                          }`}
+                          title="Expense Actions (Share / Delete)"
+                          aria-label="Expense Actions"
+                        >
+                          <MoreVertical className="w-3.5 h-3.5" />
+                        </button>
+
+                        {openMenuTxId === tx._id && (
+                          <div
+                            className={`absolute z-50 ${menuOpenUp ? "bottom-full mb-1.5" : "top-full mt-1.5"} left-0 w-48 bg-zinc-900/95 border border-white/10 rounded-xl shadow-2xl p-1.5 backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150`}
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <div className="px-2.5 py-1 text-[10px] font-bold text-zinc-400 uppercase tracking-wider border-b border-white/5 mb-1 truncate flex items-center gap-1.5">
+                              <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0"></span>
+                              <span className="truncate">{tx.title || "Expense"}</span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenMenuTxId(null);
+                                handleShareTransaction(tx._id, amount, friendName, tx.paidBy._id === userId ? storedUser?.upiId : friendName?.upiId);
+                              }}
+                              className="w-full flex items-center gap-2 px-2.5 py-2 text-xs font-medium text-zinc-200 hover:text-white hover:bg-white/5 rounded-lg transition-colors text-left"
+                            >
+                              <Forward className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                              <span>Share Receipt</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenMenuTxId(null);
+                                setDeleteConfirm(tx);
+                              }}
+                              className="w-full flex items-center gap-2 px-2.5 py-2 text-xs font-medium text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg transition-colors text-left"
+                            >
+                              <Trash2 className="w-3.5 h-3.5 text-red-400 shrink-0" />
+                              <span>Delete</span>
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     )}
 
                     {/* Options button (Edit & Delete) for user's group transactions */}
@@ -1480,10 +1544,7 @@ const TransactionHistory = () => {
                       <div className="relative mr-1 flex-shrink-0">
                         <button
                           type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setOpenMenuTxId(openMenuTxId === tx._id ? null : tx._id);
-                          }}
+                          onClick={(e) => openTxMenu(e, tx)}
                           className={`p-2 rounded-lg border transition-all flex-shrink-0 ${
                             openMenuTxId === tx._id
                               ? "bg-zinc-800 text-white border-indigo-500/50 opacity-100"
@@ -1497,13 +1558,24 @@ const TransactionHistory = () => {
 
                         {openMenuTxId === tx._id && (
                           <div
-                            className="absolute z-50 top-full mt-1.5 right-0 w-48 bg-zinc-900/95 border border-white/10 rounded-xl shadow-2xl p-1.5 backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150"
+                            className={`absolute z-50 ${menuOpenUp ? "bottom-full mb-1.5" : "top-full mt-1.5"} left-0 w-48 bg-zinc-900/95 border border-white/10 rounded-xl shadow-2xl p-1.5 backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150`}
                             onClick={(e) => e.stopPropagation()}
                           >
                             <div className="px-2.5 py-1 text-[10px] font-bold text-zinc-400 uppercase tracking-wider border-b border-white/5 mb-1 truncate flex items-center gap-1.5">
                               <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0"></span>
                               <span className="truncate">{tx.groupName || "Group Expense"}</span>
                             </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenMenuTxId(null);
+                                handleShareTransaction(tx._id, amount, friendName, tx.paidBy._id === userId ? storedUser?.upiId : friendName?.upiId);
+                              }}
+                              className="w-full flex items-center gap-2 px-2.5 py-2 text-xs font-medium text-zinc-200 hover:text-white hover:bg-white/5 rounded-lg transition-colors text-left"
+                            >
+                              <Forward className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                              <span>Share Receipt</span>
+                            </button>
                             <button
                               type="button"
                               onClick={() => {
@@ -1529,17 +1601,6 @@ const TransactionHistory = () => {
                           </div>
                         )}
                       </div>
-                    )}
-
-                    {/* Forward button on the LEFT for user's transactions */}
-                    {isUser && (
-                      <button
-                        onClick={() => handleShareTransaction(tx._id, amount, friendName, tx.paidBy._id === userId ? storedUser?.upiId : friendName?.upiId)}
-                        className="p-2 rounded-full text-zinc-500 hover:text-indigo-400 hover:bg-white/5 transition-all opacity-60 group-hover:opacity-100 mr-1 flex-shrink-0"
-                        title="Share Receipt"
-                      >
-                        <Forward size={18} className="ml-0.5" />
-                      </button>
                     )}
 
                     {/* Digital Receipt Bubble */}
@@ -1608,26 +1669,57 @@ const TransactionHistory = () => {
                       </div>
                     </div>
 
-                    {/* Forward button on the RIGHT for friend's transactions */}
-                    {!isUser && (
-                      <button
-                        onClick={() => handleShareTransaction(tx._id, amount, friendName, tx.paidBy._id === userId ? storedUser?.upiId : friendName?.upiId)}
-                        className="p-2 rounded-full text-zinc-500 hover:text-indigo-400 hover:bg-white/5 transition-all opacity-60 group-hover:opacity-100 ml-1 flex-shrink-0"
-                        title="Share Receipt"
-                      >
-                        <Forward size={18} className="ml-0.5" />
-                      </button>
-                    )}
-
-                    {/* Delete button for friend's non-group transactions */}
+                    {/* Options button (Share & Delete) for friend's non-group transactions */}
                     {!isUser && isNonGroup && (
-                      <button
-                        onClick={() => setDeleteConfirm(tx)}
-                        className="p-2 rounded-lg bg-zinc-800/80 text-red-400 hover:text-white hover:bg-red-500/20 border border-white/5 transition-all opacity-60 group-hover:opacity-100 ml-1 flex-shrink-0"
-                        title="Delete"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      <div className="relative ml-1 flex-shrink-0">
+                        <button
+                          type="button"
+                          onClick={(e) => openTxMenu(e, tx)}
+                          className={`p-2 rounded-lg border transition-all flex-shrink-0 ${
+                            openMenuTxId === tx._id
+                              ? "bg-zinc-800 text-white border-indigo-500/50 opacity-100"
+                              : "bg-zinc-800/80 text-zinc-400 hover:text-white hover:bg-zinc-700/80 border-white/5 opacity-60 group-hover:opacity-100"
+                          }`}
+                          title="Expense Actions (Share / Delete)"
+                          aria-label="Expense Actions"
+                        >
+                          <MoreVertical className="w-3.5 h-3.5" />
+                        </button>
+
+                        {openMenuTxId === tx._id && (
+                          <div
+                            className={`absolute z-50 ${menuOpenUp ? "bottom-full mb-1.5" : "top-full mt-1.5"} right-0 w-48 bg-zinc-900/95 border border-white/10 rounded-xl shadow-2xl p-1.5 backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150`}
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <div className="px-2.5 py-1 text-[10px] font-bold text-zinc-400 uppercase tracking-wider border-b border-white/5 mb-1 truncate flex items-center gap-1.5">
+                              <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0"></span>
+                              <span className="truncate">{tx.title || "Expense"}</span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenMenuTxId(null);
+                                handleShareTransaction(tx._id, amount, friendName, tx.paidBy._id === userId ? storedUser?.upiId : friendName?.upiId);
+                              }}
+                              className="w-full flex items-center gap-2 px-2.5 py-2 text-xs font-medium text-zinc-200 hover:text-white hover:bg-white/5 rounded-lg transition-colors text-left"
+                            >
+                              <Forward className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                              <span>Share Receipt</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenMenuTxId(null);
+                                setDeleteConfirm(tx);
+                              }}
+                              className="w-full flex items-center gap-2 px-2.5 py-2 text-xs font-medium text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg transition-colors text-left"
+                            >
+                              <Trash2 className="w-3.5 h-3.5 text-red-400 shrink-0" />
+                              <span>Delete</span>
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     )}
 
                     {/* Options button (Edit & Delete) for friend's group transactions */}
@@ -1635,10 +1727,7 @@ const TransactionHistory = () => {
                       <div className="relative ml-1 flex-shrink-0">
                         <button
                           type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setOpenMenuTxId(openMenuTxId === tx._id ? null : tx._id);
-                          }}
+                          onClick={(e) => openTxMenu(e, tx)}
                           className={`p-2 rounded-lg border transition-all flex-shrink-0 ${
                             openMenuTxId === tx._id
                               ? "bg-zinc-800 text-white border-indigo-500/50 opacity-100"
@@ -1652,13 +1741,24 @@ const TransactionHistory = () => {
 
                         {openMenuTxId === tx._id && (
                           <div
-                            className="absolute z-50 top-full mt-1.5 left-0 w-48 bg-zinc-900/95 border border-white/10 rounded-xl shadow-2xl p-1.5 backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150"
+                            className={`absolute z-50 ${menuOpenUp ? "bottom-full mb-1.5" : "top-full mt-1.5"} right-0 w-48 bg-zinc-900/95 border border-white/10 rounded-xl shadow-2xl p-1.5 backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150`}
                             onClick={(e) => e.stopPropagation()}
                           >
                             <div className="px-2.5 py-1 text-[10px] font-bold text-zinc-400 uppercase tracking-wider border-b border-white/5 mb-1 truncate flex items-center gap-1.5">
                               <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0"></span>
                               <span className="truncate">{tx.groupName || "Group Expense"}</span>
                             </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenMenuTxId(null);
+                                handleShareTransaction(tx._id, amount, friendName, tx.paidBy._id === userId ? storedUser?.upiId : friendName?.upiId);
+                              }}
+                              className="w-full flex items-center gap-2 px-2.5 py-2 text-xs font-medium text-zinc-200 hover:text-white hover:bg-white/5 rounded-lg transition-colors text-left"
+                            >
+                              <Forward className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                              <span>Share Receipt</span>
+                            </button>
                             <button
                               type="button"
                               onClick={() => {

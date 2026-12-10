@@ -246,6 +246,7 @@ async function buildUserContext(userId, userQuery = "") {
       groups: [],
       recentExpenses: [],
       financialSummary: null,
+      spendingHealth: { available: false },
       aiUsage: { dailyCount: 0, remaining: 10 }
     };
   }
@@ -369,6 +370,14 @@ async function buildUserContext(userId, userQuery = "") {
     // Financial summary from snapshot (pre-aggregated!)
     financialSummary: {
       totalSpent: snapshot.spending?.totalSpend || 0,
+      /* Net settlement across all friends, derived at read time so it can
+         never drift from the friends[] array (which the $inc/$pull paths
+         maintain directly). Positive = net owed to you, negative = you net
+         owe. */
+      netSettlement: (snapshot.friends || []).reduce(
+        (sum, f) => sum + (f.netBalance || 0),
+        0
+      ),
       categoryBreakdown: snapshot.spending?.categoryTotals
         ? (snapshot.spending.categoryTotals instanceof Map
           ? Object.fromEntries(snapshot.spending.categoryTotals)
@@ -383,6 +392,11 @@ async function buildUserContext(userId, userQuery = "") {
       }
     },
 
+    /* Spending-health block: per-category recent vs previous 30 days,
+       recurring spend counts, the biggest one-offs, and pre-computed flags
+       the model can quote verbatim. */
+    spendingHealth: buildSpendingHealth(snapshot.spendingAnalysis),
+
     aiUsage: {
       dailyCount: 0,
       remaining: 10
@@ -391,6 +405,53 @@ async function buildUserContext(userId, userQuery = "") {
 
   console.log("✅ Context built successfully");
   return userContext;
+}
+
+/**
+ * Turn the pre-aggregated spendingAnalysis into a compact, model-ready
+ * "health" digest: ranked categories, explicit overspend flags, and the
+ * named recurring/one-off spends a user could stop. Pure function of the
+ * snapshot data — no further DB calls.
+ */
+function buildSpendingHealth(analysis) {
+  if (!analysis) {
+    return { available: false };
+  }
+
+  const categories = analysis.categories || [];
+  const topExpenses = analysis.topExpenses || [];
+
+  /* Explicit signals the model shouldn't have to derive itself. */
+  const overspent = categories
+    .filter(c => c.deltaPct !== null && c.deltaPct > 25)
+    .map(c => ({
+      category: c.name,
+      deltaPct: c.deltaPct,
+      recent: c.recent,
+      previous: c.previous
+    }))
+    .sort((a, b) => b.deltaPct - a.deltaPct);
+
+  /* Habitual recurring spend: many small same-category expenses the user
+     could trim without noticing (e.g. 40 coffees). */
+  const recurring = categories
+    .filter(c => c.count >= 8)
+    .map(c => ({ category: c.name, count: c.count, recent: c.recent }))
+    .sort((a, b) => b.count - a.count);
+
+  /* Largest one-offs in the window — the "skip these" candidates. */
+  const bigOnes = topExpenses.slice(0, 5);
+
+  return {
+    available: true,
+    periodDays: analysis.periodDays || 30,
+    avgDailySpend: analysis.avgDailySpend || 0,
+    categories,           // already sorted by recent desc
+    overspent,            // categories up >25% vs last month
+    recurring,            // habitual spends (>=8 in window)
+    bigOnes,             // largest one-off expenses
+    topExpense: topExpenses[0] || null
+  };
 }
 
 /**
@@ -501,6 +562,10 @@ ${query}
 
 ## INSTRUCTIONS
 - Analyze the data above to answer the question
+- For spending-health questions ("am I overspending", "what can I cut"), use
+  the 'spendingHealth' block: 'overspent' (categories up >25% vs last month),
+  'recurring' (habitual spends to trim), and 'bigOnes' (largest one-offs to
+  skip). Back each suggestion with the numbers from that block.
 - Use markdown formatting with headings, bold, and bullets
 - Keep response concise and mobile-friendly
 - For long lists, show top 20 max and offer to show more

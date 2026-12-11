@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "start": "node src/index.js",
+    "topics:create": "node src/topics/createTopicsCli.js",
+    "consume:test": "node src/consumers/testConsumer.js",
     "test": "node --test"
   },
   "dependencies": {

@@ -1,3 +1,5 @@
+import { EVENT_TOPIC } from "../topics/constants.js";
+
 export class EventProducer {
   constructor(kafka) {
     this.producer = kafka.producer();
@@ -9,7 +11,7 @@ export class EventProducer {
 
   async publish(event) {
     await this.producer.send({
-      topic: `fairfare.${event.collection}`,
+      topic: EVENT_TOPIC,
       messages: [{
         key: event.documentId || event.eventId,
         value: JSON.stringify(event),

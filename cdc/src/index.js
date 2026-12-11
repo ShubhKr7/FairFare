@@ -3,6 +3,7 @@ import { createKafka } from "./config/kafka.js";
 import { CheckpointStore } from "./services/checkpointStore.js";
 import { EventProducer } from "./producers/eventProducer.js";
 import { normalizeChangeEvent } from "./services/eventNormalizer.js";
+import { createFairFareTopics } from "./topics/createTopics.js";
 
 const COLLECTIONS = ["users", "expenses", "groups", "notifications"];
 
@@ -13,7 +14,9 @@ async function start() {
   const databaseName = process.env.CDC_DATABASE || "fairfare";
   const database = mongoClient.db(databaseName);
   const checkpointStore = new CheckpointStore(database);
-  const producer = new EventProducer(createKafka());
+  const kafka = createKafka();
+  await createFairFareTopics(kafka);
+  const producer = new EventProducer(kafka);
   await producer.connect();
 
   let stopping = false;

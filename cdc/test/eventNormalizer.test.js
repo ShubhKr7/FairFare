@@ -40,3 +40,27 @@ test("normalizes delete with null data", () => {
   assert.equal(event.documentId, id.toString());
   assert.equal(event.data, null);
 });
+
+test("normalizes updates with changed field names", () => {
+  const id = new ObjectId();
+  const event = normalizeChangeEvent({
+    operationType: "update",
+    ns: { db: "fairfare", coll: "expenses" },
+    documentKey: { _id: id },
+    updateDescription: {
+      updatedFields: { amount: 125, category: "Food" },
+    },
+    fullDocument: {
+      _id: id,
+      title: "Dinner",
+      amount: 125,
+      category: "Food",
+      internalNote: "not allowlisted",
+    },
+  });
+
+  assert.equal(event.operation, "UPDATE");
+  assert.deepEqual(event.updatedFields, ["amount", "category"]);
+  assert.equal(event.data.amount, 125);
+  assert.equal("internalNote" in event.data, false);
+});

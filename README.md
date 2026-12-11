@@ -182,8 +182,15 @@ Monitored collections:
 - `groups`
 - `notifications`
 
-Kafka topics use the `fairfare.<collection>` naming pattern. Events are keyed by document ID,
-and resume tokens are persisted in MongoDB's `cdc_checkpoints` collection after Kafka acknowledgment.
+Kafka events are published to `fairfare.cdc.events` and keyed by document ID. The reserved
+`fairfare.cdc.dlq` topic is provisioned for future dead-letter handling. Resume tokens are
+persisted in MongoDB's `cdc_checkpoints` collection after Kafka acknowledgment.
+
+Run the test consumer in another terminal after starting the services:
+
+```bash
+docker compose exec cdc npm run consume:test
+```
 
 Sensitive user fields such as `password`, `googleId`, `fcmToken`, `upiId`, `legalAgreements`,
 and `profilePhotoId` are excluded before Kafka publication.

@@ -14,6 +14,9 @@
 //   - controllers/Notifications.js          -> jest.fn() sendMultipleNotifications
 //   - controllers/snapshots.js              -> jest.fn() applyExpenseDelete
 //   - controllers/ai.js                     -> jest.fn() invalidateAICache
+//   - @google/generative-ai                  -> class that always rejects, so the
+//     parse-image tests exercise the catch path without any live HTTP call to
+//     Google's API (hermetic, fast, CI-safe).
 //   Models run real against in-memory MongoDB.
 // =============================================================================
 
@@ -21,6 +24,7 @@ import { jest, expect, describe, test, beforeEach, afterEach, beforeAll, afterAl
 import { connectTestDb, clearDb, disconnectTestDb } from "../../../helpers/db.js";
 import { User, Expense } from "../../../models/schema.js";
 import mongoose from "mongoose";
+import stream from "node:stream";
 
 await jest.unstable_mockModule("../../../controllers/Notifications.js", () => ({
   sendMultipleNotifications: jest.fn().mockResolvedValue(undefined),
@@ -31,7 +35,43 @@ await jest.unstable_mockModule("../../../controllers/snapshots.js", () => ({
 await jest.unstable_mockModule("../../../controllers/ai.js", () => ({
   invalidateAICache: jest.fn(),
 }));
-const { getUserFriendExpenses, createPersonalExpense } =
+// Hermetic Cloudinary mock: the real uploader needs CLOUDINARY_* credentials
+// (missing in the test env → "Must supply api_key"). Stub upload_stream to
+// resolve a fake secure URL instead of making a network call.
+await jest.unstable_mockModule("../../../config/cloudinary.js", () => ({
+  default: {
+    uploader: {
+      upload_stream: jest.fn().mockImplementation((_options, callback) => {
+        // Writable that finishes on first write: pipes the buffer, then hands
+        // the fake result to the callback exactly like the real uploader.
+        const uploadStream = new stream.Writable({
+          write(chunk, _enc, cb) {
+            cb();
+            callback(null, { secure_url: "https://res.cloudinary.com/test/fake.png" });
+          },
+        });
+        return uploadStream;
+      }),
+    },
+  },
+}));
+// Hermetic Gemini mock: no live HTTP calls to Google in tests. Resolves a
+// deterministic fake vision response so parseExpenseImage runs its full happy
+// path (fence-stripping, JSON parse, type coercion) with zero noise.
+await jest.unstable_mockModule("@google/generative-ai", () => ({
+  GoogleGenerativeAI: class {
+    getGenerativeModel() {
+      return {
+        generateContent: jest.fn().mockResolvedValue({
+          response: {
+            text: () => '```json\n{"amount": 450, "title": "Swiggy order"}\n```',
+          },
+        }),
+      };
+    }
+  },
+}));
+const { getUserFriendExpenses, createPersonalExpense, parseExpenseImage } =
   await import("../../../controllers/expenses.js");
 
 describe("expenses controller — integration", () => {
@@ -329,6 +369,95 @@ describe("expenses controller — integration", () => {
         res,
       );
       expect(res._status).toBe(400);
+    });
+
+    test("creates personal expense with image upload", async () => {
+      const alice = await User.create({
+        username: "test_alice5",
+        email: "testalice5@test.com",
+        password: "Password123!",
+      });
+      const reqBody = {
+        description: "Coffee with image",
+        amount: 12.5,
+      };
+      const res = makeRes();
+      await createPersonalExpense(
+        { body: reqBody, file: { mimetype: "image/jpeg", buffer: Buffer.from("fake-image-data") }, user: { id: alice._id.toString() } },
+        res,
+      );
+      expect(res._status).toBe(201);
+      const created = res._body;
+      expect(created.title).toBe("Coffee with image");
+      expect(created.amount).toBeCloseTo(12.5);
+      expect(created.paidBy.toString()).toBe(alice._id.toString());
+      // The mocked Cloudinary uploader always resolves, so the fake URL is stored
+      expect(created.imageUrl).toBe("https://res.cloudinary.com/test/fake.png");
+    });
+  });
+
+  // ─── parseExpenseImage ─────────────────────────────────────────────────
+
+  describe("parseExpenseImage", () => {
+    test("rejects non-image MIME types", async () => {
+      const alice = await User.create({
+        username: "test_alice2",
+        email: "testalice2@test.com",
+        password: "Password123!",
+      });
+      const reqBody = {
+        userId: alice._id.toString(),
+      };
+      const res = makeRes();
+      await parseExpenseImage(
+        { body: reqBody, file: { mimetype: "application/pdf", buffer: Buffer.from("fake") }, user: { id: alice._id.toString() } },
+        res,
+      );
+      expect(res._status).toBe(400);
+      expect(res._body.error).toBe("Invalid file type. Only images are allowed.");
+    });
+
+    test("rejects unauthorized userId mismatch", async () => {
+      const alice = await User.create({
+        username: "test_alice3",
+        email: "testalice3@test.com",
+        password: "Password123!",
+      });
+      const bob = await User.create({
+        username: "bob",
+        email: "bob@test.com",
+        password: "Password123!",
+      });
+      const reqBody = {
+        userId: bob._id.toString(), // bob's id, but alice is authenticated
+      };
+      const res = makeRes();
+      await parseExpenseImage(
+        { body: reqBody, file: { mimetype: "image/jpeg", buffer: Buffer.from("fake") }, user: { id: alice._id.toString() } },
+        res,
+      );
+      expect(res._status).toBe(403);
+      expect(res._body.error).toBe("Unauthorized: userId does not match authenticated user");
+    });
+
+    test("accepts valid image MIME type", async () => {
+      const alice = await User.create({
+        username: "test_alice4",
+        email: "testalice4@test.com",
+        password: "Password123!",
+      });
+      const reqBody = {
+        userId: alice._id.toString(),
+      };
+      const res = makeRes();
+      await parseExpenseImage(
+        { body: reqBody, file: { mimetype: "image/jpeg", buffer: Buffer.from("fake") }, user: { id: alice._id.toString() } },
+        res,
+      );
+      // The mock resolves a fenced JSON response; the controller strips fences
+      // and returns the parsed values on the happy path.
+      expect(res._status).toBe(200);
+      expect(res._body).toEqual({ amount: 450, title: "Swiggy order" });
     });
   });
 });

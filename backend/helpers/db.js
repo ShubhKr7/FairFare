@@ -61,7 +61,50 @@ export async function clearDb() {
 export async function disconnectTestDb() {
   await mongoose.disconnect();
   if (mongo) {
-    await mongo.stop();
+    // Stop under the ECONNRESET warn-filter: the shutdown race in MMS is
+    // cosmetic (see filterEconnResetWarn), and its stray console.warn is
+    // the only noise this teardown should be able to produce.
+    await filterEconnResetWarn(() => mongo.stop());
     mongo = null;
   }
+}
+
+/**
+ * WHY THIS EXISTS
+ *   When MongoMemoryReplSet.stop() shuts the replica set down, it opens a
+ *   fresh admin connection and sends `shutdown: 1`. Because mongod tears
+ *   that socket down mid-command, Node surfaces a "read ECONNRESET" to the
+ *   library's catch handler (known upstream issue: typegoose/mongodb-memory-server#900).
+ *   MMS 10.4.3 ships a guard for exactly this, but under Jest's ESM VM
+ *   runtime the guard's error-shape check intermittently fails, so a stray
+ *   `console.warn(err)` reaches Jest's console capture and prints the
+ *   flaky "Error: read ECONNRESET" block seen in test output.
+ *
+ *   guard lives in node_modules and can't be patched portably, so we
+ *   filter at our teardown boundary instead: around mongo.stop() only,
+ *   swallow warn calls carrying this exact error signature, and restore
+ *   the original console.warn afterward (even if stop rejects).
+ *
+ *   Scope is deliberately narrow — only errors whose code/message say
+ *   ECONNRESET are swallowed; every other warning passes through.
+ *   The check must NOT use `instanceof Error`: the error is created in
+ *   Jest's VM realm, whose Error prototype differs from ours (same
+ *   realm split that defeats MMS's own guard).
+ */
+export function filterEconnResetWarn(stopFn) {
+  const originalWarn = console.warn;
+  console.warn = (...args) => {
+    const isMmsShutdownReset = args.some(
+      (a) =>
+        a &&
+        ("ECONNRESET" === a.code || /ECONNRESET/.test(String(a.message)))
+    );
+    if (isMmsShutdownReset) return; // harmless teardown noise — swallow
+    originalWarn(...args);
+  };
+  return Promise.resolve()
+    .then(() => stopFn())
+    .finally(() => {
+      console.warn = originalWarn;
+    });
 }

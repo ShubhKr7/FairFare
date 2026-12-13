@@ -37,7 +37,17 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;
-  if (request.method !== "GET") return;
+  if (request.method !== "GET") {
+    // Web Share Target: Android POSTs the shared payload here. The app is an
+    // SPA (no backend route for /share-target), so the SW owns this request.
+    // It must never be answered with the navigation HTML fallback — that would
+    // discard the uploaded file. Read it, stash it in IndexedDB, then hand the
+    // browser the normal navigation response so the SPA boots and consumes it.
+    if (request.method === "POST") {
+      event.respondWith(handleShareTargetPost(request));
+    }
+    return;
+  }
 
   if (request.mode === "navigate") {
     event.respondWith(
@@ -82,6 +92,106 @@ self.addEventListener("fetch", (event) => {
     })
   );
 });
+
+// --- Web Share Target (Android native share menu) ---
+// The manifest points its share_target action at /share-target (POST,
+// multipart/form-data, image field "images"). When a user shares an image
+// into FairFare, Android makes this POST *as a navigation request*. This SPA
+// has no server route for it, so the service worker owns it end to end:
+// read the file, stash it in IndexedDB (survives the navigation + any login
+// redirect), then return the ordinary navigation response so the app boots
+// and the dashboard picks the image up.
+//
+// IndexedDB is used rather than CacheStorage because it can hold the raw
+// file bytes, and it stays with the app after the share navigation completes.
+
+const SHARE_TARGET_DB = "fairfare-share-target";
+const SHARE_TARGET_STORE = "images";
+
+function openShareTargetDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(SHARE_TARGET_DB, 1);
+    req.onupgradeneeded = () => {
+      req.result.createObjectStore(SHARE_TARGET_STORE, { keyPath: "id" });
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+// Extract the first image from the incoming multipart form.
+// Android always lists the shared files under the manifest's field name
+// ("images"); tolerate a bare top-level file key as a fallback.
+function extractSharedImage(form) {
+  const candidates =
+    form.getAll("images").concat(form.getAll("file")).filter(Boolean);
+  if (candidates.length === 0) return null;
+
+  let image = candidates.find((f) => f.type && String(f.type).startsWith("image/"));
+  if (!image) {
+    const head = (candidates[0].name || "").toLowerCase();
+    image = /\.(jpe?g|png|webp|heic|heif|bmp|gif)$/.test(head) ? candidates[0] : null;
+  }
+  return image || null;
+}
+
+async function handleShareTargetPost(request) {
+  try {
+    const form = await request.formData();
+    const file = extractSharedImage(form);
+    if (file) {
+      const id = "shared-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
+      const blob = file instanceof Blob ? file : new Blob([file]);
+      await openShareTargetDB().then(
+        (db) =>
+          new Promise((resolve, reject) => {
+            const tx = db.transaction(SHARE_TARGET_STORE, "readwrite");
+            tx.objectStore(SHARE_TARGET_STORE).put({
+              id,
+              blob,
+              type: file.type || "application/octet-stream",
+              name: file.name || "shared-image",
+              receivedAt: Date.now(),
+            });
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          })
+      );
+    }
+  } catch (error) {
+    // Stashing failed (or no image was shared). Never discard silently: the
+    // app still boots via the navigation response below and will show its
+    // own "no shared screenshot found / storage failed" state.
+    console.warn("Share target: could not persist incoming file", error);
+  }
+
+  // Stash succeeded. The shared text/url (if any) is intentionally ignored —
+  // only the image matters to the expense workflow, so nothing else is kept.
+
+  // Always answer with the real navigation, exactly as the browser would for
+  // any SPA route: network first, then the cached shell fallback.
+  // (Only the shared shell entry is re-cached; cache.put() forbids POST requests.)
+  return fetch(request)
+    .then(async (response) => {
+      if (response.ok) {
+        const cache = await caches.open(SHELL_CACHE);
+        await cache.put("/index.html", response.clone()).catch(() => undefined);
+      }
+      return response;
+    })
+    .catch(async () => {
+      const exact = await caches.match(request, { ignoreSearch: true });
+      const fallback = await caches.match("/index.html");
+      return (
+        exact ||
+        fallback ||
+        new Response("FairFare is unavailable offline.", {
+          status: 503,
+          headers: { "Content-Type": "text/plain" },
+        })
+      );
+    });
+}
 
 // Firebase scripts
 importScripts(

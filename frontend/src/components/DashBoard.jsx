@@ -16,6 +16,7 @@ const FriendsSectionLazy = lazy(() => import("./friendsSection"));
 const RecentExpensesLazy = lazy(() => import("./RecentExpenses"));
 import { getDashboardSnapshot, saveDashboardSnapshot } from "../utils/dashboardCache";
 import { guardOfflineAction } from "../utils/offlineGuard";
+import { getPendingSharedImage, clearPendingSharedImage } from "../utils/sharedScreenshot";
 
 const handleScrollTop = () => {
   window.scrollTo({
@@ -69,6 +70,10 @@ const Dashboard = () => {
   const [isMobile, setIsMobile] = useState(false);
   const [showQuickExpense, setShowQuickExpense] = useState(false);
   const [userFromStorage, setUserFromStorage] = useState(null);
+  // Image shared into FairFare from Android's native share menu (stashed in
+  // IndexedDB by the service worker before navigation). Handed to the UPI
+  // screenshot popup so it converges on the same AI workflow as a manual pick.
+  const [sharedImageFile, setSharedImageFile] = useState(null);
   const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
   // Fetch dashboard data using React Query (single request, cached)
@@ -145,6 +150,32 @@ const Dashboard = () => {
       isMounted = false;
     };
   }, []);
+
+  // Pick up a screenshot shared from Android's native share menu. The service
+  // worker already stashed it in IndexedDB and let the navigation continue, so
+  // this works whether the user landed here straight away or only after
+  // logging in. Cleared as soon as it is consumed (or the popup is closed).
+  useEffect(() => {
+    let isMounted = true;
+    getPendingSharedImage()
+      .then((pending) => {
+        if (isMounted && pending) {
+          setSharedImageFile(pending.file);
+          setShowQuickExpense(true);
+        }
+      })
+      .catch(() => {
+        // IndexedDB unavailable — nothing to recover; the manual flow still works.
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const consumeSharedImage = () => {
+    setSharedImageFile(null);
+    clearPendingSharedImage();
+  };
 
   // Persist fresh dashboard user data for offline fallback
   useEffect(() => {
@@ -285,7 +316,11 @@ const Dashboard = () => {
       {showQuickExpense && (
         <UpiScreenshotExpensePopup
           isOpen={showQuickExpense}
-          onClose={() => setShowQuickExpense(false)}
+          onClose={() => {
+            setShowQuickExpense(false);
+            consumeSharedImage();
+          }}
+          initialFile={sharedImageFile}
         />
       )}
     </div>

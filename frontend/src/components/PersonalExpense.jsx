@@ -2,11 +2,12 @@ import { useNavigate, Link } from "react-router-dom";
 import { useEffect, useState, useRef } from "react";
 import toast from "react-hot-toast";
 import { FaArrowDown, FaCopy } from "react-icons/fa";
-import { Mic, Loader2, Trash2, Pencil } from "lucide-react";
+import { Mic, Loader2, Trash2, Pencil, MoreVertical, Image as ImageIcon } from "lucide-react";
 import Cookies from "js-cookie";
 import api from "../utils/api";
 import { motion, AnimatePresence } from "framer-motion";
 import DatePicker from "./DatePicker";
+import ScreenshotModal from "./ScreenshotModal";
 
 const handleScrollTop = () => {
   window.scrollTo({
@@ -54,6 +55,14 @@ const PersonalExpense = () => {
     date: "",
     time: "",
   });
+
+  // Three-dot action menu (View Screenshot / Edit / Delete)
+  const [openMenuTxId, setOpenMenuTxId] = useState(null);
+  const [menuOpenUp, setMenuOpenUp] = useState(false);
+  const [menuOpenLeft, setMenuOpenLeft] = useState(false);
+
+  // UPI screenshot popup: the transaction whose image is being viewed
+  const [viewTx, setViewTx] = useState(null);
 
   // Voice
   const [isListening, setIsListening] = useState(false);
@@ -312,6 +321,44 @@ const PersonalExpense = () => {
       setEditExpense(null);
     }
   };
+
+  // ---------- ACTION MENU (three-dot) ----------
+  // Open a transaction's action menu, choosing to expand upward when the
+  // trigger is near the bottom of the viewport so the menu stays on-screen.
+  const openTxMenu = (e, tx) => {
+    e.stopPropagation();
+    if (openMenuTxId === tx._id) {
+      setOpenMenuTxId(null);
+      setMenuOpenUp(false);
+      setMenuOpenLeft(false);
+      return;
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    const MENU_H = 190; // header + 3 items, generous
+    const openUp = rect.bottom + MENU_H > window.innerHeight && rect.top > MENU_H;
+    // Keep the menu inside the visible frame: prefer opening to the left (away
+    // from the right-aligned card) unless the button is too close to the left
+    // edge, in which case it must open to the right.
+    const MENU_W = 192; // w-48
+    const fitsLeft = rect.right - MENU_W >= 8;
+    setOpenMenuTxId(tx._id);
+    setMenuOpenUp(openUp);
+    setMenuOpenLeft(!fitsLeft);
+  };
+
+  const closeTxMenu = () => {
+    setOpenMenuTxId(null);
+    setMenuOpenUp(false);
+    setMenuOpenLeft(false);
+  };
+
+  // Close the action menu on outside click
+  useEffect(() => {
+    if (!openMenuTxId) return;
+    const handleClickOutside = () => closeTxMenu();
+    document.addEventListener("click", handleClickOutside);
+    return () => document.removeEventListener("click", handleClickOutside);
+  }, [openMenuTxId]);
 
   // ---------- VOICE ----------
   const handleStopListening = () => {
@@ -727,7 +774,9 @@ const PersonalExpense = () => {
               {transactions.map((tx) => (
                 <div
                   key={tx._id}
-                  className="flex w-full items-center group justify-end animate-in slide-in-from-bottom-2 duration-500"
+                  className={`relative flex w-full items-center group justify-end animate-in slide-in-from-bottom-2 duration-500 ${
+                    openMenuTxId === tx._id ? "z-50" : "z-0"
+                  }`}
                 >
                   {/* Digital Receipt Bubble - always right-aligned */}
                   <div className="relative max-w-[85%] sm:max-w-xs">
@@ -764,22 +813,70 @@ const PersonalExpense = () => {
                         </div>
                       </div>
 
-                      {/* Action buttons - always visible */}
-                      <div className="absolute -left-20 top-1/2 -translate-y-1/2 flex gap-1">
+                      {/* Action menu (View Screenshot / Edit / Delete) */}
+                      <div className="absolute -left-12 top-1/2 -translate-y-1/2">
                         <button
-                          onClick={() => openEdit(tx)}
-                          className="p-2 rounded-lg bg-zinc-800/80 text-indigo-400 hover:text-white hover:bg-indigo-500/20 border border-white/5 transition-all"
-                          title="Edit"
+                          type="button"
+                          onClick={(e) => openTxMenu(e, tx)}
+                          className={`p-2 rounded-lg border transition-all ${
+                            openMenuTxId === tx._id
+                              ? "bg-zinc-800 text-white border-indigo-500/50 opacity-100"
+                              : "bg-zinc-800/80 text-zinc-400 hover:text-white hover:bg-zinc-700/80 border-white/5 opacity-60 group-hover:opacity-100"
+                          }`}
+                          title="Expense Actions"
+                          aria-label="Expense Actions"
                         >
-                          <Pencil className="w-3.5 h-3.5" />
+                          <MoreVertical className="w-3.5 h-3.5" />
                         </button>
-                        <button
-                          onClick={() => confirmDelete(tx)}
-                          className="p-2 rounded-lg bg-zinc-800/80 text-red-400 hover:text-white hover:bg-red-500/20 border border-white/5 transition-all"
-                          title="Delete"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+
+                        {openMenuTxId === tx._id && (
+                          <div
+                            className={`absolute z-50 ${menuOpenUp ? "bottom-full mb-1.5" : "top-full mt-1.5"} ${
+                              menuOpenLeft ? "left-0" : "right-0"
+                            } w-48 bg-zinc-800 border border-zinc-700 rounded-xl shadow-2xl p-3`}
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <div className="px-2.5 py-1 text-[10px] font-bold text-zinc-400 uppercase tracking-wider border-b border-white/5 mb-1 truncate flex items-center gap-1.5">
+                              <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0"></span>
+                              <span className="truncate">{tx.title || "Expense"}</span>
+                            </div>
+                            {tx.imageUrl && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  closeTxMenu();
+                                  setViewTx(tx);
+                                }}
+                                className="w-full flex items-center gap-2 px-2.5 py-2 text-xs font-medium text-zinc-200 hover:text-white hover:bg-white/5 rounded-lg transition-colors text-left"
+                              >
+                                <ImageIcon className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                                View Screenshot
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                closeTxMenu();
+                                openEdit(tx);
+                              }}
+                              className="w-full flex items-center gap-2 px-2.5 py-2 text-xs font-medium text-zinc-200 hover:text-white hover:bg-white/5 rounded-lg transition-colors text-left"
+                            >
+                              <Pencil className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                closeTxMenu();
+                                confirmDelete(tx);
+                              }}
+                              className="w-full flex items-center gap-2 px-2.5 py-2 text-xs font-medium text-zinc-200 hover:text-white hover:bg-white/5 rounded-lg transition-colors text-left"
+                            >
+                              <Trash2 className="w-3.5 h-3.5 text-red-400 shrink-0" />
+                              Delete
+                            </button>
+                          </div>
+                        )}
                       </div>
 
                       {/* Corner Decoration */}
@@ -1078,6 +1175,9 @@ const PersonalExpense = () => {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* --- VIEW SCREENSHOT POPUP --- */}
+      <ScreenshotModal tx={viewTx} onClose={() => setViewTx(null)} />
 
       {/* --- VOICE LISTENING MODAL --- */}
       {isListening && (

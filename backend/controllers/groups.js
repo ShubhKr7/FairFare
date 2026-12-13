@@ -439,7 +439,7 @@ const getGroupExpenses = async (req, res) => {
     const expenses = await Expense.find(query)
       .sort({ createdAt: -1 })
       .limit(limit)
-      .select("title amount date createdAt category subcategory paidBy owedBy")
+      .select("title amount date createdAt category subcategory paidBy owedBy imageUrl")
       .populate("paidBy", "username")
       .populate("owedBy.user", "username")
       .lean();

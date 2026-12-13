@@ -2,7 +2,8 @@ import { useParams, useNavigate, Link, useLocation } from "react-router-dom";
 import { useEffect, useState, useRef } from "react";
 import toast from "react-hot-toast";
 import { FaArrowDown, FaBell, FaCopy, FaShareAlt } from "react-icons/fa";
-import { Forward, Trash2, MoreVertical, Pencil } from "lucide-react";
+import { Forward, Trash2, MoreVertical, Pencil, Image as ImageIcon } from "lucide-react";
+import ScreenshotModal from "./ScreenshotModal";
 import Cookies from "js-cookie";
 import api from "../utils/api";
 import { toBlob } from "html-to-image";
@@ -47,6 +48,7 @@ const TransactionHistory = () => {
   const [deleteSuccessOverlay, setDeleteSuccessOverlay] = useState(false);
   const [openMenuTxId, setOpenMenuTxId] = useState(null);
   const [menuOpenUp, setMenuOpenUp] = useState(false);
+  const [viewTx, setViewTx] = useState(null);
   const userId = storedUser?._id;
 
   // Open a transaction's action menu, choosing to expand upward when the
@@ -1512,6 +1514,19 @@ const TransactionHistory = () => {
                               <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0"></span>
                               <span className="truncate">{tx.title || "Expense"}</span>
                             </div>
+                            {tx.imageUrl && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOpenMenuTxId(null);
+                                  setViewTx(tx);
+                                }}
+                                className="w-full flex items-center gap-2 px-2.5 py-2 text-xs font-medium text-zinc-200 hover:text-white hover:bg-white/5 rounded-lg transition-colors text-left"
+                              >
+                                <ImageIcon className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                                <span>Show Image</span>
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => {
@@ -1565,6 +1580,19 @@ const TransactionHistory = () => {
                               <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0"></span>
                               <span className="truncate">{tx.groupName || "Group Expense"}</span>
                             </div>
+                            {tx.imageUrl && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOpenMenuTxId(null);
+                                  setViewTx(tx);
+                                }}
+                                className="w-full flex items-center gap-2 px-2.5 py-2 text-xs font-medium text-zinc-200 hover:text-white hover:bg-white/5 rounded-lg transition-colors text-left"
+                              >
+                                <ImageIcon className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                                <span>Show Image</span>
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => {
@@ -1695,6 +1723,19 @@ const TransactionHistory = () => {
                               <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0"></span>
                               <span className="truncate">{tx.title || "Expense"}</span>
                             </div>
+                            {tx.imageUrl && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOpenMenuTxId(null);
+                                  setViewTx(tx);
+                                }}
+                                className="w-full flex items-center gap-2 px-2.5 py-2 text-xs font-medium text-zinc-200 hover:text-white hover:bg-white/5 rounded-lg transition-colors text-left"
+                              >
+                                <ImageIcon className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                                <span>Show Image</span>
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => {
@@ -1748,6 +1789,19 @@ const TransactionHistory = () => {
                               <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0"></span>
                               <span className="truncate">{tx.groupName || "Group Expense"}</span>
                             </div>
+                            {tx.imageUrl && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOpenMenuTxId(null);
+                                  setViewTx(tx);
+                                }}
+                                className="w-full flex items-center gap-2 px-2.5 py-2 text-xs font-medium text-zinc-200 hover:text-white hover:bg-white/5 rounded-lg transition-colors text-left"
+                              >
+                                <ImageIcon className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                                <span>Show Image</span>
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => {
@@ -2329,6 +2383,9 @@ const TransactionHistory = () => {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* --- VIEW SCREENSHOT POPUP --- */}
+      <ScreenshotModal tx={viewTx} onClose={() => setViewTx(null)} />
     </div>
   );
 };

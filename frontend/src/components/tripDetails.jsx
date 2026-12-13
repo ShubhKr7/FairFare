@@ -937,6 +937,8 @@ const TripDetails = () => {
                     beneficiaries={expense.owedBy}
                     onDelete={handleDeleteExpense}
                     isPersonal={false}
+                    imageUrl={expense.imageUrl}
+                    isTrip={true}
                   />
                 ))
               )}

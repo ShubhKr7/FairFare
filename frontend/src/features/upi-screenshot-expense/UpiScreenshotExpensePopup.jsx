@@ -22,7 +22,7 @@ import Cookies from "js-cookie";
 // -> choose type (personal / group / friend) -> hand off to existing screens/endpoints.
 // AI-powered extraction first, manual input as fallback if AI can't parse.
 // Cloudinary upload + Phase 2 AI metadata improvements arrive later.
-const UpiScreenshotExpensePopup = ({ isOpen, onClose }) => {
+const UpiScreenshotExpensePopup = ({ isOpen, onClose, initialFile }) => {
   const navigate = useNavigate();
   const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
@@ -105,14 +105,15 @@ const UpiScreenshotExpensePopup = ({ isOpen, onClose }) => {
     if (aiResult.title != null) setTitle((prev) => prev || aiResult.title);
   }, [aiResult, selectedFile]);
 
-  const handleFileChange = async (event) => {
-    const file = event.target.files?.[0];
+  // Shared by the manual <input> path and an externally supplied file
+  // (e.g. a screenshot shared into FairFare from Android's native share menu).
+  // Both converge on the same preview + AI parse flow below.
+  const applySelectedFile = (file) => {
     if (!file) return;
     if (imageSrc) URL.revokeObjectURL(imageSrc);
     setSelectedFile(file);
     setImageSrc(URL.createObjectURL(file));
     setImageDataUrl(null);
-    event.target.value = "";
 
     // Convert the file to a base64 data URL once, for the group / friend
     // handoffs below (sessionStorage/history can't hold a File object).
@@ -125,27 +126,44 @@ const UpiScreenshotExpensePopup = ({ isOpen, onClose }) => {
     // returns { amount, title } here — no image, no Cloudinary URL.
     setAIParsing(true);
     setAIResult({ amount: null, title: null });
-    try {
-      const formData = new FormData();
-      formData.append("image", file);
-      formData.append("userId", Cookies.get("id") || "");
+    (async () => {
+      try {
+        const formData = new FormData();
+        formData.append("image", file);
+        formData.append("userId", Cookies.get("id") || "");
 
-      const response = await api.post("/expenses/personal/parse-image", formData, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
-      setAIResult({
-        amount: response.data.amount ?? null,
-        title: response.data.title ?? null,
-      });
-      setAmount(response.data.amount?.toString() ?? "");
-      setTitle(response.data.title ?? "");
-    } catch (err) {
-      console.error("AI parsing failed, will use manual input:", err);
-      setAIResult({ amount: null, title: null });
-    } finally {
-      setAIParsing(false);
-    }
+        const response = await api.post("/expenses/personal/parse-image", formData, {
+          headers: { "Content-Type": "multipart/form-data" },
+        });
+        setAIResult({
+          amount: response.data.amount ?? null,
+          title: response.data.title ?? null,
+        });
+        setAmount(response.data.amount?.toString() ?? "");
+        setTitle(response.data.title ?? "");
+      } catch (err) {
+        console.error("AI parsing failed, will use manual input:", err);
+        setAIResult({ amount: null, title: null });
+      } finally {
+        setAIParsing(false);
+      }
+    })();
   };
+
+  const handleFileChange = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    applySelectedFile(file);
+    event.target.value = "";
+  };
+
+  // An image shared from Android's native share menu arrives as a File prop
+  // (the service worker stashed it in IndexedDB; the dashboard reads it out).
+  // Run it through the exact same workflow as a manually picked file.
+  useEffect(() => {
+    if (isOpen && initialFile) applySelectedFile(initialFile);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, initialFile]);
 
   const clearImage = () => {
     if (imageSrc) URL.revokeObjectURL(imageSrc);

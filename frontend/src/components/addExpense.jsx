@@ -14,11 +14,25 @@ const handleScrollTop = () => {
   });
 };
 
+// Convert a base64 data URL (e.g. "data:image/jpeg;base64,...") back into a
+// File object so it can be attached to a FormData POST. Used only at submit
+// time; the data URL itself is an in-transit carrier and never reaches the DB.
+const dataUrlToFile = (dataUrl, fileName = "expense-image") => {
+  const [header, base64Data] = dataUrl.split(",");
+  const mime = header.match(/data:(.*?);/)?.[1] || "application/octet-stream";
+  const bytes = atob(base64Data);
+  const byteArray = new Uint8Array(bytes.length);
+  for (let i = 0; i < bytes.length; i += 1) {
+    byteArray[i] = bytes.charCodeAt(i);
+  }
+  return new File([byteArray], fileName, { type: mime });
+};
+
 // Accepts an optional groupId prop so that it can be passed directly if available
 const AddExpense = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { propGroupId, prefillTitle, prefillAmount } = location.state || {};
+  const { propGroupId, prefillTitle, prefillAmount, prefillImage } = location.state || {};
 
   // State variables
   const [splitMode, setSplitMode] = useState("equally");
@@ -203,17 +217,40 @@ const AddExpense = () => {
     }
 
     // Construct the payload to send to the backend.
-    // The payload includes title, main amount, payer's _id, groupId (if available),
-    // splitMode, the list of involved member _ids, and customAmounts if needed.
-    const payload = {
-      title: title,
-      amount: totalEntered,
-      paidBy: paidBy, // _id of the payer
-      groupId: groupId, // may be null if not applicable
-      splitMode: splitMode,
-      involvedMembers: selected, // array of _ids (which may include the payer as well)
-      customAmounts: splitMode === "unequally" ? amounts : {},
-    };
+    // If the UPI screenshot popup handed off a base64 data URL of the
+    // screenshot, reconstruct it into a File and post the whole payload as
+    // multipart/form-data — the backend uploads it to Cloudinary at submit
+    // time (req.file). The data URL is in-transit only and is never stored.
+    let requestPayload;
+    let isMultipart = false;
+    if (prefillImage) {
+      // Append "data" as a PLAIN (non-file) form field — no filename. A
+      // Blob-with-filename part is a *file* part and multer single('image')
+      // rejects it with "Unexpected field". busboy lands plain fields in
+      // req.body, where the controller merges the JSON.
+      requestPayload = new FormData();
+      requestPayload.append("data", JSON.stringify({
+        title,
+        amount: totalEntered,
+        paidBy,
+        groupId,
+        splitMode,
+        involvedMembers: selected,
+        customAmounts: splitMode === "unequally" ? amounts : {},
+      }));
+      requestPayload.append("image", dataUrlToFile(prefillImage));
+      isMultipart = true;
+    } else {
+      requestPayload = {
+        title: title,
+        amount: totalEntered,
+        paidBy: paidBy, // _id of the payer
+        groupId: groupId, // may be null if not applicable
+        splitMode: splitMode,
+        involvedMembers: selected, // array of _ids (which may include the payer as well)
+        customAmounts: splitMode === "unequally" ? amounts : {},
+      };
+    }
 
     if (totalEntered > 500000) {
       toast.error("Amount must be smaller than 5,00,000");
@@ -226,7 +263,8 @@ const AddExpense = () => {
       const response = await api.post(
         `${API_BASE}/group/add-expense`,
         // '//http://localhost:8000/group/add-expense',
-        payload
+        requestPayload,
+        isMultipart ? { headers: { "Content-Type": "multipart/form-data" } } : undefined
       );
 
       if (response.status === 400) {

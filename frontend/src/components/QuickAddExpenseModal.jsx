@@ -44,6 +44,24 @@ const QuickAddExpenseModal = ({ isOpen, onClose, user, autoStartVoice, initialMo
     // Success overlay
     const [successOverlay, setSuccessOverlay] = useState(null); // { amount, description }
 
+    // Base64 data URL of a UPI screenshot handed off from the scan popup
+    // (sessionStorage can't carry File objects); rebuilt into a File at
+    // submit time. In-transit only — the backend stores just the Cloudinary URL.
+    const prefillImageRef = useRef(null);
+
+    // Convert a base64 data URL back into a File so it can be attached to a
+    // FormData POST alongside the expense fields.
+    const dataUrlToFile = (dataUrl, fileName = "expense-image") => {
+        const [header, base64Data] = dataUrl.split(",");
+        const mime = header.match(/data:(.*?);/)?.[1] || "application/octet-stream";
+        const bytes = atob(base64Data);
+        const byteArray = new Uint8Array(bytes.length);
+        for (let i = 0; i < bytes.length; i += 1) {
+            byteArray[i] = bytes.charCodeAt(i);
+        }
+        return new File([byteArray], fileName, { type: mime });
+    };
+
     const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
     // Fetch data based on mode
@@ -67,6 +85,13 @@ const QuickAddExpenseModal = ({ isOpen, onClose, user, autoStartVoice, initialMo
                 setSelectedFriends(prefill.friends);
                 setIsFriendsFormOpen(true);
             }
+            // Carry the UPI screenshot's base64 data URL through (in-transit
+            // only) so the friends submit can post the raw file; the backend
+            // uploads it to Cloudinary at submit time and stores just the URL.
+            prefillImageRef.current =
+                typeof prefill?.image === "string" && prefill.image.startsWith("data:")
+                    ? prefill.image
+                    : null;
             // Show the manual fields so the prefilled values are visible/editable
             setShowManual(true);
         }
@@ -308,8 +333,8 @@ const QuickAddExpenseModal = ({ isOpen, onClose, user, autoStartVoice, initialMo
                 endpoint = "/group/add-expense";
                 // Add current user to involved members only if includeMe is true
                 const involvedMembers = includeMe ? [userId, ...selectedFriends] : selectedFriends;
-                
-                payload = {
+
+                const expenseFields = {
                     title: description,
                     amount: Number(Number(amount).toFixed(2)),
                     paidBy: paidBy || userId,
@@ -318,6 +343,23 @@ const QuickAddExpenseModal = ({ isOpen, onClose, user, autoStartVoice, initialMo
                     involvedMembers: involvedMembers,
                     customAmounts: splitMode === "unequally" ? customAmounts : {},
                 };
+
+                // If a UPI screenshot was handed off, post the expense fields as
+                // a single PLAIN (non-file, no filename) "data" form field plus
+                // the raw image file so the backend can upload it to Cloudinary
+                // at submit time (the data URL itself is never stored in the DB).
+                // A Blob-with-filename part is a file part and multer
+                // single('image') rejects it with "Unexpected field".
+                if (prefillImageRef.current) {
+                    payload = new FormData();
+                    payload.append(
+                        "data",
+                        JSON.stringify(expenseFields)
+                    );
+                    payload.append("image", dataUrlToFile(prefillImageRef.current));
+                } else {
+                    payload = expenseFields;
+                }
 
                 // Validate unequal split
                 if (splitMode === "unequally") {
@@ -330,7 +372,13 @@ const QuickAddExpenseModal = ({ isOpen, onClose, user, autoStartVoice, initialMo
                 }
             }
 
-            const response = await api.post(endpoint, payload);
+            const response = await api.post(
+                endpoint,
+                payload,
+                payload instanceof FormData
+                    ? { headers: { "Content-Type": "multipart/form-data" } }
+                    : undefined
+            );
 
             if (response.status === 201 || response.status === 200) {
                 setSuccessOverlay({ amount: Number(amount), description });
@@ -385,6 +433,7 @@ const QuickAddExpenseModal = ({ isOpen, onClose, user, autoStartVoice, initialMo
         setMode("personal");
         setDescription("");
         setAmount("");
+        prefillImageRef.current = null;
         setMagicPrompt("");
         setShowManual(false);
         setSearchQuery("");

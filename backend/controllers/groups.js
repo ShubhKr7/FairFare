@@ -9,6 +9,7 @@ import cloudinary from "../config/cloudinary.js";
 import streamifier from "streamifier";
 import { applyExpenseCreate, applyExpenseDelete, applyExpenseUpdate } from "./snapshots.js";
 import { invalidateAICache } from "./ai.js";
+import { uploadToCloudinary } from "./expenses.js";
 dotenv.config();
 
 /**
@@ -476,6 +477,19 @@ const getGroupExpenses = async (req, res) => {
  * }
  */
 const addExpenseController = async (req, res) => {
+  // When the frontend posts the expense fields as a single JSON part named
+  // "data" (multipart, alongside the raw image file), multer lands that
+  // string in req.body.data. Merge it into req.body so the destructuring
+  // below resolves title/amount/paidBy/etc. as usual.
+  if (typeof req.body?.data === "string") {
+    try {
+      Object.assign(req.body, JSON.parse(req.body.data));
+    } catch (err) {
+      // Malformed JSON part — fall through; required-field validation below
+      // will reject the request with the usual 400.
+    }
+  }
+
   const {
     title,
     amount, // e.g., "300"
@@ -484,6 +498,7 @@ const addExpenseController = async (req, res) => {
     splitMode, // either "equally" or "unequally"
     involvedMembers, // array of user _ids who are part of the expense splitting
     customAmounts, // object mapping user _id to amount (for uneven splits)
+    imageUrl: bodyImageUrl, // Cloudinary URL of an attached UPI screenshot (or null)
   } = req.body;
 
   // Basic validation
@@ -547,6 +562,22 @@ const addExpenseController = async (req, res) => {
     });
   }
 
+  // The screenshot is uploaded to Cloudinary at submit time — multer puts
+  // the raw file in req.file. The parse-image step never uploads, so this
+  // block is the only place the URL is produced for group expenses.
+  let imageUrl = bodyImageUrl || null;
+  if (req.file) {
+    if (!totalEntered || totalEntered <= 0 || !title?.trim()) {
+      console.error("Discarding image — missing amount or title for expense");
+    } else {
+      const uploadedUrl = await uploadToCloudinary(req.file.buffer, req.file.mimetype);
+      if (uploadedUrl) {
+        imageUrl = uploadedUrl;
+        console.log("Image uploaded to Cloudinary:", imageUrl);
+      }
+    }
+  }
+
   // Start a transaction session
   const session = await mongoose.startSession();
 
@@ -593,6 +624,7 @@ const addExpenseController = async (req, res) => {
         paidBy,
         owedBy: owedByArray,
         group: groupId || null,
+        imageUrl: imageUrl, // Cloudinary URL when an image was attached (or null)
       });
 
       // Save the new expense within the transaction

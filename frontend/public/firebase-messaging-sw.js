@@ -1,6 +1,6 @@
 /* eslint-disable no-undef */
-const SHELL_CACHE = "fairfare-shell-v3";
-const ASSET_CACHE = "fairfare-assets-v3";
+const SHELL_CACHE = "fairfare-shell-v4";
+const ASSET_CACHE = "fairfare-assets-v4";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -78,6 +78,16 @@ self.addEventListener("fetch", (event) => {
 
   const requestUrl = new URL(request.url);
   if (requestUrl.origin !== self.location.origin) return;
+
+  // Never cache Vite dev server modules or manifest.json with Cache-First
+  if (
+    requestUrl.pathname.startsWith("/src/") ||
+    requestUrl.pathname.startsWith("/@") ||
+    requestUrl.pathname.startsWith("/node_modules/") ||
+    requestUrl.pathname === "/manifest.json"
+  ) {
+    return;
+  }
 
   event.respondWith(
     caches.match(request).then((cached) => {

@@ -1,9 +1,10 @@
-import { useState } from "react";
-import { Trash2, Edit3, Loader2 } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Trash2, Edit3, Loader2, MoreVertical, Image as ImageIcon } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import Cookies from "js-cookie";
 import api from "../utils/api";
 import { motion, AnimatePresence } from "framer-motion";
+import ScreenshotModal from "./ScreenshotModal";
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
 const ExpenseCard = ({
@@ -21,10 +22,21 @@ const ExpenseCard = ({
   onDelete,
   isPersonal,
   groupName,
+  imageUrl,
+  isTrip = false,
 }) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [viewPhoto, setViewPhoto] = useState(false);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handleOutsideClick = () => setMenuOpen(false);
+    document.addEventListener("click", handleOutsideClick);
+    return () => document.removeEventListener("click", handleOutsideClick);
+  }, [menuOpen]);
 
   const currentUserId = Cookies.get("id") || (() => {
     try {
@@ -151,7 +163,9 @@ const ExpenseCard = ({
   return (
     <div
       id={id}
-      className="group relative flex flex-col bg-zinc-900/40 hover:bg-zinc-900/60 border border-white/5 hover:border-indigo-500/30 rounded-xl transition-all duration-300 ease-out overflow-hidden"
+      className={`group relative flex flex-col bg-zinc-900/40 hover:bg-zinc-900/60 border border-white/5 hover:border-indigo-500/30 rounded-xl transition-all duration-300 ease-out ${
+        menuOpen ? "z-50 overflow-visible" : "z-0 overflow-hidden"
+      }`}
       onClick={(e) => {
         // Prevent toggle if clicking buttons or modal
         if (
@@ -164,6 +178,100 @@ const ExpenseCard = ({
     >
       {/* --- Main Card Content --- */}
       <div className="flex justify-between items-center p-4 cursor-pointer relative z-10">
+        {isTrip ? (
+          <>
+            {/* Trip Compact View: Title + Paid by on left */}
+            <div className="flex flex-col min-w-0 pr-4">
+              <h3 className="font-semibold text-zinc-100 text-base leading-tight group-hover:text-indigo-200 transition-colors truncate">
+                {title || category}
+              </h3>
+              <p className="text-sm text-zinc-400 mt-0.5 truncate">
+                Paid by{" "}
+                <span className={`${isPayer ? "text-emerald-400" : "text-rose-400"} font-medium`}>
+                  {isPayer ? "you" : paidBy?.username || "Unknown"}
+                </span>
+              </p>
+            </div>
+
+            {/* Right: Amount & Three-dots menu */}
+            <div className="flex items-center gap-3 shrink-0">
+              <div className="text-right">
+                <div className={`text-lg font-mono font-medium tracking-tight ${amountColorClass}`}>
+                  ₹{amount?.toFixed(2)}
+                </div>
+              </div>
+
+              {(allowEdit || imageUrl) && (
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setMenuOpen((prev) => !prev);
+                    }}
+                    className={`p-2 rounded-lg border transition-all ${
+                      menuOpen
+                        ? "bg-zinc-800 text-white border-indigo-500/50"
+                        : "bg-zinc-800/60 text-zinc-400 hover:text-white hover:bg-zinc-700/80 border-white/5"
+                    }`}
+                    title="Expense Actions"
+                    aria-label="Expense Actions"
+                  >
+                    <MoreVertical className="w-4 h-4" />
+                  </button>
+
+                  {menuOpen && (
+                    <div
+                      className="absolute right-0 top-full mt-1.5 z-50 w-44 bg-zinc-900/95 border border-white/10 rounded-xl shadow-2xl p-1.5 backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      {allowEdit && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMenuOpen(false);
+                            handleEdit();
+                          }}
+                          className="w-full flex items-center gap-2 px-2.5 py-2 text-xs font-medium text-zinc-200 hover:text-white hover:bg-white/5 rounded-lg transition-colors text-left"
+                        >
+                          <Edit3 className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                          <span>Edit</span>
+                        </button>
+                      )}
+                      {imageUrl && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMenuOpen(false);
+                            setViewPhoto(true);
+                          }}
+                          className="w-full flex items-center gap-2 px-2.5 py-2 text-xs font-medium text-zinc-200 hover:text-white hover:bg-white/5 rounded-lg transition-colors text-left"
+                        >
+                          <ImageIcon className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                          <span>View Photo</span>
+                        </button>
+                      )}
+                      {allowEdit && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMenuOpen(false);
+                            handleDeleteClick();
+                          }}
+                          className="w-full flex items-center gap-2 px-2.5 py-2 text-xs font-medium text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg transition-colors text-left"
+                        >
+                          <Trash2 className="w-3.5 h-3.5 text-red-400 shrink-0" />
+                          <span>Delete</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </>
+        ) : (
+          <>
         {/* Left: Icon & Details */}
         <div className="flex items-center gap-4">
           {/* Glowing Status Orb */}
@@ -263,6 +371,8 @@ const ExpenseCard = ({
             )}
           </div>
         </div>
+          </>
+        )}
       </div>
 
       {/* --- Expanded Details Section --- */}
@@ -276,17 +386,23 @@ const ExpenseCard = ({
             <p className="text-[10px] uppercase tracking-wider text-zinc-500 font-bold mb-2">
               Transaction Details
             </p>
-            <div className="flex items-center gap-2 mb-2">
-              <div className="w-6 h-6 rounded-full bg-indigo-500/20 flex items-center justify-center text-[10px] text-indigo-400 font-bold border border-indigo-500/30">
-                P
+            {(category || subcategory) && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {category && (
+                  <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-zinc-800 text-zinc-300 border border-white/5">
+                    {category}
+                  </span>
+                )}
+                {subcategory && (
+                  <>
+                    <span className="text-[10px] text-zinc-600">›</span>
+                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-zinc-800/50 text-zinc-400 border border-white/5">
+                      {subcategory}
+                    </span>
+                  </>
+                )}
               </div>
-              <span className="text-zinc-300">
-                Paid by{" "}
-                <span className="text-white font-medium">
-                  {paidBy?.username}
-                </span>
-              </span>
-            </div>
+            )}
           </div>
 
           {/* Split Details */}
@@ -403,6 +519,10 @@ const ExpenseCard = ({
           </div>
         </div>
       )}
+      <ScreenshotModal
+        tx={viewPhoto ? { _id, title, amount, date: time, imageUrl } : null}
+        onClose={() => setViewPhoto(false)}
+      />
     </div>
   );
 };

@@ -15,6 +15,22 @@
   ],
   "start_url": "/?v=3",
   "display": "standalone",
+  "share_target": {
+    "action": "/share-target",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url",
+      "files": [
+        {
+          "name": "images",
+          "accept": ["image/*"]
+        }
+      ]
+    }
+  },
   "theme_color": "#3978F2",          
   "background_color": "#ffffff",
   "shortcuts": [

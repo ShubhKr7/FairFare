@@ -38,7 +38,7 @@ router.get("/:groupId/top-categories", auth, getTopCategoriesForGroupExpense);
 //POST requests
 router.post('/add-members/:id', auth, addMembers);
 router.post('/remove-members/:id', auth, removeMembers);
-router.post('/add-expense', auth, addExpenseController);
+router.post('/add-expense', auth, upload.single('image'), addExpenseController);
 router.post('/create-group', auth, createGroup);
 router.post("/del-add-expense", auth, addafterDeleteExpenseController);
 router.post("/sub-categories", auth, getSubCategoriesForGroup);

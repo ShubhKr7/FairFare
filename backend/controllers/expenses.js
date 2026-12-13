@@ -11,10 +11,46 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
  * AI-powered image parsing: send screenshot to Gemini Vision,
  * extract amount + title. Returns { amount, title } or { amount: null, title: null } on failure.
  */
+// Upload a raw image buffer to Cloudinary and return its secure URL.
+// Returns null on failure so callers can continue without an image.
+export const uploadToCloudinary = async (buffer, mimetype) => {
+  try {
+    return await new Promise((resolve, reject) => {
+      const uploadStream = cloudinary.uploader.upload_stream(
+        {
+          folder: "fairfare/expenses",
+          resource_type: "image",
+          transformation: [{ width: 800, quality: 80 }, { fetch_format: "auto" }],
+        },
+        (error, result) => {
+          if (error) return reject(error);
+          resolve(result.secure_url);
+        }
+      );
+      // streamifier converts Buffer to stream for Cloudinary upload stream
+      streamifier.createReadStream(buffer).pipe(uploadStream);
+    });
+  } catch (error) {
+    console.error("Cloudinary upload failed:", error);
+    return null;
+  }
+};
+
 export const parseExpenseImage = async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ amount: null, title: null, error: "No image uploaded" });
+    }
+
+    // Validate MIME type - only allow image files
+    if (!req.file.mimetype?.startsWith('image/')) {
+      return res.status(400).json({ amount: null, title: null, error: "Invalid file type. Only images are allowed." });
+    }
+
+    // Validate user ownership: userId from FormData must match authenticated user
+    const formUserId = req.body.userId;
+    if (!formUserId || formUserId !== req.user.id) {
+      return res.status(403).json({ amount: null, title: null, error: "Unauthorized: userId does not match authenticated user" });
     }
 
     const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
@@ -74,7 +110,6 @@ If nothing found: {"amount": null, "title": null}`.trim();
       parsed = { amount: null, title: null };
     }
 
-    console.log("AI image parse result:", parsed);
     return res.status(200).json(parsed);
   } catch (error) {
     console.error("AI image parsing error:", error);
@@ -187,7 +222,7 @@ const getUserFriendExpenses = async (req, res) => {
 const createPersonalExpense = async (req, res) => {
   const session = await mongoose.startSession();
   try {
-    const { description, amount, date } = req.body;
+    const { description, amount, date, imageUrl: bodyImageUrl } = req.body;
     const userId = req.user.id;
 
     if (!description || !amount) {
@@ -199,34 +234,22 @@ const createPersonalExpense = async (req, res) => {
       return res.status(400).json({ message: "Amount cannot exceed 5,00,000" });
     }
 
-    let imageUrl = null;
+    // Default to a body-provided URL (if any client still sends one);
+    // the submit-time upload below overwrites it when a file is present.
+    let imageUrl = bodyImageUrl || null;
 
-    // --- Image upload handling (multer makes req.file available) ---
+    // The screenshot (if any) is uploaded to Cloudinary at submit time —
+    // multer puts the raw file in req.file. The parse-image step never
+    // uploads, so this is the only place the URL is produced.
     if (req.file) {
       // Validate: discard if no amount or title
       if (!parsedAmount || parsedAmount <= 0 || !description?.trim()) {
         console.error("Discarding image — missing amount or title for expense");
       } else {
-        try {
-          // Upload buffer to Cloudinary with size transformation
-          imageUrl = await new Promise((resolve, reject) => {
-            const uploadStream = cloudinary.uploader.upload_stream(
-              {
-                folder: "fairfare/expenses",
-                transformation: [{ width: 800, quality: 80 }, { fetch_format: "auto" }],
-              },
-              (error, result) => {
-                if (error) return reject(error);
-                resolve(result.secure_url);
-              }
-            );
-            // streamifier converts Buffer to stream for Cloudinary
-            streamifier.stream(req.file.buffer).pipe(uploadStream);
-          });
+        const uploadedUrl = await uploadToCloudinary(req.file.buffer, req.file.mimetype);
+        if (uploadedUrl) {
+          imageUrl = uploadedUrl;
           console.log("Image uploaded to Cloudinary:", imageUrl);
-        } catch (uploadError) {
-          console.error("Cloudinary upload failed:", uploadError);
-          // Continue without imageUrl — expense still created
         }
       }
     }
@@ -236,7 +259,7 @@ const createPersonalExpense = async (req, res) => {
     await session.withTransaction(async () => {
       newExpense = new Expense({
         title: description,
-        amount: parseFloat(amount.toFixed(2)),
+        amount: parseFloat(parsedAmount.toFixed(2)),
         date: date || Date.now(),
         paidBy: userId,
         imageUrl: imageUrl  // <-- store Cloudinary URL (or null)

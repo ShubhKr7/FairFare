@@ -26,13 +26,17 @@ const UpiScreenshotExpensePopup = ({ isOpen, onClose }) => {
   const navigate = useNavigate();
   const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
-  // Image state
-  const [selectedFile, setSelectedFile] = useState(null);
-  const [imageSrc, setImageSrc] = useState(null);
-
-  // AI parsing state
+  // AI parsing state. The parse-image step now returns ONLY { amount, title };
+  // the Cloudinary upload happens later, at submit time, from the raw file.
   const [aiParsing, setAIParsing] = useState(false);
   const [aiResult, setAIResult] = useState({ amount: null, title: null });
+
+  // base64 data URL of the picked screenshot, produced on demand for the
+  // group / friend handoffs (a File cannot be serialized into sessionStorage
+  // or history state). Never stored in the DB — only the Cloudinary URL is.
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [imageSrc, setImageSrc] = useState(null);
+  const [imageDataUrl, setImageDataUrl] = useState(null);
 
   // Details to review/edit (filled manually or by AI)
   const [amount, setAmount] = useState("");
@@ -107,9 +111,18 @@ const UpiScreenshotExpensePopup = ({ isOpen, onClose }) => {
     if (imageSrc) URL.revokeObjectURL(imageSrc);
     setSelectedFile(file);
     setImageSrc(URL.createObjectURL(file));
+    setImageDataUrl(null);
     event.target.value = "";
 
-    // Start AI parsing immediately after image is selected
+    // Convert the file to a base64 data URL once, for the group / friend
+    // handoffs below (sessionStorage/history can't hold a File object).
+    // This is in-transit only — it is never posted to the backend.
+    const reader = new FileReader();
+    reader.onload = () => setImageDataUrl(reader.result || null);
+    reader.readAsDataURL(file);
+
+    // Start AI parsing immediately after image is selected. The backend only
+    // returns { amount, title } here — no image, no Cloudinary URL.
     setAIParsing(true);
     setAIResult({ amount: null, title: null });
     try {
@@ -124,6 +137,8 @@ const UpiScreenshotExpensePopup = ({ isOpen, onClose }) => {
         amount: response.data.amount ?? null,
         title: response.data.title ?? null,
       });
+      setAmount(response.data.amount?.toString() ?? "");
+      setTitle(response.data.title ?? "");
     } catch (err) {
       console.error("AI parsing failed, will use manual input:", err);
       setAIResult({ amount: null, title: null });
@@ -136,14 +151,21 @@ const UpiScreenshotExpensePopup = ({ isOpen, onClose }) => {
     if (imageSrc) URL.revokeObjectURL(imageSrc);
     setSelectedFile(null);
     setImageSrc(null);
+    setImageDataUrl(null);
   };
 
-  // Personal: create directly, then head to the personal expenses list
+  // Personal: create directly, then head to the personal expenses list.
+  // The screenshot is uploaded to Cloudinary here, at submit time, so the
+  // request is multipart carrying the raw File in the "image" field.
   const submitPersonal = async () => {
-    await api.post("/expenses/personal", {
-      description: title.trim(),
-      amount: Number(Number(amount).toFixed(2)),
-      date: new Date(),
+    const formData = new FormData();
+    formData.append("description", title.trim());
+    formData.append("amount", Number(Number(amount).toFixed(2)).toString());
+    formData.append("date", new Date().toISOString());
+    if (selectedFile) formData.append("image", selectedFile);
+
+    await api.post("/expenses/personal", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
     });
     toast.success(`₹${Number(amount).toFixed(2)} added as a personal expense`);
     onClose();
@@ -151,7 +173,10 @@ const UpiScreenshotExpensePopup = ({ isOpen, onClose }) => {
   };
 
   // Group: mirror the existing quick-add handoff — store full group metadata,
-  // then open the group Add Expense screen prefilled with amount & title.
+  // then open the group Add Expense screen prefilled with amount & title. The
+  // screenshot travels as a base64 data URL in history state (a File can't
+  // be serialized); the add-expense screen reconstructs it into a File and
+  // posts it via multipart so the backend uploads at submit time.
   const submitGroup = async () => {
     if (!selectedGroup) {
       toast.error("Pick a group for this expense");
@@ -177,32 +202,22 @@ const UpiScreenshotExpensePopup = ({ isOpen, onClose }) => {
         propGroupId: selectedGroup._id,
         prefillTitle: title.trim(),
         prefillAmount: amount,
+        // Base64 data URL of the screenshot (in transit only, never stored).
+        prefillImage: imageDataUrl,
       },
     });
   };
 
   // Friend: do NOT post directly. Hand the screenshot details + the multi
   // selection to the existing quick-add modal's "Split with Friends" section,
-  // mirroring how the quick-add screen already handles shared expenses.
+  // mirroring how the quick-add screen already handles shared expenses. The
+  // image rides in sessionStorage as a base64 data URL (a File can't be
+  // serialized); the modal reconstructs it into a File for the multipart
+  // submit so the backend uploads at submit time.
   const handleFriendHandoff = async () => {
     if (selectedFriends.length === 0) {
       toast.error("Pick at least one friend to split with");
       return;
-    }
-
-    // Carry the screenshot so it can be attached once uploads land in Phase 2.
-    let imageDataUrl = null;
-    if (selectedFile) {
-      try {
-        imageDataUrl = await new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result);
-          reader.onerror = () => reject(reader.error);
-          reader.readAsDataURL(selectedFile);
-        });
-      } catch (error) {
-        console.error("Could not read screenshot for handoff:", error);
-      }
     }
 
     try {
@@ -213,20 +228,13 @@ const UpiScreenshotExpensePopup = ({ isOpen, onClose }) => {
           description: title.trim(),
           amount,
           friends: selectedFriends,
-          image: imageDataUrl,
+          // Base64 data URL of the screenshot (in transit only, never stored).
+          image: imageDataUrl || null,
         })
       );
-    } catch {
-      // sessionStorage may be unavailable or full (large screenshot) — retry
-      // without the image so the handoff still works.
-      try {
-        sessionStorage.setItem(
-          "quickAddPrefill",
-          JSON.stringify({ mode: "friends", description: title.trim(), amount, friends: selectedFriends })
-        );
-      } catch (fallbackError) {
-        console.error("Could not store quick-add prefill:", fallbackError);
-      }
+    } catch (error) {
+      toast.error("Could not save your details. Please try again.");
+      // proceed with navigation but without prefill
     }
 
     onClose();
@@ -242,7 +250,11 @@ const UpiScreenshotExpensePopup = ({ isOpen, onClose }) => {
 
     // The amount/title fields are already filled (by AI auto-fill or by the
     // user typing) by the time we get here — just validate whatever is present.
-    if (!numericAmount || isNaN(numericAmount) || numericAmount <= 0) {
+    if (!amount.trim()) {
+      toast.error("Amount is required");
+      return;
+    }
+    if (isNaN(numericAmount) || numericAmount <= 0) {
       toast.error("Amount must be greater than zero");
       return;
     }

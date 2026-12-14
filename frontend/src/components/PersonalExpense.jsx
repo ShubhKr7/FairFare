@@ -335,7 +335,17 @@ const PersonalExpense = () => {
     }
     const rect = e.currentTarget.getBoundingClientRect();
     const MENU_H = 190; // header + 3 items, generous
-    const openUp = rect.bottom + MENU_H > window.innerHeight && rect.top > MENU_H;
+    // The menu lives inside the scroll container (overflow-y-auto), which clips
+    // absolute children — so the effective bottom boundary is the container's
+    // visible bottom, not the viewport's. Compare against that instead of
+    // window.innerHeight or document.documentElement so the last expense near
+    // the bottom always expands upward and never hides behind the amount/notes input.
+    const containerRect = chatContainerRef.current
+      ? chatContainerRef.current.getBoundingClientRect()
+      : null;
+    const bottomLimit = containerRect ? containerRect.bottom : window.innerHeight;
+    const topLimit = containerRect ? containerRect.top : 0;
+    const openUp = rect.bottom + MENU_H > bottomLimit && rect.top - MENU_H >= topLimit;
     // Keep the menu inside the visible frame: prefer opening to the left (away
     // from the right-aligned card) unless the button is too close to the left
     // edge, in which case it must open to the right.

@@ -62,7 +62,17 @@ const TransactionHistory = () => {
     }
     const rect = e.currentTarget.getBoundingClientRect();
     const MENU_H = 190; // header + 3 items, generous
-    const openUp = rect.bottom + MENU_H > window.innerHeight && rect.top > MENU_H;
+    // The menu lives inside the scroll container (overflow-y-auto), which clips
+    // absolute children — so the effective bottom boundary is the container's
+    // visible bottom, not the viewport's. Compare against that instead of
+    // window.innerHeight so the last expense near the command bar always
+    // expands upward and never hides behind the amount/notes input.
+    const containerRect = chatContainerRef.current
+      ? chatContainerRef.current.getBoundingClientRect()
+      : null;
+    const bottomLimit = containerRect ? containerRect.bottom : window.innerHeight;
+    const topLimit = containerRect ? containerRect.top : 0;
+    const openUp = rect.bottom + MENU_H > bottomLimit && rect.top - MENU_H >= topLimit;
     setOpenMenuTxId(tx._id);
     setMenuOpenUp(openUp);
   };

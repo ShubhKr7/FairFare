@@ -38,22 +38,27 @@ await jest.unstable_mockModule("../../../controllers/ai.js", () => ({
 // Hermetic Cloudinary mock: the real uploader needs CLOUDINARY_* credentials
 // (missing in the test env → "Must supply api_key"). Stub upload_stream to
 // resolve a fake secure URL instead of making a network call.
-await jest.unstable_mockModule("../../../config/cloudinary.js", () => ({
-  default: {
-    uploader: {
-      upload_stream: jest.fn().mockImplementation((_options, callback) => {
-        // Writable that finishes on first write: pipes the buffer, then hands
-        // the fake result to the callback exactly like the real uploader.
-        const uploadStream = new stream.Writable({
-          write(chunk, _enc, cb) {
-            cb();
-            callback(null, { secure_url: "https://res.cloudinary.com/test/fake.png" });
-          },
+// Kept in module scope so tests can assert on individual mock functions
+// (e.g. uploader.destroy) while the factory hands the same object to Jest.
+const cloudinaryUploader = {
+  upload_stream: jest.fn().mockImplementation((_options, callback) => {
+    // Writable that finishes on first write: pipes the buffer, then hands
+    // the fake result to the callback exactly like the real uploader.
+    const uploadStream = new stream.Writable({
+      write(chunk, _enc, cb) {
+        cb();
+        callback(null, {
+          secure_url: "https://res.cloudinary.com/test/fake.png",
+          public_id: "fairfare/expenses/fake",
         });
-        return uploadStream;
-      }),
-    },
-  },
+      },
+    });
+    return uploadStream;
+  }),
+  destroy: jest.fn().mockResolvedValue({ ok: true }),
+};
+await jest.unstable_mockModule("../../../config/cloudinary.js", () => ({
+  default: { uploader: cloudinaryUploader },
 }));
 // Hermetic Gemini mock: no live HTTP calls to Google in tests. Resolves a
 // deterministic fake vision response so parseExpenseImage runs its full happy
@@ -71,7 +76,7 @@ await jest.unstable_mockModule("@google/generative-ai", () => ({
     }
   },
 }));
-const { getUserFriendExpenses, createPersonalExpense, parseExpenseImage } =
+const { getUserFriendExpenses, createPersonalExpense, deletePersonalExpense, parseExpenseImage } =
   await import("../../../controllers/expenses.js");
 
 describe("expenses controller — integration", () => {
@@ -393,6 +398,86 @@ describe("expenses controller — integration", () => {
       expect(created.paidBy.toString()).toBe(alice._id.toString());
       // The mocked Cloudinary uploader always resolves, so the fake URL is stored
       expect(created.imageUrl).toBe("https://res.cloudinary.com/test/fake.png");
+      // public_id is stored so the delete path can destroy the image
+      expect(created.imageId).toBe("fairfare/expenses/fake");
+    });
+  });
+
+  // ─── deletePersonalExpense ─────────────────────────────────────────────────
+
+  describe("deletePersonalExpense", () => {
+    test("deletes the expense and destroys the stored imageId from Cloudinary", async () => {
+      const alice = await User.create({
+        username: "test_alice_del",
+        email: "testalice_del@test.com",
+        password: "Password123!",
+      });
+      const expense = await Expense.create({
+        title: "Coffee with image",
+        amount: 10,
+        paidBy: alice._id,
+        owedBy: [],
+        imageId: "fairfare/expenses/newrow",
+        imageUrl: "https://res.cloudinary.com/test/fairfare/expenses/newrow.png",
+      });
+
+      const res = makeRes();
+      await deletePersonalExpense(
+        { params: { id: expense._id.toString() }, user: { id: alice._id.toString() } },
+        res,
+      );
+
+      expect(res._status).toBe(200);
+      expect(await Expense.findById(expense._id)).toBeNull();
+      // The stored public_id is used as-is (no URL parsing needed)
+      expect(cloudinaryUploader.destroy).toHaveBeenCalledWith("fairfare/expenses/newrow");
+    });
+
+    test("resolves the legacy public_id from imageUrl when imageId is absent", async () => {
+      const alice = await User.create({
+        username: "test_alice_legacy",
+        email: "testalice_legacy@test.com",
+        password: "Password123!",
+      });
+      // Legacy row: predate the imageId field — only a Cloudinary secure_url
+      // (with version prefix and delivery extension) is stored.
+      const expense = await Expense.create({
+        title: "Legacy receipt",
+        amount: 20,
+        paidBy: alice._id,
+        owedBy: [],
+        imageUrl: "https://res.cloudinary.com/test/image/upload/v1797180550/fairfare/expenses/legacy.jpg",
+      });
+
+      const res = makeRes();
+      await deletePersonalExpense(
+        { params: { id: expense._id.toString() }, user: { id: alice._id.toString() } },
+        res,
+      );
+
+      expect(res._status).toBe(200);
+      expect(await Expense.findById(expense._id)).toBeNull();
+      // destroy must target the canonical public_id with the "v<ts>/" version
+      // prefix and ".jpg" delivery extension stripped — passing the raw tail
+      // made Cloudinary look up a non-existent resource (silent no-op).
+      expect(cloudinaryUploader.destroy).toHaveBeenCalledWith("fairfare/expenses/legacy");
+    });
+
+    test("returns 404 for a missing or foreign expense", async () => {
+      const alice = await User.create({
+        username: "test_alice_404",
+        email: "testalice_404@test.com",
+        password: "Password123!",
+      });
+      const res = makeRes();
+      await deletePersonalExpense(
+        {
+          params: { id: new mongoose.Types.ObjectId().toString() },
+          user: { id: alice._id.toString() },
+        },
+        res,
+      );
+      expect(res._status).toBe(404);
     });
   });
 

@@ -33,6 +33,7 @@ import SetupProfile from "./components/SetupProfile";
 import PersonalExpense from "./components/PersonalExpense";
 import EditPersonalTransaction from "./components/EditPersonalTransaction";
 import ActivityPage from "./components/ActivityPage";
+import ShareTarget from "./ShareTarget";
 
 const router = createBrowserRouter([
   {
@@ -222,6 +223,14 @@ path: "personal-expenses",
             <SetupProfile />
           </ProtectedRoute>
         ),
+      },
+      {
+        // Web Share Target route (manifest share_target → POST /share-target).
+        // The service worker stashes the shared image in IndexedDB and serves
+        // the SPA shell for this navigation; the component then routes the
+        // user to /dash, where the pending image is consumed.
+        path: "share-target",
+        element: <ShareTarget />,
       },
       {
         path: "signup/:referId",

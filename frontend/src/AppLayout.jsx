@@ -42,7 +42,8 @@ const PUBLIC_ROUTES = [
   "/add-expense",
   "/expense/edit",
   "/personal-expenses",
-  "/addTrip"
+  "/addTrip",
+  "/share-target",
 ];
 
 const isPublicRoute = (pathname) => {

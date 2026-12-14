@@ -1,5 +1,10 @@
 {
   "rewrites": [
+    {
+      "source": "/share-target",
+      "methods": ["POST"],
+      "destination": "/index.html"
+    },
     { "source": "/(.*)", "destination": "/" }
   ],
   "headers": [

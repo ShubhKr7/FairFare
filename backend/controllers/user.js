@@ -36,6 +36,7 @@ import streamifier from "streamifier";
 import cloudinary from "../config/cloudinary.js";
 import { signAccessToken } from "../utils/jwt.js";
 import { sendMail } from "../utils/mailService.js";
+import { deleteCloudinaryImage } from "../utils/cloudinaryImage.js";
 
 /**
  * Helper: upload buffer to Cloudinary
@@ -942,14 +943,11 @@ const updateUserProfile = async (req, res) => {
     // If a predefined avatar URL was sent, save it directly as profilePhotoUrl
     // This avoids uploading to Cloudinary for built-in avatars
     if (avatarUrl) {
-      // Delete previous Cloudinary image if it exists
-      if (existingUser.profilePhotoId) {
-        try {
-          await cloudinary.uploader.destroy(existingUser.profilePhotoId);
-        } catch (err) {
-          console.warn("Failed to delete previous Cloudinary image:", err.message);
-        }
-      }
+      // Delete the previous Cloudinary image if it exists (never blocks)
+      await deleteCloudinaryImage(
+        { imageId: existingUser.profilePhotoId, imageUrl: existingUser.profilePhotoUrl },
+        "previous profile photo"
+      );
       updateFields.profilePhotoUrl = avatarUrl;
       updateFields.profilePhotoId = null; // no Cloudinary asset for predefined avatars
     }
@@ -2020,17 +2018,11 @@ const uploadProfilePhoto = async (req, res) => {
     // Upload to Cloudinary
     const result = await uploadFromBuffer(req.file.buffer);
 
-    // Delete previous Cloudinary image if it exists
-    if (user.profilePhotoId) {
-      try {
-        await cloudinary.uploader.destroy(user.profilePhotoId);
-      } catch (err) {
-        console.warn(
-          "Failed to delete previous Cloudinary image:",
-          err.message
-        );
-      }
-    }
+    // Delete the previous Cloudinary image if it exists (never blocks)
+    await deleteCloudinaryImage(
+      { imageId: user.profilePhotoId, imageUrl: user.profilePhotoUrl },
+      "previous profile photo"
+    );
 
     // Update user document directly
     await User.findByIdAndUpdate(

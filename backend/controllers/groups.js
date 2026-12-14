@@ -10,6 +10,7 @@ import streamifier from "streamifier";
 import { applyExpenseCreate, applyExpenseDelete, applyExpenseUpdate } from "./snapshots.js";
 import { invalidateAICache } from "./ai.js";
 import { uploadToCloudinary } from "./expenses.js";
+import { deleteCloudinaryImage } from "../utils/cloudinaryImage.js";
 dotenv.config();
 
 /**
@@ -566,13 +567,15 @@ const addExpenseController = async (req, res) => {
   // the raw file in req.file. The parse-image step never uploads, so this
   // block is the only place the URL is produced for group expenses.
   let imageUrl = bodyImageUrl || null;
+  let imageId = null;
   if (req.file) {
     if (!totalEntered || totalEntered <= 0 || !title?.trim()) {
       console.error("Discarding image — missing amount or title for expense");
     } else {
-      const uploadedUrl = await uploadToCloudinary(req.file.buffer, req.file.mimetype);
-      if (uploadedUrl) {
-        imageUrl = uploadedUrl;
+      const uploaded = await uploadToCloudinary(req.file.buffer, req.file.mimetype);
+      if (uploaded) {
+        imageUrl = uploaded.secure_url;
+        imageId = uploaded.public_id;
         console.log("Image uploaded to Cloudinary:", imageUrl);
       }
     }
@@ -624,7 +627,8 @@ const addExpenseController = async (req, res) => {
         paidBy,
         owedBy: owedByArray,
         group: groupId || null,
-        imageUrl: imageUrl, // Cloudinary URL when an image was attached (or null)
+        imageUrl: imageUrl, // Cloudinary secure_url when an image was attached (or null)
+        imageId: imageId, // Cloudinary public_id used for deletion (or null)
       });
 
       // Save the new expense within the transaction
@@ -1116,6 +1120,8 @@ const deleteExpenseController = async (req, res) => {
       /* ================= SNAPSHOT: EXPENSE DELETE ================= */
       if (deletedExpense) {
         try {
+          // Delete the attached image from Cloudinary (fire-and-forget, never blocks)
+          await deleteCloudinaryImage(deletedExpense, "group expense");
           await applyExpenseDelete(deletedExpense);
           deletedExpense.owedBy.forEach(owed => invalidateAICache(owed.user));
           invalidateAICache(deletedExpense.paidBy);
@@ -1381,17 +1387,11 @@ const uploadGroupBanner = async (req, res) => {
     // Upload to Cloudinary
     const result = await uploadBannerFromBuffer(req.file.buffer);
 
-    // Delete previous Cloudinary image if it exists
-    if (group.bannerId) {
-      try {
-        await cloudinary.uploader.destroy(group.bannerId);
-      } catch (err) {
-        console.warn(
-          "Failed to delete previous Cloudinary banner:",
-          err.message
-        );
-      }
-    }
+    // Delete the previous banner image from Cloudinary, if any (never blocks)
+    await deleteCloudinaryImage(
+      { imageId: group.bannerId, imageUrl: group.bannerUrl },
+      "previous group banner"
+    );
 
     // Update group document directly
     const updatedGroup = await Group.findByIdAndUpdate(
@@ -1422,14 +1422,11 @@ const deleteGroupBanner = async (req, res) => {
       if (!group) throw new Error("NOT_FOUND");
       if (!group.bannerUrl) throw new Error("NO_BANNER");
 
-      // Delete from Cloudinary if bannerId exists
-      if (group.bannerId) {
-        try {
-          await cloudinary.uploader.destroy(group.bannerId);
-        } catch (err) {
-          console.warn("Failed to delete Cloudinary banner:", err.message);
-        }
-      }
+      // Delete the banner image from Cloudinary, if any (never blocks)
+      await deleteCloudinaryImage(
+        { imageId: group.bannerId, imageUrl: group.bannerUrl },
+        "group banner"
+      );
 
       // Clear banner fields in DB
       updatedGroup = await Group.findByIdAndUpdate(

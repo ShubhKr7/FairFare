@@ -45,6 +45,7 @@ const FriendCard = ({
         friendEmail: friend?.email,
         amount,
         action: "paid",
+        note: "Cleared Everything",
       });
       balance = parseFloat((Number(balance) + amount).toFixed(2));
       setSettleAmount(balance);
@@ -65,6 +66,7 @@ const FriendCard = ({
         friendEmail: friend?.email,
         amount,
         action: "received",
+        note: "Cleared Everything",
       });
       balance = parseFloat((Number(balance) - amount).toFixed(2));
       setSettleAmount(balance);

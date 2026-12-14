@@ -26,6 +26,7 @@ const expenseSchema = new mongoose.Schema(
     ],
     group: { type: mongoose.Schema.Types.ObjectId, ref: "Group" }, // optional, if expense is part of a group
     imageUrl: { type: String, default: null }, // Cloudinary secure_url for expense screenshot
+    imageId: { type: String, default: null }, // Cloudinary public_id used for deletion
   },
   { timestamps: true }
 );

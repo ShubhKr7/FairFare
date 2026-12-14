@@ -5,14 +5,15 @@ import streamifier from "streamifier";
 import { sendMultipleNotifications } from "../controllers/Notifications.js";
 import { applyExpenseDelete } from "./snapshots.js";
 import { invalidateAICache } from "./ai.js";
+import { deleteCloudinaryImage } from "../utils/cloudinaryImage.js";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 
 /**
  * AI-powered image parsing: send screenshot to Gemini Vision,
  * extract amount + title. Returns { amount, title } or { amount: null, title: null } on failure.
  */
-// Upload a raw image buffer to Cloudinary and return its secure URL.
-// Returns null on failure so callers can continue without an image.
+// Upload a raw image buffer to Cloudinary and return its secure URL and public_id.
+// Returns { secure_url, public_id } on success, null on failure so callers can continue without an image.
 export const uploadToCloudinary = async (buffer, mimetype) => {
   try {
     return await new Promise((resolve, reject) => {
@@ -24,7 +25,7 @@ export const uploadToCloudinary = async (buffer, mimetype) => {
         },
         (error, result) => {
           if (error) return reject(error);
-          resolve(result.secure_url);
+          resolve({ secure_url: result.secure_url, public_id: result.public_id });
         }
       );
       // streamifier converts Buffer to stream for Cloudinary upload stream
@@ -241,14 +242,16 @@ const createPersonalExpense = async (req, res) => {
     // The screenshot (if any) is uploaded to Cloudinary at submit time —
     // multer puts the raw file in req.file. The parse-image step never
     // uploads, so this is the only place the URL is produced.
+    let imageId = null;
     if (req.file) {
       // Validate: discard if no amount or title
       if (!parsedAmount || parsedAmount <= 0 || !description?.trim()) {
         console.error("Discarding image — missing amount or title for expense");
       } else {
-        const uploadedUrl = await uploadToCloudinary(req.file.buffer, req.file.mimetype);
-        if (uploadedUrl) {
-          imageUrl = uploadedUrl;
+        const uploaded = await uploadToCloudinary(req.file.buffer, req.file.mimetype);
+        if (uploaded) {
+          imageUrl = uploaded.secure_url;
+          imageId = uploaded.public_id;
           console.log("Image uploaded to Cloudinary:", imageUrl);
         }
       }
@@ -262,7 +265,8 @@ const createPersonalExpense = async (req, res) => {
         amount: parseFloat(parsedAmount.toFixed(2)),
         date: date || Date.now(),
         paidBy: userId,
-        imageUrl: imageUrl  // <-- store Cloudinary URL (or null)
+        imageUrl: imageUrl, // Cloudinary secure_url (or null)
+        imageId: imageId   // Cloudinary public_id used for deletion (or null)
       });
 
       await newExpense.save({ session });
@@ -363,6 +367,9 @@ const deletePersonalExpense = async (req, res) => {
         $pull: { recentExpense: id }
       }, { session });
     });
+
+    // Delete the attached image from Cloudinary (fire-and-forget, never blocks)
+    await deleteCloudinaryImage(expense, "personal expense");
 
     // create activity log for deletion
     try {
@@ -486,10 +493,13 @@ const deleteExpense = async (req, res) => {
 
     res.status(200).json({ success: true, message: "Expense deleted" });
 
-    // 5) Async post-commit work: notifications, activity logs, snapshots, AI cache
+    // 5) Async post-commit work: notifications, activity logs, snapshots, AI cache, Cloudinary cleanup
     setImmediate(async () => {
       try {
         const { paidBy, owedBy, amount, title } = deletedExpense;
+
+        // Delete the attached image from Cloudinary (fire-and-forget, never blocks)
+        await deleteCloudinaryImage(deletedExpense, "expense");
 
         // Notify involved users (friend-split expenses only) and create activity entries
         const [payerUser, owedUser] = await Promise.all([

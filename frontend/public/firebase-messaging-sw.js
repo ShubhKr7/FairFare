@@ -43,7 +43,12 @@ self.addEventListener("fetch", (event) => {
     // It must never be answered with the navigation HTML fallback — that would
     // discard the uploaded file. Read it, stash it in IndexedDB, then hand the
     // browser the normal navigation response so the SPA boots and consumes it.
-    if (request.method === "POST") {
+    const requestUrl = new URL(request.url);
+    if (
+      request.method === "POST" &&
+      requestUrl.origin === self.location.origin &&
+      requestUrl.pathname === "/share-target"
+    ) {
       event.respondWith(handleShareTargetPost(request));
     }
     return;

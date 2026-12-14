@@ -1,7 +1,7 @@
 import { useParams, useNavigate, Link, useLocation } from "react-router-dom";
 import { useEffect, useState, useRef } from "react";
 import toast from "react-hot-toast";
-import { FaArrowDown, FaBell, FaCopy, FaShareAlt } from "react-icons/fa";
+import { FaArrowDown, FaBell, FaShareAlt } from "react-icons/fa";
 import { Forward, Trash2, MoreVertical, Pencil, Image as ImageIcon } from "lucide-react";
 import ScreenshotModal from "./ScreenshotModal";
 import Cookies from "js-cookie";
@@ -734,6 +734,7 @@ const TransactionHistory = () => {
   const handlePaid = async () => {
     setShowPaidConfirm(false);
     const paidAmount = Math.abs(amount);
+    setLoading(true);
     try {
       const res = await api.post(`${API_BASE}/user/update-friend-balance`, {
         userEmail: storedUser?.email,
@@ -755,6 +756,8 @@ const TransactionHistory = () => {
     } catch (error) {
       toast.error("Error updating friend balance (paid)");
       console.error("Error updating friend balance (paid):", error);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -779,6 +782,7 @@ const TransactionHistory = () => {
   const handleReceived = async () => {
     setShowReceivedConfirm(false);
     const receivedAmount = Math.abs(amount);
+    setLoading(true);
     try {
       const res = await api.post(`${API_BASE}/user/update-friend-balance`, {
         userEmail: storedUser?.email,
@@ -800,6 +804,8 @@ const TransactionHistory = () => {
     } catch (error) {
       toast.error("Error updating friend balance (received)");
       console.error("Error updating friend balance (received):", error);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -818,6 +824,7 @@ const TransactionHistory = () => {
 
   const handleSendReminder = async () => {
     setShowReminderConfirm(false);
+    setLoading(true);
     try {
       await api.post(`${API_BASE}/user/notify`, {
         userId: userId,
@@ -827,6 +834,8 @@ const TransactionHistory = () => {
     } catch (error) {
       toast.error("Notification not enabled by this friend");
       console.error("Error sending payment reminder:", error);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -838,6 +847,7 @@ const TransactionHistory = () => {
     }
 
     const settledAmount = Math.abs(currentBalance);
+    setLoading(true);
     try {
       let res;
       if (currentBalance > 0) {
@@ -870,6 +880,8 @@ const TransactionHistory = () => {
       setTimeout(() => setSuccessOverlay(null), 3000);
     } catch (error) {
       toast.error("Please refresh the page first!");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -951,15 +963,6 @@ const TransactionHistory = () => {
     }
 
     return `Last seen on ${lastSeenDate.toLocaleDateString()} at ${timeStr}`;
-  };
-
-  const handleCopyUpi = () => {
-    if (friendName?.upiId) {
-      navigator.clipboard.writeText(friendName.upiId);
-      toast.success("UPI ID copied to clipboard!");
-    } else {
-      toast.error("UPI ID not available");
-    }
   };
 
   return (
@@ -1354,7 +1357,7 @@ const TransactionHistory = () => {
                   animate={{ opacity: [0.5, 1, 0.5] }}
                   transition={{ duration: 1.5, repeat: Infinity }}
                 >
-                  Settling...
+                  Loading...
                 </motion.span>
               ) : (
                 <>Settle</>
@@ -1369,11 +1372,14 @@ const TransactionHistory = () => {
         initial={{ opacity: 0, x: 30 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1], delay: 0.1 }}
-        className="relative z-10 py-4 bg-zinc-950/50 border-b border-white/5 backdrop-blur-sm"
+        className="relative z-10 py-2 bg-zinc-950/50 border-b border-white/5 backdrop-blur-sm"
       >
-        <div id="balance-ticker-card" className="max-w-3xl mx-auto flex flex-col items-center">
-          <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-500 mb-1">
-            Net Position
+        <div
+          id="balance-ticker-card"
+          className="max-w-3xl mx-auto px-4 flex items-center justify-center gap-2"
+        >
+          <span className="text-[9px] font-bold uppercase tracking-[0.15em] text-zinc-500">
+            Net
           </span>
           <div
             className={`text-4xl font-mono font-medium tracking-tighter ${netBalance >= 0
@@ -1383,41 +1389,18 @@ const TransactionHistory = () => {
           >
             {netBalance >= 0 ? "+" : "-"}₹{Math.abs(netBalance).toFixed(2)}
           </div>
-          <span className="text-xs text-zinc-600 mt-1 font-medium bg-zinc-900 px-2 py-0.5 rounded border border-white/5">
-            {netBalance >= 0
-              ? `${friendName.username} owes you`
-              : `You owe ${friendName.username}`}
+          <span className="text-[10px] text-zinc-500 font-medium">
+            {netBalance >= 0 ? "to collect" : "to pay"}
           </span>
-
-          {friendName?.upiId && (
-            <div className="mt-3 flex items-center gap-2 px-3 py-1.5 bg-indigo-500/5 border border-indigo-500/20 rounded-lg group hover:bg-indigo-500/10 transition-all duration-300">
-              <div className="flex flex-col">
-                <span className="text-[9px] uppercase tracking-wider text-indigo-400/70 font-bold leading-none mb-0.5">
-                  UPI ID
-                </span>
-                <span className="text-sm font-mono text-indigo-200">
-                  {friendName.upiId}
-                </span>
-              </div>
-              <button
-                onClick={handleCopyUpi}
-                className="ml-2 p-1.5 rounded-md text-indigo-400 hover:text-indigo-200 hover:bg-indigo-500/20 transition-colors"
-                title="Copy UPI ID"
-              >
-                <FaCopy size={14} />
-              </button>
-            </div>
-          )}
 
           {/* Share Balance Button */}
           <button
             data-ignore-screenshot="true"
             onClick={handleShareBalance}
-            className="mt-3 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800/50 hover:bg-indigo-500/10 text-zinc-400 hover:text-indigo-400 border border-transparent hover:border-indigo-500/20 transition-all text-xs font-medium"
+            className="p-1.5 rounded-lg bg-zinc-800/50 hover:bg-indigo-500/10 text-zinc-400 hover:text-indigo-400 border border-transparent hover:border-indigo-500/20 transition-all"
             title="Share Balance"
           >
             <FaShareAlt size={12} />
-            Share Balance
           </button>
         </div>
       </motion.div>

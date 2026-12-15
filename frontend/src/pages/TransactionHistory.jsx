@@ -1,13 +1,38 @@
 import { useParams, useNavigate, Link, useLocation } from "react-router-dom";
-import { useEffect, useState, useRef } from "react";
+import { useEffect } from "react";
 import toast from "react-hot-toast";
 import { FaArrowDown, FaBell, FaShareAlt } from "react-icons/fa";
 import { Forward, Trash2, MoreVertical, Pencil, Image as ImageIcon } from "lucide-react";
-import ScreenshotModal from "./ScreenshotModal";
+import ScreenshotModal from "../components/ScreenshotModal";
 import Cookies from "js-cookie";
 import api from "../utils/api";
-import { toBlob } from "html-to-image";
 import { motion, AnimatePresence } from "framer-motion";
+
+import { useTransactionStates } from "../hooks/transaction-history/useTransactionStates";
+
+import {
+  useTxMenu,
+  useScroll,
+  useShareTransaction,
+  useShareBalance,
+  useConfirmPaid,
+  useHandlePaid,
+  useAppendTransaction,
+  useConfirmReceived,
+  useHandleReceived,
+  useConfirmSendReminder,
+  useHandleSendReminder,
+  useConfirmSettle,
+  useHandleSettleBalance,
+  useHandleConfirmYes,
+  useHandleConfirmNo,
+  useHandleDeleteExpense,
+  useHandleEditGroupExpense,
+  useHandleDeleteGroupExpense,
+  useGetBalanceDisplay,
+  useGetActivityText,
+} from "../controllers/transaction-history";
+
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
 const PAGE_SIZE = 20;
 
@@ -23,484 +48,37 @@ const TransactionHistory = () => {
   const { friendId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const [transactions, setTransactions] = useState([]);
-  const [friendName, setFriendName] = useState("");
-  const [netBalance, setNetBalance] = useState(0);
-  const [amount, setAmount] = useState("");
-  const [text, setText] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [activityInfo, setActivityInfo] = useState(null);
-  const [hasMore, setHasMore] = useState(false);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [nextCursor, setNextCursor] = useState(null);
-  const [isMobile, setIsMobile] = useState(window.innerWidth < 640);
 
-  const chatContainerRef = useRef(null);
-  const bottomRef = useRef(null);
-  const [isAtBottom, setIsAtBottom] = useState(true);
-  const [storedUser, setStoredUser] = useState(JSON.parse(localStorage.getItem("user")) || null);
-  const [showConfirm, setShowConfirm] = useState(false);
-  const [showPaidConfirm, setShowPaidConfirm] = useState(false);
-  const [showReceivedConfirm, setShowReceivedConfirm] = useState(false);
-  const [showReminderConfirm, setShowReminderConfirm] = useState(false);
-  const [successOverlay, setSuccessOverlay] = useState(null); // { type: 'paid'|'received', amount: number }
-  const [deleteConfirm, setDeleteConfirm] = useState(null);
-  const [deleteSuccessOverlay, setDeleteSuccessOverlay] = useState(false);
-  const [openMenuTxId, setOpenMenuTxId] = useState(null);
-  const [menuOpenUp, setMenuOpenUp] = useState(false);
-  const [viewTx, setViewTx] = useState(null);
-  const userId = storedUser?._id;
+  // --- STATE (all from custom hooks) ---
+  const {
+    useTransactions: { transactions, setTransactions, hasMore, setHasMore, loadingMore, setLoadingMore, nextCursor, setNextCursor },
+    useFriendState: { friendName, setFriendName, netBalance, setNetBalance },
+    useFormState: { amount, setAmount, text, setText },
+    useLoadingState: { loading, setLoading },
+    useActivityInfoState: { activityInfo, setActivityInfo },
+    useModalState: {
+      isMobile, setIsMobile,
+      isAtBottom, setIsAtBottom,
+      storedUser, setStoredUser,
+      showConfirm, setShowConfirm,
+      showPaidConfirm, setShowPaidConfirm,
+      showReceivedConfirm, setShowReceivedConfirm,
+      showReminderConfirm, setShowReminderConfirm,
+      successOverlay, setSuccessOverlay,
+      deleteConfirm, setDeleteConfirm,
+      deleteSuccessOverlay, setDeleteSuccessOverlay,
+      openMenuTxId, setOpenMenuTxId,
+      menuOpenUp, setMenuOpenUp,
+      viewTx, setViewTx,
+    },
+    useRefs: { chatContainerRef, bottomRef },
+    useUserId: { userId },
+  } = useTransactionStates();
 
-  // Open a transaction's action menu, choosing to expand upward when the
-  // trigger is near the bottom of the viewport so the menu stays on-screen.
-  const openTxMenu = (e, tx) => {
-    e.stopPropagation();
-    if (openMenuTxId === tx._id) {
-      setOpenMenuTxId(null);
-      setMenuOpenUp(false);
-      return;
-    }
-    const rect = e.currentTarget.getBoundingClientRect();
-    const MENU_H = 190; // header + 3 items, generous
-    // The menu lives inside the scroll container (overflow-y-auto), which clips
-    // absolute children — so the effective bottom boundary is the container's
-    // visible bottom, not the viewport's. Compare against that instead of
-    // window.innerHeight so the last expense near the command bar always
-    // expands upward and never hides behind the amount/notes input.
-    const containerRect = chatContainerRef.current
-      ? chatContainerRef.current.getBoundingClientRect()
-      : null;
-    const bottomLimit = containerRect ? containerRect.bottom : window.innerHeight;
-    const topLimit = containerRect ? containerRect.top : 0;
-    const openUp = rect.bottom + MENU_H > bottomLimit && rect.top - MENU_H >= topLimit;
-    setOpenMenuTxId(tx._id);
-    setMenuOpenUp(openUp);
-  };
+  // --- DATA FETCHING ---
 
-  const closeTxMenu = () => {
-    setOpenMenuTxId(null);
-    setMenuOpenUp(false);
-  };
-
-  // Close transaction action menu on outside click
-  useEffect(() => {
-    if (!openMenuTxId) return;
-    const handleClickOutside = () => closeTxMenu();
-    document.addEventListener("click", handleClickOutside);
-    return () => document.removeEventListener("click", handleClickOutside);
-  }, [openMenuTxId]);
-
-  // Track viewport width so the back button can route to /friends on mobile
-  // and /dash on larger screens (tablet/desktop).
-  useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < 640);
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-
-  useEffect(() => {
-    handleScrollTop();
-  }, []);
-
-  // Handle shared links: if friendId is the logged-in user, swap with sharer's ID
-  useEffect(() => {
-    const currentUserId = Cookies.get("id");
-    if (currentUserId && friendId === currentUserId) {
-      // Try getting from location.search first (standard query param)
-      let sharerId = new URLSearchParams(location.search).get("sharer");
-
-      // Fallback: Check if it's in the hash (e.g. if using HashRouter or weird URL formation)
-      if (!sharerId && location.hash.includes("?")) {
-        const hashParams = new URLSearchParams(location.hash.split("?")[1]);
-        sharerId = hashParams.get("sharer");
-      }
-
-      if (sharerId) {
-        // Redirect to the correct transaction history (with the sharer as the friend)
-        // Ensure we preserve the transaction hash ID (the part after the last #)
-        const txHash = location.hash.split("?")[0];
-        navigate(`/transaction-history/${sharerId}${txHash}`, { replace: true });
-        return;
-      }
-    }
-  }, [friendId, location]);
-
-
-  const handleScroll = () => {
-    const el = chatContainerRef.current;
-    if (!el) return;
-    const { scrollTop, scrollHeight, clientHeight } = el;
-    const atBottom = Math.abs(scrollHeight - clientHeight - scrollTop) < 100;
-
-    setIsAtBottom(atBottom);
-
-    // Trigger load-more when user scrolls near the top
-    if (scrollTop < 80 && hasMore && !loadingMore) {
-      loadMoreTransactions();
-    }
-  };
-
-  const scrollToBottom = () => {
-    if (bottomRef.current) {
-      bottomRef.current.scrollIntoView({ behavior: "smooth", block: "end" });
-      setIsAtBottom(true);
-    }
-  };
-
-  const handleShareTransaction = async (txId, amount, friendName, payerUpi) => {
-    const element = document.getElementById(`tx-card-${txId}`);
-    if (!element) return;
-
-    const shareLink = `https://fairfare-beta.vercel.app/transaction-history/${friendId}?sharer=${userId}#${txId}`;
-    let shareText = `Hey! Just a friendly reminder about the transaction of ₹${amount}. You can check the details here: ${shareLink}`;
-    if (payerUpi) {
-      shareText += `\n\nPay to UPI: ${payerUpi}`;
-    }
-
-    try {
-      // Create an off-screen container to properly format the transaction card for sharing
-      const container = document.createElement("div");
-      container.style.cssText = `
-        position: fixed; left: 0; top: 0; z-index: -9999;
-        opacity: 0; pointer-events: none;
-        background: #0a0a0a;
-        padding: 32px;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-      `;
-
-      // Deep clone the transaction card
-      const clone = element.cloneNode(true);
-      // Give the clone an explicit minimum width so it isn't squeezed
-      clone.style.width = "340px";
-      clone.style.minWidth = "340px";
-      // Normalize border radii to rounded for the standalone image
-      clone.style.borderRadius = "16px";
-      clone.style.borderTopRightRadius = "16px";
-      clone.style.borderTopLeftRadius = "16px";
-      
-      container.appendChild(clone);
-      document.body.appendChild(container);
-
-      // Force layout reflow
-      // eslint-disable-next-line no-unused-expressions
-      container.offsetHeight;
-
-      // Read dimensions of the padded container
-      const captureRect = container.getBoundingClientRect();
-
-      const blob = await toBlob(container, {
-        backgroundColor: "#0a0a0a",
-        pixelRatio: 3, // High-res export
-        width: captureRect.width,
-        height: captureRect.height,
-        style: {
-          opacity: "1", // Make sure it's visible in the screenshot
-          position: "static"
-        }
-      });
-      
-      // Cleanup
-      document.body.removeChild(container);
-
-      if (!blob) throw new Error("Could not generate image blob");
-
-      const file = new File([blob], "receipt.png", { type: "image/png" });
-
-      // MOBILE SHARE LOGIC
-      if (
-        navigator.share &&
-        navigator.canShare &&
-        navigator.canShare({ files: [file] })
-      ) {
-        try {
-          await navigator.share({
-            files: [file],
-            title: "Transaction Receipt",
-            text: shareText, // WhatsApp usually prefers text + file on Android
-          });
-        } catch (shareError) {
-          // If sharing both fails, share text first then file
-          console.log("Dual share failed, trying text-only fallback");
-          navigator.clipboard.writeText(shareText);
-          toast.success("Reminder text copied! Now share the image.");
-        }
-      } else {
-        // DESKTOP FALLBACK
-        const item = new ClipboardItem({ "image/png": blob });
-        await navigator.clipboard.write([item]);
-        toast.success("Image copied! Paste in WhatsApp.");
-
-        // Copy text to clipboard after a short delay
-        setTimeout(() => {
-          navigator.clipboard.writeText(shareText);
-          toast("Reminder link copied!", { icon: "🔗" });
-        }, 1500);
-      }
-    } catch (error) {
-      console.error("Error sharing:", error);
-    }
-  };
-
-  const handleShareBalance = async () => {
-    const balanceText = netBalance >= 0
-      ? `Hi ${friendName.username} you owe me ₹${Math.abs(netBalance).toFixed(2)}`
-      : `Hi ${friendName.username} I owe you ₹${Math.abs(netBalance).toFixed(2)}`;
-    let shareText = `💰 Balance Update\n${balanceText}`;
-    if (netBalance >= 0 && storedUser?.upiId) {
-      shareText += `\n\nPay to UPI: ${storedUser.upiId}`;
-    } else if (netBalance < 0 && friendName?.upiId) {
-      shareText += `\n\nPay to UPI: ${friendName.upiId}`;
-    }
-
-    const chatLink = `https://fairfare-beta.vercel.app/transaction-history/${friendId}?sharer=${userId}`;
-    shareText += `\n\nView our transactions: ${chatLink}`;
-
-    shareText += `\n\n— Tracked on FairFare`;
-
-    // Build a premium screenshot card with pure inline styles (no Tailwind)
-    const isPositive = netBalance >= 0;
-    const accentColor = isPositive ? "#34d399" : "#fb7185";
-    const accentColorDim = isPositive ? "rgba(52,211,153,0.15)" : "rgba(251,113,133,0.15)";
-    const accentBorder = isPositive ? "rgba(52,211,153,0.25)" : "rgba(251,113,133,0.25)";
-
-    const container = document.createElement("div");
-    // FIX: Use opacity:0 instead of left:-9999px to prevent zero-dimension
-    // rendering on mobile browsers. The element must remain in the visible
-    // viewport area so the browser actually computes its layout dimensions.
-    container.style.cssText = `
-      position: fixed; left: 0; top: 0; z-index: -1;
-      opacity: 0; pointer-events: none;
-      width: 420px; padding: 44px 40px 36px;
-      background: #0d0d10;
-      border-radius: 24px;
-      border: 1px solid ${accentBorder};
-      display: flex; flex-direction: column; align-items: center;
-      font-family: 'Segoe UI', Arial, Helvetica, sans-serif;
-    `;
-
-    // Top accent line
-    const topLine = document.createElement("div");
-    topLine.style.cssText = `
-      width: 50px; height: 3px; border-radius: 3px;
-      background: ${accentColor}; margin-bottom: 28px; opacity: 0.6;
-    `;
-    container.appendChild(topLine);
-
-    // "NET POSITION" label
-    const label = document.createElement("div");
-    label.textContent = "NET POSITION";
-    label.style.cssText = `
-      font-size: 10px; font-weight: 700; letter-spacing: 4px;
-      color: #52525b; margin-bottom: 16px; text-transform: uppercase;
-    `;
-    container.appendChild(label);
-
-    // Amount
-    const amountEl = document.createElement("div");
-    const sign = isPositive ? "+" : "-";
-    amountEl.textContent = `${sign}₹${Math.abs(netBalance).toFixed(2)}`;
-    amountEl.style.cssText = `
-      font-size: 48px; font-weight: 700; letter-spacing: -1px;
-      color: ${accentColor};
-      margin-bottom: 12px; font-family: 'Segoe UI', Arial, sans-serif;
-    `;
-    container.appendChild(amountEl);
-
-    // "X owes you" / "You owe X" subtitle badge
-    const subtitle = document.createElement("div");
-    subtitle.style.cssText = `
-      display: inline-flex; align-items: center; gap: 8px;
-      font-size: 13px; font-weight: 500; color: #a1a1aa;
-      background: ${accentColorDim}; padding: 6px 16px; border-radius: 20px;
-      border: 1px solid ${accentBorder};
-    `;
-    // Status dot
-    const dot = document.createElement("span");
-    dot.style.cssText = `
-      width: 6px; height: 6px; border-radius: 50%;
-      background: ${accentColor}; display: inline-block;
-    `;
-    subtitle.appendChild(dot);
-    const subtitleText = document.createElement("span");
-    subtitleText.textContent = isPositive
-      ? `${friendName.username} owes you`
-      : `You owe ${friendName.username}`;
-    subtitle.appendChild(subtitleText);
-    container.appendChild(subtitle);
-
-    // UPI info (if available)
-    const upiId = storedUser?.upiId;
-    if (upiId) {
-      // Separator — use solid color instead of gradient to avoid createPattern issues
-      const sep = document.createElement("div");
-      sep.style.cssText = `
-        width: 100%; height: 1px; margin: 24px 0;
-        background: rgba(255,255,255,0.06);
-      `;
-      container.appendChild(sep);
-
-      const upiBox = document.createElement("div");
-      upiBox.style.cssText = `
-        width: 100%; display: flex; align-items: center; gap: 14px;
-        padding: 14px 20px; border-radius: 14px;
-        background: rgba(99,102,241,0.06); border: 1px solid rgba(99,102,241,0.15);
-      `;
-      // UPI Icon circle — use text-align instead of flex centering for html2canvas compat
-      const iconCircle = document.createElement("div");
-      iconCircle.textContent = "₹";
-      iconCircle.style.cssText = `
-        width: 36px; height: 36px; min-width: 36px; min-height: 36px;
-        border-radius: 10px;
-        background: rgba(99,102,241,0.12); color: #818cf8;
-        text-align: center; line-height: 36px;
-        font-size: 16px; font-weight: 700;
-      `;
-      upiBox.appendChild(iconCircle);
-
-      const upiTextCol = document.createElement("div");
-      upiTextCol.style.cssText = `display: flex; flex-direction: column; gap: 2px;`;
-      const upiLabel = document.createElement("div");
-      upiLabel.textContent = "PAY VIA UPI";
-      upiLabel.style.cssText = `
-        font-size: 9px; font-weight: 700; letter-spacing: 2px;
-        color: rgba(129,140,248,0.5); text-transform: uppercase;
-      `;
-      const upiValue = document.createElement("div");
-      upiValue.textContent = upiId;
-      upiValue.style.cssText = `
-        font-size: 15px; font-weight: 500; color: #c7d2fe;
-        font-family: 'Segoe UI', Arial, sans-serif;
-      `;
-      upiTextCol.appendChild(upiLabel);
-      upiTextCol.appendChild(upiValue);
-      upiBox.appendChild(upiTextCol);
-      container.appendChild(upiBox);
-    }
-
-    // Branding footer — use solid color instead of gradient
-    const footerSep = document.createElement("div");
-    footerSep.style.cssText = `
-      width: 100%; height: 1px; margin-top: 24px;
-      background: rgba(255,255,255,0.04);
-    `;
-    container.appendChild(footerSep);
-
-    const footer = document.createElement("div");
-    footer.textContent = "Tracked on FairFare";
-    footer.style.cssText = `
-      font-size: 10px; font-weight: 500; letter-spacing: 1.5px;
-      color: #27272a; margin-top: 16px; text-transform: uppercase;
-    `;
-    container.appendChild(footer);
-
-    document.body.appendChild(container);
-
-    // Force a layout reflow so the browser computes actual dimensions
-    // before html2canvas tries to read them. This is critical on mobile.
-    // eslint-disable-next-line no-unused-expressions
-    container.offsetHeight;
-
-    try {
-      // Read actual computed dimensions after reflow
-      const containerRect = container.getBoundingClientRect();
-      const captureW = Math.max(containerRect.width, 420);
-      const captureH = Math.max(containerRect.height, 200);
-
-      const blob = await toBlob(container, {
-        backgroundColor: "#0a0a0a",
-        pixelRatio: 3,
-        width: captureW,
-        height: captureH,
-        style: {
-          opacity: "1",
-          position: "static"
-        }
-      });
-
-      document.body.removeChild(container);
-      const file = new File([blob], "balance.png", { type: "image/png" });
-
-      if (
-        navigator.share &&
-        navigator.canShare &&
-        navigator.canShare({ files: [file] })
-      ) {
-        try {
-          await navigator.share({
-            files: [file],
-            title: "Balance Summary",
-            text: shareText,
-          });
-        } catch (shareError) {
-          navigator.clipboard.writeText(shareText);
-          toast.success("Balance text copied!");
-        }
-      } else {
-        const item = new ClipboardItem({ "image/png": blob });
-        await navigator.clipboard.write([item]);
-        toast.success("Balance image copied! Paste in WhatsApp.");
-        setTimeout(() => {
-          navigator.clipboard.writeText(shareText);
-          toast("Balance text copied!", { icon: "🔗" });
-        }, 1500);
-      }
-    } catch (error) {
-      // Safely remove container if it's still in the DOM
-      if (container.parentNode) {
-        document.body.removeChild(container);
-      }
-      console.error("Error sharing balance:", error);
-      // Fallback: share text only instead of failing silently
-      try {
-        if (navigator.share) {
-          await navigator.share({ title: "Balance Summary", text: shareText });
-        } else {
-          await navigator.clipboard.writeText(shareText);
-          toast.success("Balance text copied to clipboard!");
-        }
-      } catch (fallbackErr) {
-        toast.error("Failed to share balance");
-      }
-    }
-  };
-
-  useEffect(() => {
-    if (!transactions || transactions.length === 0 || loading) return;
-
-    const hash = window.location.hash.replace("#", "");
-    if (hash) {
-      // Scroll to the specific transaction from the URL hash
-      requestAnimationFrame(() => {
-        const target = document.getElementById(`tx-card-${hash}`);
-        if (target) {
-          target.scrollIntoView({ behavior: "smooth", block: "center" });
-          // Brief highlight effect
-          target.style.transition = "box-shadow 0.3s ease";
-          target.style.boxShadow = "0 0 0 2px #818cf8, 0 0 20px rgba(129,140,248,0.3)";
-          setTimeout(() => {
-            target.style.boxShadow = "";
-          }, 3000);
-        }
-      });
-    } else {
-      requestAnimationFrame(() => {
-        scrollToBottom();
-        handleScroll();
-      });
-    }
-  }, [transactions, loading]);
-
-  useEffect(() => {
-    handleScroll();
-    const el = chatContainerRef.current;
-    if (!el) return;
-    el.addEventListener("scroll", handleScroll);
-    return () => el.removeEventListener("scroll", handleScroll);
-  }, []);
-
-  async function fetchData(initialUser, silent = false) {
+  // Initial fetch
+  const fetchData = async (initialUser, silent = false) => {
     try {
       const currentUserId = Cookies.get("id");
       if (!currentUserId) {
@@ -511,7 +89,7 @@ const TransactionHistory = () => {
 
       let user = initialUser;
 
-      // 1. Sync User Data if needed (compare updatedAt)
+      // 1. Sync User Data if needed
       try {
         if (user) {
           const lastUpdatedAtUser = await api.get(
@@ -538,7 +116,6 @@ const TransactionHistory = () => {
         }
       } catch (syncErr) {
         console.error("Failed to sync user data:", syncErr);
-        // Continue with local data if sync fails
       }
 
       if (!user) {
@@ -546,12 +123,9 @@ const TransactionHistory = () => {
         return;
       }
 
-      // 2. Immediately set basic info from current user data
+      // Set basic info from current user data
       const friend = user?.friends?.find((f) => f.friend?._id === friendId);
 
-      // If this person is not a friend, redirect to their public profile
-      // BUT first check if it's a self-share link (friendId === currentUserId)
-      // If so, let the useEffect handle the redirect to the sharerId
       if (!friend) {
         if (friendId === currentUserId) return;
         navigate(`/public-profile/${friendId}?from=transactions`, { replace: true });
@@ -561,17 +135,15 @@ const TransactionHistory = () => {
       setFriendName(friend?.friend || { username: "Unknown" });
       setNetBalance(friend?.balance || 0);
 
-      // 3. Fetch remote data (Transactions & Last Seen)
+      // Fetch remote data
       if (!silent) setLoading(true);
 
-      // If a URL hash is present (deep link to specific tx), load all transactions
-      // so we can guarantee the linked tx is in the list. Otherwise paginate.
       const urlHash = window.location.hash.replace("#", "");
       const usePagination = !urlHash;
       const queryParams = usePagination ? `?limit=${PAGE_SIZE}` : "";
       const txRes = await api.get(`${API_BASE}/expenses/${currentUserId}/${friendId}${queryParams}`);
 
-      // API returns newest-first; reverse for chat-style display (oldest at top)
+      // API returns newest-first; reverse for chat-style display
       const sortedTransactions = txRes.data.expenses.sort(
         (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
       );
@@ -600,10 +172,10 @@ const TransactionHistory = () => {
     } finally {
       setLoading(false);
     }
-  }
+  };
 
-  // Load older transactions when scrolling to top
-  async function loadMoreTransactions() {
+  // Load more transactions
+  const loadMoreTransactions = async () => {
     if (!hasMore || loadingMore || !nextCursor) return;
     setLoadingMore(true);
     try {
@@ -619,12 +191,11 @@ const TransactionHistory = () => {
         .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
         .reverse();
 
-      // Prepend older transactions
       setTransactions((prev) => [...olderTransactions, ...prev]);
       setHasMore(txRes.data.hasMore || false);
       setNextCursor(txRes.data.nextCursor || null);
 
-      // Preserve scroll position so the view doesn't jump
+      // Preserve scroll position
       requestAnimationFrame(() => {
         if (el) {
           const newScrollHeight = el.scrollHeight;
@@ -636,344 +207,92 @@ const TransactionHistory = () => {
     } finally {
       setLoadingMore(false);
     }
-  }
+  };
 
+  // --- CONTROLLERS ---
+  const { openTxMenu, closeTxMenu } = useTxMenu(chatContainerRef, openMenuTxId, setOpenMenuTxId, menuOpenUp, setMenuOpenUp);
+  const { handleScroll, scrollToBottom } = useScroll(chatContainerRef, bottomRef, hasMore, loadingMore, loadMoreTransactions, setIsAtBottom);
+  const { handleShareTransaction } = useShareTransaction(friendId, userId);
+  const { handleShareBalance } = useShareBalance(friendId, userId, netBalance, friendName, storedUser);
+  const { appendTransaction } = useAppendTransaction(setTransactions);
+  const { confirmPaid } = useConfirmPaid(amount, text, setShowPaidConfirm);
+  const { handlePaid } = useHandlePaid(api, storedUser, friendName, userId, amount, text, appendTransaction, setShowPaidConfirm, setLoading, setNetBalance, setSuccessOverlay, setAmount, setText);
+  const { confirmReceived } = useConfirmReceived(amount, text, setShowReceivedConfirm);
+  const { handleReceived } = useHandleReceived(api, storedUser, friendName, userId, amount, text, appendTransaction, setShowReceivedConfirm, setLoading, setNetBalance, setSuccessOverlay, setAmount, setText);
+  const { confirmSendReminder } = useConfirmSendReminder(netBalance, setShowReminderConfirm);
+  const { handleSendReminder } = useHandleSendReminder(api, userId, friendId, setShowReminderConfirm, setLoading);
+  const { confirmSettle } = useConfirmSettle(setShowConfirm);
+  const { handleSettleBalance } = useHandleSettleBalance(api, storedUser, friendName, userId, netBalance, appendTransaction, setLoading, setNetBalance, setSuccessOverlay);
+  const { handleConfirmYes } = useHandleConfirmYes(setShowConfirm, handleSettleBalance);
+  const { handleConfirmNo } = useHandleConfirmNo(setShowConfirm);
+  const { handleDeleteExpense } = useHandleDeleteExpense(api, userId, friendId, netBalance, deleteConfirm, setDeleteConfirm, setNetBalance, setTransactions, setDeleteSuccessOverlay, setLoading);
+  const { handleEditGroupExpense } = useHandleEditGroupExpense(navigate, friendId);
+  const { handleDeleteGroupExpense } = useHandleDeleteGroupExpense(navigate);
+  const { getBalanceDisplay } = useGetBalanceDisplay(friendName);
+  const { getActivityText } = useGetActivityText(activityInfo);
+
+  // --- EFFECTS ---
+
+  // Resize effect for mobile detection
   useEffect(() => {
-    fetchData(storedUser);
+    const handleResize = () => setIsMobile(window.innerWidth < 640);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  // Mount effect
+  useEffect(() => {
+    handleScrollTop();
+  }, []);
+
+  // Shared-link redirect effect
+  useEffect(() => {
+    const currentUserId = Cookies.get("id");
+    if (currentUserId && friendId === currentUserId) {
+      let sharerId = new URLSearchParams(location.search).get("sharer");
+      if (!sharerId && location.hash.includes("?")) {
+        const hashParams = new URLSearchParams(location.hash.split("?")[1]);
+        sharerId = hashParams.get("sharer");
+      }
+      if (sharerId) {
+        const txHash = location.hash.split("?")[0];
+        navigate(`/transaction-history/${sharerId}${txHash}`, { replace: true });
+        return;
+      }
+    }
+  }, [friendId, location]);
+
+  // Fetch data on mount / friendId change
+  useEffect(() => {
+    fetchData(storedUser, false);
   }, [friendId]);
 
-  const getBalanceDisplay = (bal) => {
-    const isZero = Math.abs(bal) < 0.01;
-    if (isZero) {
-      return {
-        formatted: "₹0.00",
-        label: "All settled up",
-        colorClass: "text-emerald-400",
-      };
-    }
-    const isPositive = bal > 0;
-    return {
-      formatted: `${isPositive ? "+" : "-"}₹${Math.abs(bal).toFixed(2)}`,
-      label: isPositive
-        ? `${friendName?.username || "Friend"} owes you`
-        : `You owe ${friendName?.username || "Friend"}`,
-      colorClass: isPositive ? "text-emerald-400" : "text-rose-400",
-    };
-  };
+  // Deep link hash effect - scroll to specific tx
+  useEffect(() => {
+    if (!transactions || transactions.length === 0 || loading) return;
 
-  const handleDeleteExpense = async () => {
-    if (!deleteConfirm) return;
-    const targetId = deleteConfirm._id;
-    const isUserPayer = (deleteConfirm.paidBy?._id || deleteConfirm.paidBy) === userId;
-    const owedEntry = isUserPayer
-      ? deleteConfirm.owedBy?.find((o) => (o.user?._id || o.user) === friendId)
-      : deleteConfirm.owedBy?.find((o) => (o.user?._id || o.user) === userId);
-    const txAmount = owedEntry ? owedEntry.amount : (deleteConfirm.amount || 0);
-    const newNet = isUserPayer ? netBalance - txAmount : netBalance + txAmount;
-
-    try {
-      setLoading(true);
-      await api.delete(`${API_BASE}/expenses/${targetId}`);
-    } catch (error) {
-      console.warn("Backend delete route pending or error:", error);
-    } finally {
-      setTransactions((prev) => prev.filter((t) => t._id !== targetId));
-      setNetBalance(newNet);
-      setDeleteConfirm(null);
-      setLoading(false);
-      setDeleteSuccessOverlay(true);
-      setTimeout(() => setDeleteSuccessOverlay(false), 2200);
-    }
-  };
-
-  const handleEditGroupExpense = (tx) => {
-    navigate("/expense/edit", {
-      state: {
-        originalExpense: {
-          _id: tx._id,
-        },
-        // If we came from a 1:1 chat, return there after saving instead of
-        // going back to the trip details page.
-        returnToChatFriendId: friendId,
-      },
-    });
-  };
-
-  const handleDeleteGroupExpense = (tx) => {
-    const groupId =
-      tx.group?._id ||
-      (typeof tx.group === "string" ? tx.group : null) ||
-      tx.groupId;
-    if (groupId) {
-      navigate(`/tripDetails/${groupId}#${tx._id}`, {
-        state: { highlightExpenseId: tx._id },
+    const hash = window.location.hash.replace("#", "");
+    if (hash) {
+      requestAnimationFrame(() => {
+        const target = document.getElementById(`tx-card-${hash}`);
+        if (target) {
+          target.scrollIntoView({ behavior: "smooth", block: "center" });
+          target.style.transition = "box-shadow 0.3s ease";
+          target.style.boxShadow = "0 0 0 2px #818cf8, 0 0 20px rgba(129,140,248,0.3)";
+          setTimeout(() => {
+            target.style.boxShadow = "";
+          }, 3000);
+        }
       });
     } else {
-      toast.error("Group details not found for this expense.");
-    }
-  };
-
-  const confirmPaid = () => {
-    if (amount === "" || amount === 0) {
-      toast.error("Please enter a valid amount to pay.");
-      return;
-    }
-    if (text === "" || text === " ") {
-      toast.error("Please enter a valid note.");
-      return;
-    }
-    const paidAmount = Math.abs(amount);
-    if (paidAmount > 500000) {
-      toast.error("Amount cannot be more than 5,00,000");
-      return;
-    }
-    setShowPaidConfirm(true);
-  };
-
-  const appendTransaction = (expense) => {
-    if (!expense) return;
-    setTransactions((prev) => {
-      // Prevent duplicate expense if already in array
-      if (prev.some((t) => t._id === expense._id)) {
-        return prev;
-      }
-      return [...prev, expense];
-    });
-  };
-
-  const handlePaid = async () => {
-    setShowPaidConfirm(false);
-    const paidAmount = Math.abs(amount);
-    setLoading(true);
-    try {
-      const res = await api.post(`${API_BASE}/user/update-friend-balance`, {
-        userEmail: storedUser?.email,
-        friendEmail: friendName?.email,
-        amount: paidAmount,
-        action: "paid",
-        note: text,
-        friendFcmToken: friendName?.fcmToken,
+      requestAnimationFrame(() => {
+        scrollToBottom();
+        handleScroll();
       });
-      // Use response data directly: update balance and append expense
-      if (res.data.balances) {
-        setNetBalance(res.data.balances[userId?.toString()]);
-      }
-      appendTransaction(res.data.expense);
-      setSuccessOverlay({ type: "paid", amount: paidAmount });
-      setTimeout(() => setSuccessOverlay(null), 2000);
-      setAmount("");
-      setText("");
-    } catch (error) {
-      toast.error("Error updating friend balance (paid)");
-      console.error("Error updating friend balance (paid):", error);
-    } finally {
-      setLoading(false);
     }
-  };
+  }, [transactions, loading]);
 
-  const confirmReceived = () => {
-    if (amount === "" || amount === 0) {
-      toast.error("Please enter a valid amount to receive.");
-      return;
-    }
-
-    if (text === "" || text === " ") {
-      toast.error("Please enter a valid note.");
-      return;
-    }
-    const receivedAmount = Math.abs(amount);
-    if (receivedAmount > 500000) {
-      toast.error("Amount cannot be more than 5,00,000");
-      return;
-    }
-    setShowReceivedConfirm(true);
-  };
-
-  const handleReceived = async () => {
-    setShowReceivedConfirm(false);
-    const receivedAmount = Math.abs(amount);
-    setLoading(true);
-    try {
-      const res = await api.post(`${API_BASE}/user/update-friend-balance`, {
-        userEmail: storedUser?.email,
-        friendEmail: friendName?.email,
-        amount: receivedAmount,
-        action: "received",
-        note: text,
-        friendFcmToken: friendName?.fcmToken,
-      });
-      // Use response data directly: update balance and append expense
-      if (res.data.balances) {
-        setNetBalance(res.data.balances[userId?.toString()]);
-      }
-      appendTransaction(res.data.expense);
-      setSuccessOverlay({ type: "received", amount: receivedAmount });
-      setTimeout(() => setSuccessOverlay(null), 2000);
-      setAmount("");
-      setText("");
-    } catch (error) {
-      toast.error("Error updating friend balance (received)");
-      console.error("Error updating friend balance (received):", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const confirmSendReminder = () => {
-    const currentBalance = netBalance;
-    if (currentBalance === 0) {
-      toast.error("No balance to remind.");
-      return;
-    }
-    if (currentBalance < 0) {
-      toast.error("You owe money. Cannot send reminder.");
-      return;
-    }
-    setShowReminderConfirm(true);
-  };
-
-  const handleSendReminder = async () => {
-    setShowReminderConfirm(false);
-    setLoading(true);
-    try {
-      await api.post(`${API_BASE}/user/notify`, {
-        userId: userId,
-        friendId: friendId,
-      });
-      toast.success("Payment reminder sent!");
-    } catch (error) {
-      toast.error("Notification not enabled by this friend");
-      console.error("Error sending payment reminder:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleSettleBalance = async () => {
-    const currentBalance = netBalance;
-    if (currentBalance === 0) {
-      toast.error("No balance to settle.");
-      return;
-    }
-
-    const settledAmount = Math.abs(currentBalance);
-    setLoading(true);
-    try {
-      let res;
-      if (currentBalance > 0) {
-        res = await api.post(`${API_BASE}/user/update-friend-balance`, {
-          userEmail: storedUser?.email,
-          friendEmail: friendName?.email,
-          amount: currentBalance,
-          action: "received",
-          note: "Cleared Everything",
-          friendFcmToken: friendName?.fcmToken,
-        });
-      } else {
-        res = await api.post(`${API_BASE}/user/update-friend-balance`, {
-          userEmail: storedUser?.email,
-          friendEmail: friendName?.email,
-          amount: Math.abs(currentBalance),
-          action: "paid",
-          note: "Cleared Everything",
-          friendFcmToken: friendName?.fcmToken,
-        });
-      }
-      // Use response data directly: update balance and append expense
-      if (res.data.balances) {
-        setNetBalance(res.data.balances[userId?.toString()]);
-      }
-      appendTransaction(res.data.expense);
-      setNetBalance(0);
-      // Show the settle celebration overlay
-      setSuccessOverlay({ type: "settled", amount: settledAmount });
-      setTimeout(() => setSuccessOverlay(null), 3000);
-    } catch (error) {
-      toast.error("Please refresh the page first!");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const confirmSettle = () => {
-    setShowConfirm(true);
-  };
-
-  const handleConfirmYes = () => {
-    setShowConfirm(false);
-    handleSettleBalance();
-  };
-
-  const handleConfirmNo = () => {
-    setShowConfirm(false);
-  };
-
-  const getActivityText = () => {
-    if (!activityInfo) return "NO_ACTIVITY_DATA";
-
-    const value = activityInfo.lastActive || activityInfo.updatedAt;
-    if (!value) return "NO_ACTIVITY_DATA";
-
-    const lastSeenDate = new Date(value);
-    const now = new Date();
-    let diffInSeconds = Math.floor((now - lastSeenDate) / 1000);
-
-    if (diffInSeconds < 0) {
-      diffInSeconds = Math.abs(diffInSeconds);
-      if (diffInSeconds >= 10) {
-        diffInSeconds -= 10;
-      }
-    }
-
-    if (activityInfo.lastActive && diffInSeconds <= 10) {
-      return "Active";
-    }
-
-    const options = { hour: "numeric", minute: "numeric", hour12: true };
-    const timeStr = lastSeenDate.toLocaleTimeString([], options);
-
-    const isToday = lastSeenDate.toDateString() === now.toDateString();
-    if (isToday) {
-      return `Last seen today at ${timeStr}`;
-    }
-
-    const yesterday = new Date(now);
-    yesterday.setDate(now.getDate() - 1);
-    const isYesterday =
-      lastSeenDate.toDateString() === yesterday.toDateString();
-    if (isYesterday) {
-      return `Last seen yesterday at ${timeStr}`;
-    }
-
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const lastSeenDayDate = new Date(lastSeenDate.getFullYear(), lastSeenDate.getMonth(), lastSeenDate.getDate());
-    const diffDays = Math.round((today - lastSeenDayDate) / (1000 * 60 * 60 * 24));
-
-    if (diffDays >= 30) {
-      const diffMonths = Math.floor(diffDays / 30);
-      const monthWords = ["", "a", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven"];
-      if (diffMonths < 12) {
-        return `Last seen ${monthWords[diffMonths]} month${diffMonths > 1 ? "s" : ""} ago`;
-      } else {
-        const diffYears = Math.floor(diffMonths / 12);
-        return diffYears === 1 ? `Last seen a year ago` : `Last seen ${diffYears} years ago`;
-      }
-    }
-
-    if (diffDays >= 21) {
-      return `Last seen three weeks ago`;
-    }
-
-    if (diffDays >= 14) {
-      return `Last seen two weeks ago`;
-    }
-
-    if (diffDays >= 7) {
-      return `Last seen a week ago`;
-    }
-
-    return `Last seen on ${lastSeenDate.toLocaleDateString()} at ${timeStr}`;
-  };
+  // --- JSX ---
 
   return (
     <div className="flex flex-col h-screen bg-zinc-950 text-zinc-100 font-sans selection:bg-indigo-500/30 overflow-hidden relative">
@@ -1026,7 +345,7 @@ const TransactionHistory = () => {
                 }`}
               initial={{ scale: 0, rotate: -60 }}
               animate={{ scale: 1, rotate: 0 }}
-              transition={{ type: "spring", stiffness: 200, damping: 14, delay: 0.05 }}
+              transition={{ type: "spring", stiffness: 200, damping: 24, delay: 0.05 }}
             >
               <motion.div
                 className={`absolute inset-0 rounded-full ${successOverlay.type === "paid"
@@ -1038,7 +357,7 @@ const TransactionHistory = () => {
                 transition={{ delay: 0.25, duration: 0.3 }}
               />
               <svg className={`w-12 h-12 ${successOverlay.type === "paid" ? "text-rose-400" : "text-emerald-400"
-                }`} viewBox="0 0 24 24" fill="none">
+                  }`} viewBox="0 0 24 24" fill="none">
                 <motion.path
                   d="M5 13l4 4L19 7"
                   stroke="currentColor"
@@ -1424,7 +743,6 @@ const TransactionHistory = () => {
         <div className="max-w-3xl mx-auto space-y-6">
           {loading ? (
             <div className="h-full flex flex-col items-center justify-center space-y-4">
-              {/* Sequential pulse bars for transaction list loading */}
               {[1, 2, 3].map((i) => (
                 <div key={i} className={`w-full max-w-[70%] h-24 bg-zinc-900/50 rounded-xl border border-white/5 animate-pulse flex flex-col p-4 gap-2 ${i % 2 === 0 ? 'self-end' : 'self-start'}`}>
                   <div className="w-1/3 h-3 bg-zinc-800 rounded"></div>
@@ -1590,17 +908,6 @@ const TransactionHistory = () => {
                               type="button"
                               onClick={() => {
                                 setOpenMenuTxId(null);
-                                handleShareTransaction(tx._id, amount, friendName, tx.paidBy._id === userId ? storedUser?.upiId : friendName?.upiId);
-                              }}
-                              className="w-full flex items-center gap-2 px-2.5 py-2 text-xs font-medium text-zinc-200 hover:text-white hover:bg-white/5 rounded-lg transition-colors text-left"
-                            >
-                              <Forward className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
-                              <span>Share Receipt</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setOpenMenuTxId(null);
                                 handleEditGroupExpense(tx);
                               }}
                               className="w-full flex items-center gap-2 px-2.5 py-2 text-xs font-medium text-zinc-200 hover:text-white hover:bg-white/5 rounded-lg transition-colors text-left"
@@ -1642,8 +949,8 @@ const TransactionHistory = () => {
                             ? "bg-indigo-950/30 border-indigo-500/30 rounded-tr-sm hover:border-indigo-500/50"
                             : "bg-zinc-900/60 border-white/10 rounded-tl-sm hover:border-white/20"
                           }
-                      `}
-                      >
+                        `}
+                        >
                         {/* Header: Title & Date */}
                         <div className="flex justify-between items-start gap-4 mb-2 border-b border-white/5 pb-2">
                           <span
@@ -1685,7 +992,7 @@ const TransactionHistory = () => {
                           className={`absolute bottom-0 w-3 h-3 border-b border-l ${isUser
                             ? "right-0 border-indigo-500/30 rounded-bl-lg"
                             : "left-0 border-zinc-500/30 rounded-br-lg"
-                            }`}
+                          }`}
                         ></div>
                       </div>
                     </div>
@@ -1799,17 +1106,6 @@ const TransactionHistory = () => {
                               type="button"
                               onClick={() => {
                                 setOpenMenuTxId(null);
-                                handleShareTransaction(tx._id, amount, friendName, tx.paidBy._id === userId ? storedUser?.upiId : friendName?.upiId);
-                              }}
-                              className="w-full flex items-center gap-2 px-2.5 py-2 text-xs font-medium text-zinc-200 hover:text-white hover:bg-white/5 rounded-lg transition-colors text-left"
-                            >
-                              <Forward className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
-                              <span>Share Receipt</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setOpenMenuTxId(null);
                                 handleEditGroupExpense(tx);
                               }}
                               className="w-full flex items-center gap-2 px-2.5 py-2 text-xs font-medium text-zinc-200 hover:text-white hover:bg-white/5 rounded-lg transition-colors text-left"
@@ -1835,7 +1131,7 @@ const TransactionHistory = () => {
                   </div>
                 );
               })}
-              <div ref={bottomRef} />
+            <div ref={bottomRef} />
             </>
           )}
         </div>
@@ -1967,8 +1263,7 @@ const TransactionHistory = () => {
               >
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-[10px] uppercase tracking-wider text-zinc-500 font-bold">Current Balance</span>
-                  <span className={`text-lg font-mono font-bold ${netBalance >= 0 ? "text-emerald-400" : "text-rose-400"
-                    }`}>
+                  <span className={`text-lg font-mono font-bold ${netBalance >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
                     {netBalance >= 0 ? "+" : "-"}₹{Math.abs(netBalance).toFixed(2)}
                   </span>
                 </div>

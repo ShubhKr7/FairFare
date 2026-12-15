@@ -104,6 +104,9 @@ const userSchema = new mongoose.Schema(
     profilePhotoUrl: { type: String, default: null }, // secure_url from Cloudinary
     profilePhotoId: { type: String, default: null }, // public_id used for deletion
     lastActive: { type: Date, default: null },
+    appLockEnabled: { type: Boolean, default: false },
+    appLockCredentialId: { type: String, default: null },
+    appLockTimeout: { type: Number, default: 60 }, // Default 60 seconds
     gender: {
       type: String,
       enum: ['Male', 'Female', 'Do not disclose'],

@@ -24,7 +24,7 @@ app.use(express.json({ extended: true }));
 app.use(
   cors({
     origin: allowedOrigins,
-    methods: ['GET', 'POST', 'PUT', 'DELETE'],
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
     credentials: true // Allow credentials (cookies, authorization headers, etc.)
   }));
 app.use(session({

@@ -118,7 +118,8 @@ const ChangePassword = () => {
       if (response.status === 200) {
         Cookies.remove("id");
         Cookies.remove("last4");
-        localStorage.clear();
+        // Don't clear localStorage completely - preserve app lock settings
+        localStorage.removeItem("user");
         navigate("/login"); // Redirect to login page after successful password change
       }
     } catch (error) {
@@ -142,12 +143,12 @@ const ChangePassword = () => {
       {/* --- NAVIGATION: Back Button --- */}
       <div className="absolute top-8 left-8 z-50">
         <button
-          onClick={() => navigate("/profile")}
+          onClick={() => navigate(-1)}
           className="group flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20 transition-all duration-300 backdrop-blur-md"
         >
           <FaArrowLeft className="text-white/70 group-hover:text-white transition-colors" />
           <span className="text-sm font-medium text-white/70 group-hover:text-white transition-colors">
-            Back to Profile
+            Back
           </span>
         </button>
       </div>

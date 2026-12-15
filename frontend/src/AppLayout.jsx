@@ -43,6 +43,7 @@ const PUBLIC_ROUTES = [
   "/expense/edit",
   "/personal-expenses",
   "/addTrip",
+  "/settings",
   "/share-target",
 ];
 

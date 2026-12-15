@@ -11,6 +11,7 @@ import api from "../utils/api";
 import { auth, googleProvider } from "../../firebase";
 import { signInWithPopup } from "firebase/auth";
 import { motion } from "framer-motion";
+import { fetchAppLockState } from "../utils/appLock";
 
 const handleScrollTop = () => {
   window.scrollTo({
@@ -72,13 +73,17 @@ const LogIn = () => {
         Cookies.set("id", user._id, { expires: 7 });
 
         // ✅ NEW: store JWT securely
+        // Note: secure flag is disabled in development (HTTP) to allow cookies over localhost
         if (token) {
           Cookies.set("authToken", token, {
             expires: 7,
-            secure: true,
+            secure: !import.meta.env.DEV,
             sameSite: "strict",
           });
         }
+
+        // Fetch app lock state from backend to restore credentialId
+        await fetchAppLockState();
 
         navigate(redirectPath);
       }
@@ -105,13 +110,17 @@ const LogIn = () => {
 
         // Set cookies
         if (id) Cookies.set("id", id, { expires: 7 });
+        // Note: secure flag is disabled in development (HTTP) to allow cookies over localhost
         if (token) {
           Cookies.set("authToken", token, {
             expires: 7,
-            secure: true,
+            secure: !import.meta.env.DEV,
             sameSite: "strict",
           });
         }
+
+        // Fetch app lock state from backend to restore credentialId
+        await fetchAppLockState();
 
         toast.success("Successfully logged in with Google!");
         navigate(redirectPath);

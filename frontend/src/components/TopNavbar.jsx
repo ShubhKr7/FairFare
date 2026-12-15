@@ -1,6 +1,6 @@
 /* eslint-disable react/prop-types */
 import { Link } from "react-router-dom";
-import { FaUser, FaChartBar, FaRobot, FaHeartbeat } from "react-icons/fa";
+import { FaChartBar, FaRobot, FaHeartbeat, FaCogs } from "react-icons/fa";
 import { useState, useEffect } from "react";
 import api from "../utils/api";
 import dashboardLogoNew from "../../public/dashboardLogoNew.png";
@@ -102,16 +102,16 @@ const TopNavbar = ({ user }) => {
           </Link>
 
           <Link
-            to="/profile"
+            to="/settings"
             onClick={(event) => {
               guardOfflineAction(event);
             }}
           >
             <button
               className="relative p-2.5 rounded-xl bg-transparent hover:bg-white/5 text-zinc-400 hover:text-white border border-transparent hover:border-white/5 transition-all duration-200"
-              title="Edit Profile"
+              title="Settings"
             >
-              <FaUser className="text-lg" />
+              <FaCogs className="text-lg" />
               {/* Notification Dot for Missing Gender */}
               {user && !user.gender && (
                 <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full animate-pulse shadow-[0_0_8px_rgba(239,68,68,0.6)]"></span>

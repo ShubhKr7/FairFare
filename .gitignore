@@ -1,1 +1,11 @@
 node_modules
+# Graphify output and cache
+graphify-out/
+.graphify*
+
+# Local development files (not for GitHub)
+CLAUDE.md
+FAIRFARE_CONVENTIONS.md
+GMAIL_QUICK_COMMANDS.md
+PR-description.md
+PR-title.md

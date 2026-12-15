@@ -11,6 +11,8 @@
     "concurrently": "^9.2.1"
   },
   "dependencies": {
+    "@composio/client": "^2.1.36",
+    "@composio/core": "^0.17.0",
     "@google/genai": "^1.19.0",
     "@google/generative-ai": "^0.24.1",
     "@radix-ui/react-dialog": "^1.1.15",

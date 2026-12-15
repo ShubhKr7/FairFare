@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
     "@clerk/clerk-react": "^5.12.0",
@@ -47,6 +49,7 @@
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.3.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "autoprefixer": "^10.4.20",
     "eslint": "^9.9.0",
     "eslint-plugin-react": "^7.35.0",
@@ -56,6 +59,7 @@
     "postcss": "^8.4.41",
     "rollup-plugin-visualizer": "^7.3.0",
     "tailwindcss": "^3.4.10",
-    "vite": "^6.2.5"
+    "vite": "^6.2.5",
+    "vitest": "^5.1.2"
   }
 }

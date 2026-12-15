@@ -9,3 +9,8 @@ FAIRFARE_CONVENTIONS.md
 GMAIL_QUICK_COMMANDS.md
 PR-description.md
 PR-title.md
+# Test coverage reports (Jest/Vitest output)
+backend/coverage/
+frontend/coverage/
+coverage-view/
+__pycache__

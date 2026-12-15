@@ -32,6 +32,8 @@ import {
   checkUsernameAvailability,
   getAiUsage,
   getDashboardData,
+  updateAppLockSettings,
+  getAppLockStatus,
 } from "../controllers/user.js";
 import upload from "../middleware/multer.js";
 import { auth } from "../middleware/auth.js";
@@ -68,6 +70,7 @@ router.put("/:id", auth, updateUserProfile);
 router.put('/:id/photo', upload.single('profilePhoto'), uploadProfilePhoto);
 
 //GET routes
+router.get("/app-lock-status", auth, getAppLockStatus);
 router.get("/check-username/:username", checkUsernameAvailability);
 router.get('/search', auth, getUsernames);
 router.get("/friend-requests/:userId", auth, listFriendRequests);
@@ -77,6 +80,11 @@ router.get("/ai-usage/:id", auth, getAiUsage);
 router.get("/public/:id", publicUserDetails);
 router.get("/friend-suggestions/:userId", auth, getFriendSuggestions);
 router.get("/dashboard/:id", auth, getDashboardData);
+
+//PATCH routes for partial updates
+router.patch("/app-lock", auth, updateAppLockSettings);
+
+//GET routes with :id parameter (must come after specific routes)
 router.get("/:id", auth, userDetails);
 
 //DELETE routes

@@ -20,6 +20,7 @@ import {
   CreditCard,
   Crown
 } from "lucide-react";
+import { clearAppLock } from "../utils/appLock";
 
 const handleScrollTop = () => {
   window.scrollTo({
@@ -321,7 +322,8 @@ const ProfileEnhanced = () => {
       Cookies.remove("id");
       Cookies.remove("authToken");
       Cookies.remove("last4");
-      localStorage.clear();
+      clearAppLock();
+      localStorage.removeItem("user");
       navigate("/");
       toast.success("Signed out successfully");
       return;
@@ -334,8 +336,10 @@ const ProfileEnhanced = () => {
       if (response.status === 200) {
         await clearDashboardSnapshot(userId);
         Cookies.remove("id");
+        Cookies.remove("authToken");
         Cookies.remove("last4");
-        localStorage.clear();
+        clearAppLock();
+        localStorage.removeItem("user");
         navigate("/");
         toast.success("Signed out successfully");
       }
@@ -666,7 +670,7 @@ Let's split and share smarter with FairFare! 💸`;
       {user?.gender ? (
         <>
           <motion.button
-            onClick={() => navigate("/dash")}
+            onClick={() => navigate(-1)}
             className="fixed top-6 left-6 z-50 group"
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}

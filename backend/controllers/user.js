@@ -1569,17 +1569,20 @@ const updateFriendBalance = async (req, res) => {
         }
 
         // create activity entry
-        try {
-          await Notification.create({
-            recipient: owedUser._id,
-            sender: payer._id,
-            type: "payment_received",
-            message: `₹${value} received`,
-            referenceId: savedExpense._id,
-          });
-        } catch (notifErr) {
-          console.error("Error creating payment received activity:", notifErr);
-        }
+        // SECURITY: sender must be the authenticated actor (req.user.id), not client-supplied data
+            const loggedInUserId = req.user?.id;
+
+            try {
+              await Notification.create({
+                recipient: owedUser._id,
+                sender: loggedInUserId,
+                type: "payment_received",
+                message: `₹${value} received`,
+                referenceId: savedExpense._id,
+              });
+            } catch (notifErr) {
+              console.error("Error creating payment received activity:", notifErr);
+            }
 
         /* ================= INVALIDATE AI CACHE ================= */
         invalidateAICache(userIdObj);
@@ -2372,6 +2375,85 @@ const getAiUsage = async (req, res) => {
   }
 };
 
+/**
+ * Get app lock status from user document
+ */
+const getAppLockStatus = async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    const user = await User.findById(userId).select(
+      "appLockEnabled appLockTimeout appLockCredentialId lastActive"
+    );
+
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    return res.status(200).json({
+      appLockEnabled: user.appLockEnabled || false,
+      appLockTimeout: user.appLockTimeout || 60,
+      appLockCredentialId: user.appLockCredentialId || null,
+      lastActive: user.lastActive || null,
+    });
+  } catch (error) {
+    console.error("Error fetching app lock status:", error);
+    return res.status(500).json({ message: "Server error" });
+  }
+};
+
+/**
+ * Update app lock settings (enable/disable, timeout, credential ID, last active)
+ */
+const updateAppLockSettings = async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    const { enabled, credentialId, timeout, lastActive } = req.body;
+
+    const updateFields = {};
+    if (typeof enabled === "boolean") {
+      updateFields.appLockEnabled = enabled;
+    }
+    if (typeof credentialId === "string") {
+      updateFields.appLockCredentialId = credentialId;
+    }
+    if (typeof timeout === "number" && timeout >= 10) {
+      updateFields.appLockTimeout = timeout;
+    }
+    if (lastActive) {
+      updateFields.lastActive = new Date(lastActive);
+    }
+
+    if (Object.keys(updateFields).length === 0) {
+      return res.status(400).json({ message: "No fields to update" });
+    }
+
+    const updatedUser = await User.findByIdAndUpdate(
+      userId,
+      { $set: updateFields },
+      { new: true }
+    ).select("appLockEnabled appLockTimeout appLockCredentialId lastActive");
+
+    return res.status(200).json({
+      success: true,
+      appLockEnabled: updatedUser.appLockEnabled || false,
+      appLockTimeout: updatedUser.appLockTimeout || 60,
+      appLockCredentialId: updatedUser.appLockCredentialId || null,
+      lastActive: updatedUser.lastActive || null,
+    });
+  } catch (error) {
+    console.error("Error updating app lock settings:", error);
+    return res.status(500).json({ message: "Server error" });
+  }
+};
+
 export {
   sendOtp,
   userLogin,
@@ -2405,4 +2487,6 @@ export {
   checkUsernameAvailability,
   getAiUsage,
   getDashboardData,
+  getAppLockStatus,
+  updateAppLockSettings,
 };

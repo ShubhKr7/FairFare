@@ -33,6 +33,7 @@ import SetupProfile from "./components/SetupProfile";
 import PersonalExpense from "./components/PersonalExpense";
 import EditPersonalTransaction from "./components/EditPersonalTransaction";
 import ActivityPage from "./components/ActivityPage";
+import Settings from "./components/Settings";
 import ShareTarget from "./ShareTarget";
 
 const router = createBrowserRouter([
@@ -53,6 +54,14 @@ const router = createBrowserRouter([
         element: (
           <ProtectedRoute>
             <Profile />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: "settings",
+        element: (
+          <ProtectedRoute>
+            <Settings />
           </ProtectedRoute>
         ),
       },

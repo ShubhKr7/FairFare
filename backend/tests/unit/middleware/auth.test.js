@@ -11,48 +11,62 @@
 //   makes the pass/fail paths obvious: call next() or send a 401.
 //
 //   We test it by calling the middleware directly with a mock req/res/next.
-//   Tokens are created with the REAL signAccessToken (from utils/jwt.js) so we
-//   exercise the exact same signing/verifying pair the app uses.
 //
-// WHAT THIS FILE WILL CONTAIN (Phase 1)
-//   - Missing / malformed Authorization header -> 401 "Authentication required".
-//   - Valid token, matching id header -> next() called, req.user.id set.
-//   - Valid token, MISMATCHED id header -> 401 "Unauthorised".
-//   - Expired token -> 401 "Session expired. Please log in again."
-//   - Tampered token (wrong secret) -> 401 "Invalid token".
-//   - Token with wrong algorithm -> 401 (auth.js pins algorithms: ["HS256"]).
+// WHAT THIS FILE CONTAINS
+//   - Missing Authorization header            -> 401 "Authentication required"
+//   - Non-Bearer Authorization header         -> 401 "Authentication required"
+//   - "Bearer" with a blank token            -> 401 "Authentication required"
+//   - Valid token, matching id header        -> next(), req.user.id set,
+//                                               findByIdAndUpdate fired
+//   - Valid token, MISMATCHED id header      -> 401 "Unauthorised"
+//   - verify returns no payload              -> 401 "Unauthorised"
+//   - Expired token (TokenExpiredError)      -> 401 "Session expired..."
+//   - Invalid token (signature/alg/issuer)   -> 401 "Invalid token"
+//   - Malformed request (no req object)      -> 401 "Invalid token"
+//   - lastActive DB write fails              -> error swallowed, next() still called
 //
 // MOCKING STRATEGY
-//   auth.js calls User.findByIdAndUpdate(payload.sub, { lastActive: ... })
-//   fire-and-forget. That is a DB write on every authenticated request, so we
-//   mock the User model (jest.mock("../../../models/schema.js")) and assert
-//   findByIdAndUpdate was called with the right args (or just that it didn't
-//   throw). This keeps the test fast and DB-free.
+//   - models/schema.js: User.findByIdAndUpdate is a fire-and-forget DB write
+//     on every authenticated request, so the model is mocked to keep the
+//     test fast and DB-free.
+//   - jsonwebtoken: verify is a jest.fn() each test controls, so expired /
+//     invalid / no-payload paths are deterministic without clock or signature
+//     fiddling. sign returns a stable fake token, so signAccessToken()
+//     (utils/jwt.js) still produces usable Authorization headers.
 //
-// STATUS: placeholder. Replace the placeholder test below with the real cases
-// listed above.
+// ESM NOTE: package.json has "type":"module", so Jest runs this file in its
+// ESM runtime. The CommonJS API (jest.mock) is a NO-OP here — the factory
+// never executes and the real modules load instead. Use the ESM-native API
+// (jest.unstable_mockModule) like the other tests in this repo.
 // =============================================================================
 
 import { jest, expect, describe, test } from "@jest/globals";
 
-// NOTE: package.json has "type":"module", so Jest runs this file in its ESM
-// runtime. The CommonJS API (jest.mock) is a NO-OP here — the factory never
-// executes and the real User model loads instead, which is why the
-// fire-and-forget findByIdAndUpdate threw a mongoose cast error after the
-// environment was torn down. Use the ESM-native API.
+const signImpl = jest.fn((payload) => `fake-token-${payload?.sub ?? "anonymous"}`);
+const verifyImpl = jest.fn();
+
+await jest.unstable_mockModule("jsonwebtoken", () => ({
+  default: { sign: signImpl, verify: verifyImpl },
+}));
+
 await jest.unstable_mockModule("../../../models/schema.js", () => ({
   User: { findByIdAndUpdate: jest.fn().mockResolvedValue({}) },
 }));
 
-const jwt = await import("jsonwebtoken");
 const { signAccessToken } = await import("../../../utils/jwt.js");
 const { auth } = await import("../../../middleware/auth.js");
 const { User } = await import("../../../models/schema.js");
 
-describe("auth middleware (placeholder — Phase 1)", () => {
-  const buildReq = (overrides = {}) => ({
-    headers: { authorization: "", id: "", ...overrides },
+const USER_ID = "64f7a8b9c1d2e3f4a5b6c7d8";
+
+describe("auth middleware", () => {
+  let next;
+
+  beforeEach(() => {
+    next = jest.fn();
   });
+
+  const buildReq = (headers = {}) => ({ headers: { id: "", ...headers } });
 
   const makeRes = () => {
     const res = {};
@@ -60,18 +74,151 @@ describe("auth middleware (placeholder — Phase 1)", () => {
     res.json = jest.fn().mockReturnValue(res);
     return res;
   };
-  const next = jest.fn();
 
-  // STRUCTURE PLACEHOLDER — delete this test and replace with real cases.
-  test("TODO: 401 on missing header, 200/next on valid token, 401 on mismatched id, expired, tampered", async () => {
-    const token = signAccessToken("64f7a8b9c1d2e3f4a5b6c7d8");
-    const req = buildReq({ authorization: `Bearer ${token}`, id: "64f7a8b9c1d2e3f4a5b6c7d8" });
+  const verifyOk = () => verifyImpl.mockReturnValue({ sub: USER_ID });
+
+  const verifyThrows = (name, message) => {
+    verifyImpl.mockImplementation(() => {
+      const err = new Error(message);
+      err.name = name;
+      throw err;
+    });
+  };
+
+  test("401 when the Authorization header is missing", async () => {
+    const req = buildReq(); // no `authorization` key at all
     const res = makeRes();
     await auth(req, res, next);
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(res.json).toHaveBeenCalledWith({ message: "Authentication required" });
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  test("401 when the Authorization header is not Bearer", async () => {
+    const req = buildReq({ authorization: "Basic c2VjcmV0" });
+    const res = makeRes();
+    await auth(req, res, next);
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(res.json).toHaveBeenCalledWith({ message: "Authentication required" });
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  test("401 when the Bearer token is blank", async () => {
+    const req = buildReq({ authorization: "Bearer    " });
+    const res = makeRes();
+    await auth(req, res, next);
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(res.json).toHaveBeenCalledWith({ message: "Authentication required" });
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  test("valid token + matching id header -> next(), req.user set, lastActive fired", async () => {
+    verifyOk();
+    const token = signAccessToken(USER_ID);
+    const req = buildReq({ authorization: `Bearer ${token}`, id: USER_ID });
+    const res = makeRes();
+    await auth(req, res, next);
+
     expect(next).toHaveBeenCalled();
+    expect(req.user).toEqual({ id: USER_ID });
     expect(User.findByIdAndUpdate).toHaveBeenCalledWith(
-      "64f7a8b9c1d2e3f4a5b6c7d8",
+      USER_ID,
       { lastActive: expect.any(Date) }
     );
+    // verify must be called with the pinned HS256 options, not a permissive
+    // algorithm list.
+    expect(verifyImpl).toHaveBeenCalledWith(
+      token,
+      process.env.JWT_SECRET,
+      expect.objectContaining({
+        algorithms: ["HS256"],
+        issuer: process.env.JWT_ISSUER,
+        audience: process.env.JWT_AUDIENCE,
+        clockTolerance: 5,
+      })
+    );
+  });
+
+  test("401 when the id header does not match the token sub", async () => {
+    verifyOk();
+    const token = signAccessToken(USER_ID);
+    const req = buildReq({ authorization: `Bearer ${token}`, id: "some-other-user-id" });
+    const res = makeRes();
+    await auth(req, res, next);
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(res.json).toHaveBeenCalledWith({ message: "Unauthorised" });
+    expect(next).not.toHaveBeenCalled();
+    expect(User.findByIdAndUpdate).not.toHaveBeenCalled();
+  });
+
+  test("401 when verify succeeds but returns no payload", async () => {
+    verifyImpl.mockReturnValue(undefined);
+    const req = buildReq({ authorization: "Bearer whatever", id: USER_ID });
+    const res = makeRes();
+    await auth(req, res, next);
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(res.json).toHaveBeenCalledWith({ message: "Unauthorised" });
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  test("401 'Session expired' for an expired token", async () => {
+    verifyThrows("TokenExpiredError", "jwt expired");
+    const req = buildReq({ authorization: "Bearer old-token", id: USER_ID });
+    const res = makeRes();
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    await auth(req, res, next);
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(res.json).toHaveBeenCalledWith({
+      message: "Session expired. Please log in again.",
+    });
+    expect(next).not.toHaveBeenCalled();
+    expect(console.error).toHaveBeenCalledWith("JWT verify error:", expect.anything());
+    jest.spyOn(console, "error").mockRestore();
+  });
+
+  test("401 'Invalid token' for a bad signature / algorithm / issuer", async () => {
+    verifyThrows("JsonWebTokenError", "jwt invalid signature");
+    const req = buildReq({ authorization: "Bearer tampered", id: USER_ID });
+    const res = makeRes();
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    await auth(req, res, next);
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(res.json).toHaveBeenCalledWith({ message: "Invalid token" });
+    expect(next).not.toHaveBeenCalled();
+    expect(console.error).toHaveBeenCalledWith("JWT verify error:", expect.anything());
+    jest.spyOn(console, "error").mockRestore();
+  });
+
+  test("401 'Invalid token' when the request object itself is malformed", async () => {
+    // auth.js dereferences req.headers before its defensive req?. on line 7,
+    // so an undefined req throws a TypeError inside the try block and lands
+    // in the catch path.
+    const res = makeRes();
+    await auth(undefined, res, next);
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(res.json).toHaveBeenCalledWith({ message: "Invalid token" });
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  test("swallows lastActive DB failures without breaking the request", async () => {
+    verifyOk();
+    const token = signAccessToken(USER_ID);
+    const req = buildReq({ authorization: `Bearer ${token}`, id: USER_ID });
+    const res = makeRes();
+    User.findByIdAndUpdate.mockRejectedValue(new Error("db down"));
+
+    const consoleSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+    await auth(req, res, next);
+    expect(next).toHaveBeenCalled();
+    expect(User.findByIdAndUpdate).toHaveBeenCalled();
+
+    // The .catch handler is fire-and-forget; flush the macrotask queue so it
+    // runs (and logs through the spy) inside this test instead of after it.
+    await new Promise((r) => setImmediate(r));
+    expect(consoleSpy).toHaveBeenCalledWith(
+      "Error updating lastActive:",
+      expect.any(Error)
+    );
+    consoleSpy.mockRestore();
   });
 });

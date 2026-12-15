@@ -14,7 +14,7 @@
   <strong>A modern, feature-rich expense splitting application that helps friends and groups manage shared expenses effortlessly.</strong>
 </p>
 
-[Features](#-features) • [Tech Stack](#-tech-stack) • [Installation](#-installation) • [Usage](#-usage) • [API Documentation](#-api-documentation) • [Contributing](#-contributing)
+[Features](#-features) • [Tech Stack](#-tech-stack) • [Installation](#-installation) • [Usage](#-usage) • [Testing & Coverage](#-testing--code-coverage) • [API Documentation](#-api-documentation) • [Contributing](#-contributing)
 
 </div>
 
@@ -193,6 +193,67 @@ To run the application inside Docker containers (avoiding local machine node ver
    - View analytics by category
    - Filter by time period
    - Export transaction history
+
+---
+
+## 🧪 Testing & Code Coverage
+
+FairFare tracks test coverage per package and per file, in the JaCoCo-style
+report format (Istanbul for Jest, V8 for Vitest, both also emitted as
+**Clover XML** — the same XML schema JaCoCo reports use).
+
+### Running tests
+
+| Area | Command (run from the repo root) | Notes |
+|------|----------------------------------|-------|
+| Backend (all) | `cd backend && npm run test:ci` | Runs the full Jest suite **with coverage** |
+| Backend (unit) | `cd backend && npm run test:unit` | Fast, no DB needed |
+| Backend (integration) | `cd backend && npm run test:integration` | Uses `mongodb-memory-server` |
+| Backend (e2e) | `cd backend && npm run test:e2e` | Full app lifecycle |
+| Frontend | `cd frontend && npm run test` | Vitest, runs once |
+| Frontend + coverage | `cd frontend && npm run test:coverage` | Also generates the HTML + Clover report |
+
+Each `backend/tests/**` file is self-documenting (header comments explain
+tier, target, mocking strategy — follow the same style for new tests).
+The backend ESM test setup requires `NODE_OPTIONS=--experimental-vm-modules`,
+which the `npm run test*` scripts already set via `cross-env`.
+
+### Viewing reports in the browser
+
+Generate both reports, then serve them on a single local server:
+
+```bash
+cd backend && npm run test:ci      # -> backend/coverage/
+cd ../frontend && npm run test:coverage   # -> frontend/coverage/
+
+# From the repo root:
+powershell view-coverage.ps1       # Windows (default port 8080)
+python view-coverage.py            # cross-platform (default port 8080)
+```
+
+The script copies both reports into `coverage-view/`, serves them on
+`http://localhost:8080` (a landing page with links to each report), and logs
+the URL it is running on. It does **not** open your browser — visit the URL
+manually — and keeps serving until you press **Ctrl+C**.
+
+- **Backend report**: per-package and per-file `% Stmts / % Branch / % Funcs / % Lines`
+  plus the uncovered line numbers — e.g. `auth.js` now shows 100%.
+- **Frontend report**: same breakdown for the whole `src/` tree.
+
+### Where the raw reports live
+
+| File | Format | Consumed by |
+|------|--------|-------------|
+| `backend/coverage/index.html` | HTML | Browser |
+| `backend/coverage/clover.xml` | Clover XML | JaCoCo-style dashboards, diff-cover |
+| `backend/coverage/lcov.info` | LCOV | IDE integrations |
+| `frontend/coverage/index.html` | HTML | Browser |
+| `frontend/coverage/clover.xml` | Clover XML | Same as above |
+
+Reports are git-ignored; regenerate them on demand. Coverage thresholds are
+currently **report-only** (a low number never blocks a local run) — to gate
+CI, add `coverageThreshold` to `backend/jest.config.cjs` or
+`frontend/vitest.config.js`.
 
 ---
 

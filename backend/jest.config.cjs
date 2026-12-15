@@ -44,6 +44,12 @@ module.exports = {
   // Where coverage reports go.
   coverageDirectory: "coverage",
 
+  // Report formats. `clover` produces coverage/clover.xml — the same
+  // XML format JaCoCo native reports use — so any JaCoCo-aware tool
+  // (CI dashboards, diff-cover, etc.) can read our Node coverage.
+  // `text-summary`/`text` go to console; `lcov`+`html` for browsing.
+  coverageReporters: ["text", "text-summary", "lcov", "clover", "html"],
+
   // What to measure. Exclude tests, helpers, and config from coverage.
   collectCoverageFrom: [
     "controllers/**/*.js",

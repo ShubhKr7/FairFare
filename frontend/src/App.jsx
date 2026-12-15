@@ -23,7 +23,7 @@ import Documentation from "./components/documentation";
 import PublicProfile from "./components/PublicProfile";
 import RemoveMembers from "./components/RemoveMembers";
 import EditExpense from "./components/editExpense";
-import TransactionHistory from "./components/TransactionHistory";
+import TransactionHistory from "./pages/TransactionHistory";
 import Categories from "./components/Categories";
 import Analytics from "./components/Analytics";
 import Subcategories from "./components/Subcategories";

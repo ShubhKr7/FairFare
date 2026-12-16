@@ -82,15 +82,17 @@ const { getUserFriendExpenses, createPersonalExpense, deletePersonalExpense, par
 describe("expenses controller — integration", () => {
   beforeAll(async () => {
     await connectTestDb();
-  });
+  }, 60000);
 
   afterEach(async () => {
     await clearDb();
   });
 
   afterAll(async () => {
+    // Stopping MongoMemoryReplSet can take longer than Jest's default 5s
+    // hook timeout; give teardown enough room so the suite exits cleanly.
     await disconnectTestDb();
-  });
+  }, 30000);
 
   // ─── helpers ───────────────────────────────────────────────────────────────
 

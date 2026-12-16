@@ -17,6 +17,8 @@
 
 param([int]$Port = 8080)
 
+$root = $PSScriptRoot
+
 # --- 1. Verify the reports exist, pointing at the exact commands to make them
 foreach ($d in @("backend\coverage", "frontend\coverage")) {
     if (-not (Test-Path (Join-Path $root $d))) {
@@ -27,4 +29,4 @@ foreach ($d in @("backend\coverage", "frontend\coverage")) {
 
 # --- 2. Delegate to the cross-platform .py script. It copies reports, writes the
 #     landing page, starts the server, and logs the URL.
-python view-coverage.py --port $Port
+python "$root\view-coverage.py" --port $Port

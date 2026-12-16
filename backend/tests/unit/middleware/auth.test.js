@@ -194,10 +194,14 @@ describe("auth middleware", () => {
     // so an undefined req throws a TypeError inside the try block and lands
     // in the catch path.
     const res = makeRes();
+    // auth(undefined) hits the catch path, which logs the TypeError — spy on
+    // console.error so the expected trace doesn't leak into test output.
+    jest.spyOn(console, "error").mockImplementation(() => {});
     await auth(undefined, res, next);
     expect(res.status).toHaveBeenCalledWith(401);
     expect(res.json).toHaveBeenCalledWith({ message: "Invalid token" });
     expect(next).not.toHaveBeenCalled();
+    jest.spyOn(console, "error").mockRestore();
   });
 
   test("swallows lastActive DB failures without breaking the request", async () => {

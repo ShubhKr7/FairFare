@@ -1,0 +1,225 @@
+import { useCallback, useRef } from "react";
+import Cookies from "js-cookie";
+import toast from "react-hot-toast";
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL;
+const PAGE_SIZE = 20;
+
+/**
+ * Data-fetching controllers for the transaction history page.
+ *
+ * useFetchData(api, navigate, friendId, setStoredUser, setFriendName,
+ *              setNetBalance, setTransactions, setHasMore, setNextCursor,
+ *              setActivityInfo, setLoading)
+ *   - fetchData(initialUser, silent): initial load. Syncs the local user
+ *     copy, resolves the friend, then fetches the transaction list
+ *     (paginated when there is no deep-link hash).
+ *
+ * useLoadMoreTransactions(api, friendId, hasMore, loadingMore, nextCursor,
+ *                         setLoadingMore, setTransactions, setHasMore,
+ *                         setNextCursor, chatContainerRef)
+ *   - loadMoreTransactions(): fetches the next page of older transactions,
+ *     prepends them to the list, and preserves scroll position.
+ */
+
+export const useFetchData = (
+  api,
+  navigate,
+  friendId,
+  setStoredUser,
+  setFriendName,
+  setNetBalance,
+  setTransactions,
+  setHasMore,
+  setNextCursor,
+  setActivityInfo,
+  setLoading
+) => {
+  const fetchData = useCallback(
+    async (initialUser, silent = false) => {
+      try {
+        const currentUserId = Cookies.get("id");
+        if (!currentUserId) {
+          toast.error("User session expired. Please log in again.");
+          navigate("/login");
+          return;
+        }
+
+        let user = initialUser;
+
+        // 1. Sync User Data if needed
+        try {
+          if (user) {
+            const lastUpdatedAtUser = await api.get(
+              `${API_BASE}/user/last-updated-at/${currentUserId}`
+            );
+            if (
+              new Date(lastUpdatedAtUser.data.lastUpdatedAt).getTime() !==
+              new Date(user.updatedAt).getTime()
+            ) {
+              const response = await api.get(`${API_BASE}/user/${currentUserId}`);
+              if (response.status === 200) {
+                user = response.data.user;
+                setStoredUser(user);
+                localStorage.setItem("user", JSON.stringify(user));
+              }
+            }
+          } else {
+            const response = await api.get(`${API_BASE}/user/${currentUserId}`);
+            if (response.status === 200) {
+              user = response.data.user;
+              setStoredUser(user);
+              localStorage.setItem("user", JSON.stringify(user));
+            }
+          }
+        } catch (syncErr) {
+          console.error("Failed to sync user data:", syncErr);
+        }
+
+        if (!user) {
+          toast.error("No user data found");
+          return;
+        }
+
+        // Set basic info from current user data
+        const friend = user?.friends?.find((f) => f.friend?._id === friendId);
+
+        if (!friend) {
+          if (friendId === currentUserId) return;
+          navigate(`/public-profile/${friendId}?from=transactions`, { replace: true });
+          return;
+        }
+
+        setFriendName(friend?.friend || { username: "Unknown" });
+        setNetBalance(friend?.balance || 0);
+
+        // Fetch remote data
+        if (!silent) setLoading(true);
+
+        const urlHash = window.location.hash.replace("#", "");
+        const usePagination = !urlHash;
+        const queryParams = usePagination ? `?limit=${PAGE_SIZE}` : "";
+        const txRes = await api.get(`${API_BASE}/expenses/${currentUserId}/${friendId}${queryParams}`);
+
+        // API returns newest-first; reverse for chat-style display
+        const sortedTransactions = txRes.data.expenses.sort(
+          (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+        );
+        setTransactions(sortedTransactions.reverse());
+
+        // Set pagination state
+        if (usePagination) {
+          setHasMore(txRes.data.hasMore || false);
+          setNextCursor(txRes.data.nextCursor || null);
+        } else {
+          setHasMore(false);
+          setNextCursor(null);
+        }
+
+        // Extract activity info
+        if (txRes.data.lastActive) {
+          setActivityInfo({ lastActive: txRes.data.lastActive });
+        } else if (txRes.data.updatedAt) {
+          setActivityInfo({ updatedAt: txRes.data.updatedAt });
+        } else {
+          setActivityInfo(null);
+        }
+      } catch (err) {
+        toast.error("Error fetching data!");
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [
+      api,
+      navigate,
+      friendId,
+      setStoredUser,
+      setFriendName,
+      setNetBalance,
+      setTransactions,
+      setHasMore,
+      setNextCursor,
+      setActivityInfo,
+      setLoading,
+    ]
+  );
+
+  return { fetchData };
+};
+
+export const useLoadMoreTransactions = (
+  api,
+  friendId,
+  hasMore,
+  loadingMore,
+  nextCursor,
+  setLoadingMore,
+  setTransactions,
+  setHasMore,
+  setNextCursor,
+  chatContainerRef
+) => {
+  // Synchronous in-flight lock. React state (`loadingMore`) only updates on
+  // re-render, so rapid scroll events could otherwise start several
+  // identical fetches from the same cursor within one frame.
+  const inflightRef = useRef(false);
+
+  const loadMoreTransactions = useCallback(
+    async () => {
+      if (!hasMore || loadingMore || inflightRef.current || !nextCursor) return;
+      inflightRef.current = true;
+      setLoadingMore(true);
+      try {
+        const currentUserId = Cookies.get("id");
+        const el = chatContainerRef.current;
+        const prevScrollHeight = el ? el.scrollHeight : 0;
+
+        const txRes = await api.get(
+          `${API_BASE}/expenses/${currentUserId}/${friendId}?limit=${PAGE_SIZE}&cursor=${nextCursor}`
+        );
+
+        const olderTransactions = txRes.data.expenses
+          .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+          .reverse();
+
+        // Dedupe defensively: never add an _id that's already in the list
+        setTransactions((prev) => {
+          const seen = new Set(prev.map((t) => t._id));
+          const fresh = olderTransactions.filter((t) => !seen.has(t._id));
+          return fresh.length ? [...fresh, ...prev] : prev;
+        });
+        setHasMore(txRes.data.hasMore || false);
+        setNextCursor(txRes.data.nextCursor || null);
+
+        // Preserve scroll position
+        requestAnimationFrame(() => {
+          if (el) {
+            const newScrollHeight = el.scrollHeight;
+            el.scrollTop = newScrollHeight - prevScrollHeight;
+          }
+        });
+      } catch (err) {
+        console.error("Error loading more transactions:", err);
+      } finally {
+        inflightRef.current = false;
+        setLoadingMore(false);
+      }
+    },
+    [
+      api,
+      friendId,
+      hasMore,
+      loadingMore,
+      nextCursor,
+      setLoadingMore,
+      setTransactions,
+      setHasMore,
+      setNextCursor,
+      chatContainerRef,
+    ]
+  );
+
+  return { loadMoreTransactions };
+};

@@ -50,20 +50,16 @@ export const useTxMenu = (
     [openMenuTxId, setOpenMenuTxId, setMenuOpenUp, chatContainerRef]
   );
 
-  const closeTxMenu = useCallback(() => {
-    setOpenMenuTxId(null);
-    setMenuOpenUp(false);
-  }, [setOpenMenuTxId, setMenuOpenUp]);
-
   // Close menu on outside click
   useEffect(() => {
     if (!openMenuTxId) return;
     const handleClickOutside = () => {
-      closeTxMenu();
+      setOpenMenuTxId(null);
+      setMenuOpenUp(false);
     };
     document.addEventListener("click", handleClickOutside);
     return () => document.removeEventListener("click", handleClickOutside);
-  }, [openMenuTxId, closeTxMenu]);
+  }, [openMenuTxId]);
 
-  return { openTxMenu, closeTxMenu };
+  return { openTxMenu };
 };

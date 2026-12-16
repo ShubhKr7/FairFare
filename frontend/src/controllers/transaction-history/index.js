@@ -1,5 +1,6 @@
 export { useTxMenu } from "./txMenu";
 export { useScroll } from "./scroll";
+export { useFetchData, useLoadMoreTransactions } from "./fetch";
 export { useShareTransaction } from "./shareTransaction";
 export { useShareBalance } from "./shareBalance";
 export {

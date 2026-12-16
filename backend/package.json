@@ -44,6 +44,7 @@
     "zustand": "^5.0.7"
   },
   "devDependencies": {
+    "@vitest/coverage-v8": "^5.1.2",
     "cross-env": "^10.1.0",
     "jest": "^30.5.2",
     "mongodb-memory-server": "10.4.3",

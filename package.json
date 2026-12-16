@@ -1,6 +1,7 @@
 {
   "scripts": {
     "start": "concurrently \"npm run jarvis\" \"npm run friday\"",
+    "test": "cd frontend && npm run test:coverage && cd ..\\backend && npm run test:ci && cd .. && python view-coverage.py",
     "jarvis": "cd backend && npm start",
     "friday": "cd frontend && npm run dev",
     "build": "cd frontend && npm run build",

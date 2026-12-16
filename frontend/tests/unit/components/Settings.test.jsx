@@ -111,6 +111,8 @@ describe("Settings component — App Lock", () => {
       "user",
       JSON.stringify({ username: "alice", email: "alice@example.com" })
     );
+    // Suppress JSDOM not implemented window.scrollTo
+    window.scrollTo = vi.fn();
   });
 
   afterEach(() => {

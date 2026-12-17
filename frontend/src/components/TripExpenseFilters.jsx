@@ -29,6 +29,7 @@ const TripExpenseFilters = forwardRef(({
   const [draftEndDate, setDraftEndDate] = useState("");
   const [draftSelectedMonth, setDraftSelectedMonth] = useState("");
   const filterDialogRef = useRef(null);
+  const filterButtonRef = useRef(null);
   const tripStartDate = formatDateForPicker(tripFrom);
   const tripEndDate = formatDateForPicker(tripTo);
   const hasActiveFilters = Boolean(
@@ -50,6 +51,7 @@ const TripExpenseFilters = forwardRef(({
 
   const closeFilters = () => {
     setIsOpen(false);
+    // Focus the filter button if ref is available
     filterButtonRef.current?.focus();
   };
 
@@ -87,110 +89,133 @@ const TripExpenseFilters = forwardRef(({
 
   return (
     <div className="relative">
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
-            onClick={closeFilters}
-          >
+      <>
+        <AnimatePresence>
+          {isOpen && (
             <motion.div
-              ref={filterDialogRef}
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              transition={{ duration: 0.2, ease: "easeOut" }}
-              className="w-full max-w-lg mx-4 rounded-2xl border border-white/10 bg-zinc-900 p-4 shadow-2xl shadow-black/60"
-              role="dialog"
-              aria-label="Expense filters"
-              tabIndex={-1}
-              onClick={(event) => event.stopPropagation()}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
+              onClick={closeFilters}
             >
-          <div className="mb-4 flex items-center justify-between">
-            <h3 className="text-sm font-bold text-white">Filter expenses</h3>
-            <button type="button" onClick={closeFilters} className="rounded-full p-1 text-zinc-500 hover:bg-white/10 hover:text-white" aria-label="Close filters">
-              <X className="h-4 w-4" />
-            </button>
-          </div>
+              <motion.div
+                ref={filterDialogRef}
+                initial={{ opacity: 0, scale: 0.95, y: 20 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.95, y: 20 }}
+                transition={{ duration: 0.2, ease: "easeOut" }}
+                className="w-full max-w-lg mx-4 rounded-2xl border border-white/10 bg-zinc-900 p-4 shadow-2xl shadow-black/60"
+                role="dialog"
+                aria-label="Expense filters"
+                tabIndex={-1}
+                onClick={(event) => event.stopPropagation()}
+              >
+                <div className="mb-4 flex items-center justify-between">
+                  <h3 className="text-sm font-bold text-white">Filter expenses</h3>
+                  <button type="button" onClick={closeFilters} className="rounded-full p-1 text-zinc-500 hover:bg-white/10 hover:text-white" aria-label="Close filters">
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
 
-          <div className="relative mb-4 flex items-center">
-            <Search className="absolute left-3.5 h-4 w-4 text-zinc-500" />
-            <input
-              type="text"
-              value={draftSearchQuery}
-              onChange={(event) => setDraftSearchQuery(event.target.value)}
-              placeholder="Search by title, category..."
-              className="w-full rounded-xl border border-white/10 bg-zinc-950/60 py-2.5 pl-10 pr-10 text-sm text-zinc-100 placeholder-zinc-500 focus:border-indigo-500/50 focus:outline-none"
-              aria-label="Search expenses"
-            />
-            {draftSearchQuery && (
-              <button type="button" onClick={() => setDraftSearchQuery("")} className="absolute right-2.5 rounded-full p-1 text-zinc-400 hover:bg-zinc-800 hover:text-white" aria-label="Clear search">
-                <X className="h-4 w-4" />
-              </button>
-            )}
-          </div>
+                <div className="relative mb-4 flex items-center">
+                  <Search className="absolute left-3.5 h-4 w-4 text-zinc-500" />
+                  <input
+                    type="text"
+                    value={draftSearchQuery}
+                    onChange={(event) => setDraftSearchQuery(event.target.value)}
+                    placeholder="Search by title, category..."
+                    className="w-full rounded-xl border border-white/10 bg-zinc-950/60 py-2.5 pl-10 pr-10 text-sm text-zinc-100 placeholder-zinc-500 focus:border-indigo-500/50 focus:outline-none"
+                    aria-label="Search expenses"
+                  />
+                  {draftSearchQuery && (
+                    <button type="button" onClick={() => setDraftSearchQuery("")} className="absolute right-2.5 rounded-full p-1 text-zinc-400 hover:bg-zinc-800 hover:text-white" aria-label="Clear search">
+                      <X className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <DatePicker
-              value={draftStartDate}
-              onChange={(value) => {
-                setDraftStartDate(value);
-                if (draftEndDate && value && draftEndDate < value) setDraftEndDate("");
-                setDraftSelectedMonth("");
-              }}
-              min={tripStartDate}
-              max={tripEndDate}
-              label="From"
-              placeholder="Start date"
-              buttonClassName="bg-zinc-950/60 border"
-            />
-            <DatePicker
-              value={draftEndDate}
-              onChange={(value) => {
-                setDraftEndDate(value);
-                setDraftSelectedMonth("");
-              }}
-              min={draftStartDate || tripStartDate}
-              max={tripEndDate}
-              label="To"
-              placeholder="End date"
-              buttonClassName="bg-zinc-950/60 border"
-            />
-          </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <DatePicker
+                    value={draftStartDate}
+                    onChange={(value) => {
+                      setDraftStartDate(value);
+                      if (draftEndDate && value && draftEndDate < value) setDraftEndDate("");
+                      setDraftSelectedMonth("");
+                    }}
+                    min={tripStartDate}
+                    max={tripEndDate}
+                    label="From"
+                    placeholder="Start date"
+                    buttonClassName="bg-zinc-950/60 border"
+                  />
+                  <DatePicker
+                    value={draftEndDate}
+                    onChange={(value) => {
+                      setDraftEndDate(value);
+                      setDraftSelectedMonth("");
+                    }}
+                    min={draftStartDate || tripStartDate}
+                    max={tripEndDate}
+                    label="To"
+                    placeholder="End date"
+                    buttonClassName="bg-zinc-950/60 border"
+                  />
+                </div>
 
-          <MonthPicker
-            value={draftSelectedMonth}
-            onChange={(value) => {
-              setDraftSelectedMonth(value);
-              setDraftStartDate("");
-              setDraftEndDate("");
-            }}
-            minDate={tripStartDate}
-            maxDate={tripEndDate}
-          />
+                <MonthPicker
+                  value={draftSelectedMonth}
+                  onChange={(value) => {
+                    setDraftSelectedMonth(value);
+                    setDraftStartDate("");
+                    setDraftEndDate("");
+                  }}
+                  minDate={tripStartDate}
+                  maxDate={tripEndDate}
+                />
 
-          {members.length > 0 && (
-            <MemberCarousel
-              members={members}
-              selectedMembers={draftSelectedMembers}
-              onChange={setDraftSelectedMembers}
-            />
+                {members.length > 0 && (
+                  <MemberCarousel
+                    members={members}
+                    selectedMembers={draftSelectedMembers}
+                    onChange={setDraftSelectedMembers}
+                  />
+                )}
+
+                <div className="mt-4 flex justify-between gap-2 border-t border-white/10 pt-3">
+                  <button type="button" onClick={clearAllFilters} className="rounded-lg px-3 py-2 text-xs font-medium text-zinc-400 hover:bg-zinc-800 hover:text-white">Clear all</button>
+                  <button type="button" onClick={applyFilters} className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-500">Apply Filters</button>
+                </div>
+              </motion.div>
+            </motion.div>
           )}
-
-          <div className="mt-4 flex justify-between gap-2 border-t border-white/10 pt-3">
-            <button type="button" onClick={clearAllFilters} className="rounded-lg px-3 py-2 text-xs font-medium text-zinc-400 hover:bg-zinc-800 hover:text-white">Clear all</button>
-            <button type="button" onClick={applyFilters} className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-500">Apply Filters</button>
-          </div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+        </AnimatePresence>
+        {/* Filter Button - always rendered so we have a ref to it */}
+        <button
+          ref={filterButtonRef}
+          type="button"
+          onClick={openFilters}
+          className={`group flex items-center justify-center gap-2 px-3 py-1.5 rounded-lg transition-all ${
+            hasActiveFilters
+              ? "bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/30 text-indigo-300 hover:text-indigo-200"
+              : "bg-zinc-800/50 hover:bg-zinc-700/60 border border-white/10 text-zinc-400 hover:text-white"
+          }`}
+          title="Filter expenses"
+        >
+          <Search className="h-4 w-4" />
+          <span className="text-xs font-medium">
+            {hasActiveFilters ? "Filtered" : "Filter"}
+          </span>
+          {hasActiveFilters && (
+            <span className="ml-1 w-2 h-2 rounded-full bg-indigo-500" />
+          )}
+        </button>
+      </>
     </div>
   );
 });
+TripExpenseFilters.displayName = "TripExpenseFilters";
 
 const MemberCarousel = ({ members, selectedMembers, onChange }) => {
   const carouselRef = useRef(null);
@@ -222,6 +247,7 @@ const MemberCarousel = ({ members, selectedMembers, onChange }) => {
     </div>
   );
 };
+MemberCarousel.displayName = "MemberCarousel";
 
 const memberPropType = PropTypes.shape({
   _id: PropTypes.string.isRequired,

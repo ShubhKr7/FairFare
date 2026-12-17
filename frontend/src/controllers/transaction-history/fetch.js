@@ -1,4 +1,4 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useRef, useEffect } from "react";
 import Cookies from "js-cookie";
 import toast from "react-hot-toast";
 
@@ -10,7 +10,7 @@ const PAGE_SIZE = 20;
  *
  * useFetchData(api, navigate, friendId, setStoredUser, setFriendName,
  *              setNetBalance, setTransactions, setHasMore, setNextCursor,
- *              setActivityInfo, setLoading)
+ *              setActivityInfo, setLoading, searchQuery)
  *   - fetchData(initialUser, silent): initial load. Syncs the local user
  *     copy, resolves the friend, then fetches the transaction list
  *     (paginated when there is no deep-link hash).
@@ -33,7 +33,8 @@ export const useFetchData = (
   setHasMore,
   setNextCursor,
   setActivityInfo,
-  setLoading
+  setLoading,
+  searchQuery = ""
 ) => {
   const fetchData = useCallback(
     async (initialUser, silent = false) => {
@@ -98,8 +99,21 @@ export const useFetchData = (
 
         const urlHash = window.location.hash.replace("#", "");
         const usePagination = !urlHash;
-        const queryParams = usePagination ? `?limit=${PAGE_SIZE}` : "";
-        const txRes = await api.get(`${API_BASE}/expenses/${currentUserId}/${friendId}${queryParams}`);
+
+        // Build query params with search if provided
+        const queryParams = new URLSearchParams();
+        queryParams.set("limit", PAGE_SIZE);
+        if (!usePagination) {
+          // If deep link, don't paginate
+          queryParams.delete("limit");
+        }
+        if (searchQuery?.trim()) {
+          queryParams.set("search", searchQuery.trim());
+        }
+
+        const txRes = await api.get(
+          `${API_BASE}/expenses/${currentUserId}/${friendId}?${queryParams.toString()}`
+        );
 
         // API returns newest-first; reverse for chat-style display
         const sortedTransactions = txRes.data.expenses.sort(
@@ -143,6 +157,7 @@ export const useFetchData = (
       setNextCursor,
       setActivityInfo,
       setLoading,
+      searchQuery,
     ]
   );
 
@@ -159,7 +174,8 @@ export const useLoadMoreTransactions = (
   setTransactions,
   setHasMore,
   setNextCursor,
-  chatContainerRef
+  chatContainerRef,
+  searchQuery = ""
 ) => {
   // Synchronous in-flight lock. React state (`loadingMore`) only updates on
   // re-render, so rapid scroll events could otherwise start several
@@ -176,8 +192,14 @@ export const useLoadMoreTransactions = (
         const el = chatContainerRef.current;
         const prevScrollHeight = el ? el.scrollHeight : 0;
 
+        const queryParams = new URLSearchParams();
+        queryParams.set("limit", PAGE_SIZE);
+        queryParams.set("cursor", nextCursor);
+        if (searchQuery?.trim()) {
+          queryParams.set("search", searchQuery.trim());
+        }
         const txRes = await api.get(
-          `${API_BASE}/expenses/${currentUserId}/${friendId}?limit=${PAGE_SIZE}&cursor=${nextCursor}`
+          `${API_BASE}/expenses/${currentUserId}/${friendId}?${queryParams.toString()}`
         );
 
         const olderTransactions = txRes.data.expenses
@@ -218,6 +240,7 @@ export const useLoadMoreTransactions = (
       setHasMore,
       setNextCursor,
       chatContainerRef,
+      searchQuery,
     ]
   );
 

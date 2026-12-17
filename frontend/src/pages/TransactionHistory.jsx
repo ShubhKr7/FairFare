@@ -1,8 +1,9 @@
 ﻿import { useParams, useNavigate, useLocation } from "react-router-dom";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import ScreenshotModal from "../components/ScreenshotModal";
 import Cookies from "js-cookie";
 import api from "../utils/api";
+import { applyFilters } from "../utils/expenseFilters";
 
 import { useTransactionStates } from "../hooks/transaction-history/useTransactionStates";
 
@@ -46,6 +47,9 @@ import {
   CommandBar,
 } from "../components/transaction-history";
 
+// Import ExpenseFilters component
+import ExpenseFilters from "../components/transaction-history/ExpenseFilters";
+
 const handleScrollTop = () => {
   window.scrollTo({
     top: 0,
@@ -81,17 +85,30 @@ const TransactionHistory = () => {
       menuOpenUp, setMenuOpenUp,
       viewTx, setViewTx,
     },
-    useRefs: { chatContainerRef, bottomRef },
+    useRefs: { chatContainerRef, bottomRef, filterRef },
     useUserId: { userId },
+    useFilterState: { activeFilters, setActiveFilters, handleApplyFilters, handleClearAllFilters, hasActiveFilters },
   } = useTransactionStates();
+
+  // Apply filters to transactions - always apply client-side as fallback
+  // Server-side filtering is used for initial fetch + pagination, but client-side
+  // ensures correct results even if server filtering fails
+  const displayTransactions = useMemo(() => {
+    return applyFilters(transactions, {
+      searchQuery: activeFilters.searchQuery?.trim() || "",
+      startDate: activeFilters.startDate,
+      endDate: activeFilters.endDate,
+      selectedMonth: activeFilters.selectedMonth
+    });
+  }, [transactions, activeFilters]);
 
   // --- DATA FETCHING ---
 
-  // Initial fetch
-  const { fetchData } = useFetchData(api, navigate, friendId, setStoredUser, setFriendName, setNetBalance, setTransactions, setHasMore, setNextCursor, setActivityInfo, setLoading);
+  // Initial fetch with search query from filters
+  const { fetchData } = useFetchData(api, navigate, friendId, setStoredUser, setFriendName, setNetBalance, setTransactions, setHasMore, setNextCursor, setActivityInfo, setLoading, activeFilters.searchQuery);
 
-  // Load more transactions
-  const { loadMoreTransactions } = useLoadMoreTransactions(api, friendId, hasMore, loadingMore, nextCursor, setLoadingMore, setTransactions, setHasMore, setNextCursor, chatContainerRef);
+  // Load more transactions (includes search query for pagination)
+  const { loadMoreTransactions } = useLoadMoreTransactions(api, friendId, hasMore, loadingMore, nextCursor, setLoadingMore, setTransactions, setHasMore, setNextCursor, chatContainerRef, activeFilters.searchQuery);
 
   // --- CONTROLLERS ---
   const { openTxMenu } = useTxMenu(chatContainerRef, openMenuTxId, setOpenMenuTxId, menuOpenUp, setMenuOpenUp);
@@ -146,10 +163,22 @@ const TransactionHistory = () => {
     }
   }, [friendId, location]);
 
-  // Fetch data on mount / friendId change
+  // Fetch data on mount / friendId change / search query change
   useEffect(() => {
+    // Reset pagination for fresh fetch (especially important when search query changes)
+    setHasMore(true);
+    setNextCursor(null);
     fetchData(storedUser, false);
-  }, [friendId]);
+  }, [friendId, activeFilters.searchQuery]);
+
+  // Scroll to bottom when filters are cleared/changed and list becomes non-empty
+  useEffect(() => {
+    // If we have displayTransactions and no active filters, scroll to bottom
+    // hasActiveFiltersProp is passed from parent to indicate if filters are active
+    if (displayTransactions.length > 0 && !hasActiveFilters) {
+      scrollToBottom();
+    }
+  }, [displayTransactions.length, hasActiveFilters]);
 
   // Deep link hash effect - scroll to specific tx
   useEffect(() => {
@@ -211,6 +240,8 @@ const TransactionHistory = () => {
         handleDeleteGroupExpense={handleDeleteGroupExpense}
         isMobile={isMobile}
         navigate={navigate}
+        onOpenFilters={() => filterRef.current?.open()}
+        onCloseFilters={() => filterRef.current?.close()}
       />
 
       {/* --- BALANCE TICKER --- */}
@@ -220,9 +251,20 @@ const TransactionHistory = () => {
         handleShareBalance={handleShareBalance}
       />
 
+      {/* --- EXPENSE FILTERS (rendered in tree for filterRef, modal portal handles positioning) --- */}
+      <ExpenseFilters
+        ref={filterRef}
+        searchQuery={activeFilters.searchQuery || ""}
+        startDate={activeFilters.startDate || ""}
+        endDate={activeFilters.endDate || ""}
+        selectedMonth={activeFilters.selectedMonth || ""}
+        onApply={handleApplyFilters}
+        onClearAll={handleClearAllFilters}
+      />
+
       {/* --- STREAM AREA --- */}
       <StreamArea
-        transactions={transactions}
+        transactions={displayTransactions}
         loading={loading}
         loadingMore={loadingMore}
         hasMore={hasMore}
@@ -245,6 +287,8 @@ const TransactionHistory = () => {
         chatContainerRef={chatContainerRef}
         bottomRef={bottomRef}
         handleScroll={handleScroll}
+        activeFilters={activeFilters}
+        hasActiveFiltersProp={hasActiveFilters}
       />
 
       {/* --- CONFIRMATION MODAL - SETTLE UP --- */}

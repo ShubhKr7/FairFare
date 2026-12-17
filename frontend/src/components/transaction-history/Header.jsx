@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
 import { FaBell, FaShareAlt } from "react-icons/fa";
-import { MoreVertical, Pencil, Image as ImageIcon, Trash2, Forward } from "lucide-react";
+import { MoreVertical, Pencil, Image as ImageIcon, Trash2, Forward, X, Bell, CheckCircle, Filter } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useState, useRef, useEffect } from "react";
 import Cookies from "js-cookie";
 
 /**
@@ -29,7 +30,32 @@ export const Header = ({
   menuOpenUp,
   isMobile,
   navigate,
+  onOpenFilters,
+  onCloseFilters,
 }) => {
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const menuButtonRef = useRef(null);
+  const menuRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (menuRef.current && !menuRef.current.contains(event.target) &&
+          menuButtonRef.current && !menuButtonRef.current.contains(event.target)) {
+        setIsMenuOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const handleMenuAction = (action) => {
+    setIsMenuOpen(false);
+    if (action === "reminder") confirmSendReminder();
+    else if (action === "settle") confirmSettle();
+    else if (action === "filter") onOpenFilters?.();
+  };
+
   return (
     <motion.div
       initial={{ opacity: 0, x: -30 }}
@@ -103,38 +129,53 @@ export const Header = ({
           </Link>
         </div>
 
-        {/* RIGHT */}
+        {/* RIGHT - Three dot menu */}
         <div className="flex items-center gap-1.5">
+          <div ref={menuRef} className="relative">
+            <button
+              ref={menuButtonRef}
+              onClick={() => setIsMenuOpen(!isMenuOpen)}
+              className="p-2 rounded-lg bg-zinc-800/50 hover:bg-white/10 text-zinc-400 hover:text-white border border-white/10 transition-all"
+              title="More options"
+              aria-label="More options"
+              aria-expanded={isMenuOpen}
+            >
+              <MoreVertical className="h-5 w-5" />
+            </button>
 
-          <button
-            onClick={confirmSendReminder}
-            className="p-2 rounded-lg bg-zinc-800/50 hover:bg-yellow-500/10 text-zinc-400 hover:text-yellow-400 border border-transparent hover:border-yellow-500/20 transition-all"
-            title="Send Reminder"
-          >
-            <FaBell size={14} />
-          </button>
-          <motion.button
-            onClick={confirmSettle}
-            disabled={loading}
-            className={`flex items-center gap-1 px-2 py-1.5 rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md transition-all duration-200 ${loading
-                ? "opacity-50 cursor-not-allowed"
-                : "hover:from-indigo-500 hover:to-violet-500"
-              }`}
-            title="Settle Up"
-            whileTap={!loading ? { scale: 0.95 } : {}}
-            whileHover={!loading ? { scale: 1.03 } : {}}
-          >
-            {loading ? (
-              <motion.span
-                animate={{ opacity: [0.5, 1, 0.5] }}
-                transition={{ duration: 1.5, repeat: Infinity }}
+            {isMenuOpen && (
+              <motion.div
+                initial={{ opacity: 0, y: -10, scale: 0.95 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -10, scale: 0.95 }}
+                transition={{ duration: 0.15, ease: "easeOut" }}
+                className="absolute right-0 top-full mt-2 w-48 rounded-xl bg-zinc-900 border border-white/10 shadow-2xl shadow-black/60 py-1 z-50"
               >
-                Loading...
-              </motion.span>
-            ) : (
-              <>Settle</>
+                <button
+                  onClick={() => handleMenuAction("filter")}
+                  className="w-full flex items-center gap-2 px-3 py-2 text-sm text-zinc-300 hover:bg-white/5 hover:text-white transition-colors"
+                >
+                  <Filter className="h-4 w-4 text-zinc-400" />
+                  <span>Filter</span>
+                </button>
+                <button
+                  onClick={() => handleMenuAction("reminder")}
+                  className="w-full flex items-center gap-2 px-3 py-2 text-sm text-zinc-300 hover:bg-white/5 hover:text-white transition-colors"
+                >
+                  <Bell className="h-4 w-4 text-zinc-400" />
+                  <span>Send Reminder</span>
+                </button>
+                <button
+                  onClick={() => handleMenuAction("settle")}
+                  disabled={loading}
+                  className="w-full flex items-center gap-2 px-3 py-2 text-sm text-zinc-300 hover:bg-white/5 hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <CheckCircle className="h-4 w-4 text-zinc-400" />
+                  <span>Settle Up</span>
+                </button>
+              </motion.div>
             )}
-          </motion.button>
+          </div>
         </div>
       </div>
     </motion.div>

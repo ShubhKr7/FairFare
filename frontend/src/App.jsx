@@ -5,7 +5,7 @@ import LogIn from "./components/login";
 import SignUp from "./components/signup";
 import ReferralSignUp from "./components/referralSignUp";
 import Features from "./components/features";
-import Profile from "./components/profile";
+import Profile from "./pages/Profile";
 import ProtectedRoute from "./components/ProtectedRoutes";
 import NotFound from "./NotFound";
 import AddFriend from "./components/addFriend";

@@ -12,6 +12,7 @@ import Cookies from "js-cookie";
  *   - useLoadingState: loading spinner
  *   - useActivityInfoState: last active info
  *   - useModalState: all modal open/close states
+ *   - useFilterState: filter state for expenses
  *   - useRefs: chatContainerRef, bottomRef
  *   - useUserId: authenticated user id
  */
@@ -158,12 +159,52 @@ export const useModalState = () => {
 export const useRefs = () => {
   const chatContainerRef = useRef(null);
   const bottomRef = useRef(null);
+  const filterRef = useRef(null);
 
   return {
     chatContainerRef,
     bottomRef,
+    filterRef,
   };
 }
+
+// --- useFilterState ---
+export const useFilterState = () => {
+  const [activeFilters, setActiveFilters] = useState({
+    searchQuery: "",
+    startDate: "",
+    endDate: "",
+    selectedMonth: ""
+  });
+
+  const handleApplyFilters = (filters) => {
+    setActiveFilters(filters);
+  };
+
+  const handleClearAllFilters = () => {
+    setActiveFilters({
+      searchQuery: "",
+      startDate: "",
+      endDate: "",
+      selectedMonth: ""
+    });
+  };
+
+  const hasActiveFilters = Boolean(
+    activeFilters.searchQuery?.trim() ||
+    activeFilters.startDate ||
+    activeFilters.endDate ||
+    activeFilters.selectedMonth
+  );
+
+  return {
+    activeFilters,
+    setActiveFilters,
+    handleApplyFilters,
+    handleClearAllFilters,
+    hasActiveFilters
+  };
+};
 
 // --- Combined hook ---
 export const useTransactionStates = () => {
@@ -188,7 +229,8 @@ export const useTransactionStates = () => {
     menuOpenUp, setMenuOpenUp,
     viewTx, setViewTx,
   } = useModalState();
-  const { chatContainerRef, bottomRef } = useRefs();
+  const { chatContainerRef, bottomRef, filterRef } = useRefs();
+  const { activeFilters, setActiveFilters, handleApplyFilters, handleClearAllFilters, hasActiveFilters } = useFilterState();
 
   return {
     // Transactions
@@ -218,8 +260,10 @@ export const useTransactionStates = () => {
       viewTx, setViewTx,
     },
     // Refs
-    useRefs: { chatContainerRef, bottomRef },
+    useRefs: { chatContainerRef, bottomRef, filterRef },
     // User id
     useUserId: userIdState,
+    // Filter state
+    useFilterState: { activeFilters, setActiveFilters, handleApplyFilters, handleClearAllFilters, hasActiveFilters },
   };
 };

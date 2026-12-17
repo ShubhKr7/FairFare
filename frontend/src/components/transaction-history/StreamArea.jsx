@@ -1,4 +1,7 @@
+import { useState, useMemo, useRef } from "react";
+import { Search } from "lucide-react";
 import { ExpenseCard } from "./ExpenseCard";
+import { applyFilters } from "../../utils/expenseFilters";
 
 /**
  * StreamArea component - handles the transaction timeline display
@@ -9,7 +12,6 @@ export const StreamArea = ({
   loading,
   loadingMore,
   hasMore,
-  onLoadMore,
   openTxMenu,
   openMenuTxId,
   menuOpenUp,
@@ -29,7 +31,18 @@ export const StreamArea = ({
   chatContainerRef,
   bottomRef,
   handleScroll,
+  activeFilters = {},
+  hasActiveFiltersProp = false,
 }) => {
+  // Check if we have active filters
+  const hasActiveFilters = Boolean(
+    activeFilters?.searchQuery?.trim() ||
+    activeFilters?.startDate ||
+    activeFilters?.endDate ||
+    activeFilters?.selectedMonth ||
+    hasActiveFiltersProp
+  );
+
   return (
     <div
       ref={chatContainerRef}
@@ -40,14 +53,14 @@ export const StreamArea = ({
         {loading ? (
           <LoadingSkeleton />
         ) : transactions.length === 0 ? (
-          <EmptyState />
+          <EmptyState hasActiveFilters={hasActiveFilters} />
         ) : (
           <>
             {/* Load-more skeleton at top */}
             {loadingMore && <LoadMoreSkeleton />}
 
             {/* "All caught up" indicator */}
-            {!hasMore && <CaughtUpIndicator />}
+            {!hasMore && transactions.length > 0 && <CaughtUpIndicator />}
 
             {/* Transaction List */}
             {transactions.map((tx) => (
@@ -100,17 +113,33 @@ const LoadingSkeleton = () => (
 );
 
 // Empty state when no transactions
-const EmptyState = () => (
-  <div className="h-full mt-20 flex flex-col items-center justify-center opacity-50">
-    <div className="w-20 h-20 rounded-2xl bg-zinc-900 border border-dashed border-zinc-700 flex items-center justify-center mb-4">
-      <span className="text-4xl">🧾</span>
+const EmptyState = ({ hasActiveFilters = false }) => {
+  if (hasActiveFilters) {
+    return (
+      <div className="h-full mt-20 flex flex-col items-center justify-center opacity-50">
+        <div className="w-16 h-16 rounded-2xl bg-zinc-900 border border-dashed border-zinc-700 flex items-center justify-center mb-4">
+          <Search className="w-8 h-8 text-zinc-500" />
+        </div>
+        <p className="text-zinc-500 font-mono text-sm">NO_RESULTS</p>
+        <p className="text-zinc-600 text-xs mt-1">
+          No expenses match your current filters.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="h-full mt-20 flex flex-col items-center justify-center opacity-50">
+      <div className="w-20 h-20 rounded-2xl bg-zinc-900 border border-dashed border-zinc-700 flex items-center justify-center mb-4">
+        <span className="text-4xl">🧾</span>
+      </div>
+      <p className="text-zinc-500 font-mono text-sm">LEDGER_EMPTY</p>
+      <p className="text-zinc-600 text-xs mt-1">
+        Initialize transaction stream.
+      </p>
     </div>
-    <p className="text-zinc-500 font-mono text-sm">LEDGER_EMPTY</p>
-    <p className="text-zinc-600 text-xs mt-1">
-      Initialize transaction stream.
-    </p>
-  </div>
-);
+  );
+};
 
 // Loading skeleton for pagination
 const LoadMoreSkeleton = () => (

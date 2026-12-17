@@ -12,3 +12,4 @@ export { BalanceTracker } from "./BalanceTracker";
 export { ExpenseCard } from "./ExpenseCard";
 export { StreamArea } from "./StreamArea";
 export { CommandBar } from "./CommandBar";
+export { default as ExpenseFilters } from "./ExpenseFilters";

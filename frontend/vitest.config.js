@@ -19,6 +19,7 @@ export default defineConfig({
     // Tests are in `tests/`, not mixed with source files.
     include: ['tests/**/*.test.{ts,tsx,js,jsx}'],
     exclude: ['node_modules', 'tests/e2e'],
+    setupFiles: ['tests/setup.js'],
     coverage: {
       provider: 'v8',
       reporters: ['text', 'text-summary', 'clover', 'html'],

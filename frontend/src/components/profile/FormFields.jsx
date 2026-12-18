@@ -3,16 +3,14 @@ import { User, Mail, Lock, CreditCard } from "lucide-react";
 
 const FormFields = ({
   profile,
-  username,
   isUsernameAvailable,
-  checkingUsername,
   upiError,
   handleChange,
-  handleGenderChange,
   validateUpi,
+  onSubmit,
 }) => {
   return (
-    <motion.form className="space-y-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4, duration: 0.4 }}>
+    <motion.form id="profile-form" onSubmit={onSubmit} className="space-y-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4, duration: 0.4 }}>
       {/* Username Field */}
       <motion.div
         className="group space-y-2"

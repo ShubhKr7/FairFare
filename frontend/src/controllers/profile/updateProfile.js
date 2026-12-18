@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import toast from "react-hot-toast";
 import { authFetch } from "../../utils/authFetch";
 import Cookies from "js-cookie";
 
@@ -139,6 +140,8 @@ export const useUpdateProfile = (
 
       if (response.ok) {
         updateState(fetchedUser);
+        toast.success("Profile updated successfully!");
+        navigate("/dash");
         return { ok: true, message: "Profile updated successfully!", redirect: "/dash" };
       } else {
         console.error("Unexpected response:", response);
@@ -153,6 +156,7 @@ export const useUpdateProfile = (
     saveProfileFields,
     processUpload,
     updateState,
+    navigate,
   ]);
 
   return { handleSubmit };

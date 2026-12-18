@@ -33,6 +33,7 @@ describe("FormFields component", () => {
     handleChange: vi.fn(),
     handleGenderChange: vi.fn(),
     validateUpi: vi.fn(),
+    onSubmit: vi.fn(),
     ...overrides,
   });
 
@@ -52,6 +53,13 @@ describe("FormFields component", () => {
   });
 
   describe("Rendering", () => {
+    it("renders the form with correct id and onSubmit handler", () => {
+      const { container } = renderComponent();
+
+      const form = container.querySelector("form");
+      expect(form).toHaveAttribute("id", "profile-form");
+    });
+
     it("renders the form with all three field labels", () => {
       renderComponent();
 

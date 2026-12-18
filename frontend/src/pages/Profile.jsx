@@ -173,6 +173,7 @@ const Profile = () => {
             handleChange={handleChange}
             handleGenderChange={handleGenderChange}
             validateUpi={validateUpi}
+            onSubmit={handleFormSubmit}
           />
 
           {/* --- BOTTOM ACTIONS --- */}

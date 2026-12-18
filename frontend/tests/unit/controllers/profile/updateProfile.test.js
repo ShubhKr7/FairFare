@@ -23,6 +23,16 @@ vi.mock("js-cookie", () => ({
   },
 }));
 
+// Mock react-hot-toast
+vi.mock("react-hot-toast", () => ({
+  default: {
+    error: vi.fn(),
+    success: vi.fn(),
+    loading: vi.fn(),
+    dismiss: vi.fn(),
+  },
+}));
+
 const { authFetch } = await import("../../../../src/utils/authFetch");
 const Cookies = (await import("js-cookie")).default;
 const { useUpdateProfile } = await import(
@@ -153,6 +163,7 @@ describe("useUpdateProfile controller", () => {
         message: "Profile updated successfully!",
         redirect: "/dash",
       });
+      expect(navigate).toHaveBeenCalledWith("/dash");
     });
   });
 
@@ -288,6 +299,7 @@ describe("useUpdateProfile controller", () => {
         message: "Profile updated successfully!",
         redirect: "/dash",
       });
+      expect(navigate).toHaveBeenCalledWith("/dash");
       expect(setUser).toHaveBeenCalledWith(baseProfile);
     });
 
@@ -312,6 +324,7 @@ describe("useUpdateProfile controller", () => {
         message: "Profile updated successfully!",
         redirect: "/dash",
       });
+      expect(navigate).toHaveBeenCalledWith("/dash");
       expect(setUser).toHaveBeenCalledWith(baseProfile);
       expect(setUploading).toHaveBeenCalledWith(true);
       expect(setUploading).toHaveBeenCalledWith(false);

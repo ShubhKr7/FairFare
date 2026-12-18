@@ -12,11 +12,32 @@ import React from "react";
 import { render, screen, waitFor, fireEvent, cleanup } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 
-// Helper to create a mock motion component
+// Helper to create a mock motion component — mirrors tests/setup.js: strips
+// Framer-internal props so they don't leak onto DOM elements, and forwards
+// refs so source components that attach refs to motion.* elements work.
+const FRAMER_PROPS = new Set([
+  "initial", "animate", "transition", "exit", "variants", "variant", "custom",
+  "inherit", "layout", "layoutId", "layoutRoot", "layoutScroll", "layoutAnimation",
+  "onUpdate", "onAnimationStart", "onAnimationComplete", "onAnimationStop",
+  "onLayout", "onLayoutStart", "onLayoutComplete",
+  "drag", "dragConstraints", "dragElastic", "dragMomentum", "dragTransition",
+  "dragSnapToOrigin", "dragDirectionLock", "dragEvents",
+  "transformTemplate", "transformPerspective", "transformOrigin",
+  "opacity", "scale", "scaleX", "scaleY", "scaleZ",
+  "rotate", "rotateX", "rotateY", "rotateZ", "x", "y", "z",
+]);
+const isFramerProp = (key) => /^while[A-Z]/.test(key) || FRAMER_PROPS.has(key);
+
 function createMotionComponent(tag) {
-  return ({ children, ...rest }) => {
-    return React.createElement(tag, rest, children);
+  const MotionComponent = ({ children, ...rest }, ref) => {
+    const domProps = {};
+    for (const [key, value] of Object.entries(rest)) {
+      if (isFramerProp(key)) continue;
+      domProps[key] = value;
+    }
+    return React.createElement(tag, { ...domProps, ref }, children);
   };
+  return React.forwardRef(MotionComponent);
 }
 
 // Stub framer-motion components for tests

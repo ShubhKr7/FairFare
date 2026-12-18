@@ -6,12 +6,38 @@
 
 import { vi } from "vitest";
 import React from "react";
+import "@testing-library/jest-dom";
 
-// Helper to create a mock motion component
+// Framer-motion props that must NOT be forwarded to a real DOM element,
+// otherwise React warns "does not recognize the `X` prop". `whileX` are
+// matched by the regex; the rest are enumerated animation/layout/geometry values.
+const FRAMER_PROPS = new Set([
+  "initial", "animate", "transition", "exit", "variants", "variant", "custom",
+  "inherit", "layout", "layoutId", "layoutRoot", "layoutScroll", "layoutAnimation",
+  "onUpdate", "onAnimationStart", "onAnimationComplete", "onAnimationStop",
+  "onLayout", "onLayoutStart", "onLayoutComplete",
+  "drag", "dragConstraints", "dragElastic", "dragMomentum", "dragTransition",
+  "dragSnapToOrigin", "dragDirectionLock", "dragEvents",
+  "transformTemplate", "transformPerspective", "transformOrigin",
+  "opacity", "scale", "scaleX", "scaleY", "scaleZ",
+  "rotate", "rotateX", "rotateY", "rotateZ", "x", "y", "z",
+]);
+
+const isFramerProp = (key) => /^while[A-Z]/.test(key) || FRAMER_PROPS.has(key);
+
+// Helper to create a mock motion component. Wraps in forwardRef because source
+// components attach DOM refs (e.g. filter dialogs) to motion.* elements, and
+// strips Framer-internal animation props that would leak onto the DOM element.
 function createMotionComponent(tag) {
-  return ({ children, ...rest }) => {
-    return React.createElement(tag, rest, children);
+  const MotionComponent = ({ children, ...rest }, ref) => {
+    const domProps = {};
+    for (const [key, value] of Object.entries(rest)) {
+      if (isFramerProp(key)) continue;
+      domProps[key] = value;
+    }
+    return React.createElement(tag, { ...domProps, ref }, children);
   };
+  return React.forwardRef(MotionComponent);
 }
 
 // Stub framer-motion components globally
@@ -50,11 +76,29 @@ if (typeof window !== "undefined") {
   window.scrollTo = vi.fn();
 }
 
-// Suppress console.error for known JSDOM warnings
+// Signatures of log lines emitted by source code in its normal (test-triggered)
+// flows. Tests assert on state/effects, not on these, so we keep the output clean
+// while still surfacing any *unexpected* console error/log.
+const SUPPRESSED_LOG_SIGNATURES = [
+  "not implemented",
+  "scrollTo",
+  "Sign out",
+  "Failed to sync user data",
+];
+
+const isSuppressed = (msg) =>
+  SUPPRESSED_LOG_SIGNATURES.some((s) => String(msg).includes(s));
+
+// Suppress console.error for known JSDOM / source-flow warnings
 const originalError = console.error;
 console.error = (...args) => {
-  if (args[0]?.includes?.("not implemented") || args[0]?.includes?.("scrollTo")) {
-    return;
-  }
+  if (args[0] != null && isSuppressed(args[0])) return;
   originalError(...args);
+};
+
+// Suppress known source code log lines (e.g. the "Sign out" log in signOut.js)
+const originalLog = console.log;
+console.log = (...args) => {
+  if (args[0] != null && isSuppressed(args[0])) return;
+  originalLog(...args);
 };

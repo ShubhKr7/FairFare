@@ -11,11 +11,13 @@ import React from "react";
 import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 
-// Stub ExpenseCard
+// Stub ExpenseCard — keep only the fields the assertions read; do NOT spread
+// business-logic props (isUser, owedEntry, ...) onto the DOM element, which
+// would trigger "React does not recognize the `X` prop" warnings.
 vi.mock("../../../../src/components/transaction-history/ExpenseCard", () => ({
-  ExpenseCard: ({ tx, ...props }) => React.createElement(
+  ExpenseCard: ({ tx }) => React.createElement(
     "div",
-    { "data-testid": `expense-card-${tx._id}`, ...props },
+    { "data-testid": `expense-card-${tx._id}` },
     `Expense: ${tx.title}`
   ),
 }));

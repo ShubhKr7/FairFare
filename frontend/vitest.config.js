@@ -20,6 +20,7 @@ export default defineConfig({
     include: ['tests/**/*.test.{ts,tsx,js,jsx}'],
     exclude: ['node_modules', 'tests/e2e'],
     setupFiles: ['tests/setup.js'],
+    globals: true,
     coverage: {
       provider: 'v8',
       reporters: ['text', 'text-summary', 'clover', 'html'],

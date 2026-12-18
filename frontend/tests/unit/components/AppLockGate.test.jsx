@@ -214,4 +214,112 @@ describe("AppLockGate component", () => {
 
     expect(mockAppLock.disableAppLock).toHaveBeenCalled();
   });
+
+  it("KEEPS gate locked when fetchAppLockState fails (returns null) but localStorage says lock is enabled", async () => {
+    setCookies({ id: "user_123", authToken: "jwt_token_abc" });
+    // Simulate backend fetch failure (e.g., 401, network error)
+    mockAppLock.fetchAppLockState.mockResolvedValue(null);
+    // But localStorage says app lock IS enabled
+    mockAppLock.isAppLockEnabledSync.mockReturnValue(true);
+    // shouldLockNowSync is no longer called for initial page load - lock is always required
+
+    render(
+      <AppLockGate>
+        <div data-testid="protected-content">Dashboard Content</div>
+      </AppLockGate>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("FairFare is Locked")).toBeInTheDocument();
+    });
+    expect(screen.queryByTestId("protected-content")).not.toBeInTheDocument();
+  });
+
+  it("allows access when fetchAppLockState fails (returns null) and localStorage says lock is DISABLED", async () => {
+    setCookies({ id: "user_123", authToken: "jwt_token_abc" });
+    // Simulate backend fetch failure
+    mockAppLock.fetchAppLockState.mockResolvedValue(null);
+    // But localStorage says app lock is NOT enabled
+    mockAppLock.isAppLockEnabledSync.mockReturnValue(false);
+
+    render(
+      <AppLockGate>
+        <div data-testid="protected-content">Dashboard Content</div>
+      </AppLockGate>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("protected-content")).toBeInTheDocument();
+    });
+    expect(screen.queryByText("FairFare is Locked")).not.toBeInTheDocument();
+  });
+
+  it("allows access when backend explicitly returns appLockEnabled: false", async () => {
+    setCookies({ id: "user_123", authToken: "jwt_token_abc" });
+    // Backend explicitly says lock is disabled
+    mockAppLock.fetchAppLockState.mockResolvedValue({ appLockEnabled: false });
+    // localStorage might still have old state, but backend should win
+    mockAppLock.isAppLockEnabledSync.mockReturnValue(true);
+
+    render(
+      <AppLockGate>
+        <div data-testid="protected-content">Dashboard Content</div>
+      </AppLockGate>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("protected-content")).toBeInTheDocument();
+    });
+    expect(screen.queryByText("FairFare is Locked")).not.toBeInTheDocument();
+  });
+
+  it("KEEPS gate locked when fetchAppLockState throws an unexpected rejection and lock is enabled locally", async () => {
+    setCookies({ id: "user_123", authToken: "jwt_token_abc" });
+    mockAppLock.fetchAppLockState.mockRejectedValue(new Error("Network connection lost"));
+    mockAppLock.isAppLockEnabledSync.mockReturnValue(true);
+
+    render(
+      <AppLockGate>
+        <div data-testid="protected-content">Dashboard Content</div>
+      </AppLockGate>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("FairFare is Locked")).toBeInTheDocument();
+    });
+    expect(screen.queryByTestId("protected-content")).not.toBeInTheDocument();
+  });
+
+  it("supports 'Cannot authenticate' which disables lock, clears state, removes cookies and redirects to login", async () => {
+    setCookies({ id: "user_123", authToken: "jwt_token_abc" });
+    mockAppLock.fetchAppLockState.mockResolvedValue({ appLockEnabled: true });
+    mockAppLock.isAppLockEnabledSync.mockReturnValue(true);
+
+    // Mock window.location
+    const originalLocation = window.location;
+    delete window.location;
+    window.location = { href: "" };
+
+    render(
+      <AppLockGate>
+        <div data-testid="protected-content">Dashboard Content</div>
+      </AppLockGate>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("FairFare is Locked")).toBeInTheDocument();
+    });
+
+    const cannotAuthButton = screen.getByText(/Cannot authenticate\? Remove lock & sign in again/i);
+    fireEvent.click(cannotAuthButton);
+
+    await waitFor(() => {
+      expect(mockAppLock.disableAppLock).toHaveBeenCalled();
+      expect(mockAppLock.clearAppLock).toHaveBeenCalled();
+      expect(window.location.href).toBe("/login");
+    });
+
+    // Restore window.location
+    window.location = originalLocation;
+  });
 });

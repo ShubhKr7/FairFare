@@ -26,54 +26,45 @@ const AppLockGate = ({ children }) => {
 
   const gateActive = locked && !unlocked;
 
-  // Initialize: fetch app lock state from backend and check if gate should be active
+  // Single place that raises the gate (used by init, the idle watcher, and
+  // the visibility listener), so "locked" and "unlocked" can't drift apart.
+  const lockNow = useCallback(() => {
+    setUnlocked(false);
+    setLocked(true);
+  }, []);
+
+  // Initialize: fetch app lock state from the backend. A fresh page load
+  // (reload / hard refresh) is treated as a new session, so when app lock is
+  // enabled the gate ALWAYS locks - the idle timeout only governs re-locks
+  // while the session stays active (idle watcher below).
   useEffect(() => {
     const initializeGate = async () => {
-      // Skip if user is not authenticated
-      if (!Cookies.get("id") || !Cookies.get("authToken")) {
-        setIsInitializing(false);
-        return;
+      if (!Cookies.get("id") || !Cookies.get("authToken")) return;
+
+      // Snapshot local state BEFORE the fetch so a failed backend request
+      // (offline, 401) still fails closed on page reload.
+      const wasEnabledLocally = isAppLockEnabledSync();
+
+      let state = null;
+      try {
+        state = await fetchAppLockState();
+      } catch {
+        // fetchAppLockState returns null on API errors - guard anyway.
       }
 
-      try {
-        // Fetch app lock state from backend to sync localStorage
-        const state = await fetchAppLockState();
-
-        // If fetch returned null, it means there was an error (e.g., 401 from secure cookies)
-        // Clear localStorage to prevent lockout and allow user to proceed to dashboard
-        if (state === null) {
-          setIsInitializing(false);
-          return;
-        }
-
-        // Check if app lock is enabled
-        if (!isAppLockEnabledSync()) {
-          setIsInitializing(false);
-          return;
-        }
-
-        // If there's no last active timestamp yet, set it now for authenticated user
-        const last = localStorage.getItem(LAST_ACTIVE_KEY);
-        if (!last) {
-          await updateLastActive();
-        }
-
-        // Check if the idle timeout has elapsed
-        if (shouldLockNowSync()) {
-          setLocked(true);
-          setUnlocked(false);
-        }
-      } catch {
-        // On error, treat as not locked
-        setLocked(false);
-        setUnlocked(false);
-      } finally {
-        setIsInitializing(false);
+      if (state !== null && state.appLockEnabled !== false && isAppLockEnabledSync()) {
+        // Backend confirms the lock: on page load, ALWAYS require fingerprint.
+        lockNow();
+        // Start idle-timeout tracking from now if no timestamp exists yet.
+        if (!localStorage.getItem(LAST_ACTIVE_KEY)) await updateLastActive();
+      } else if (state === null && wasEnabledLocally) {
+        // Backend unreachable: fall back to local state (fail-closed).
+        lockNow();
       }
     };
 
-    initializeGate();
-  }, []);
+    initializeGate().finally(() => setIsInitializing(false));
+  }, [lockNow]);
 
   // When the user disables the lock from the settings page, drop the gate.
   useEffect(() => {
@@ -119,18 +110,16 @@ const AppLockGate = ({ children }) => {
     };
   }, [gateActive, markActive]);
 
-  // While unlocked, watch for the idle window expiring or background timeout.
-  // If the user leaves the app / backgrounds it for more than 60 seconds, lock immediately.
+  // While unlocked, watch for the idle window expiring or the app being
+  // backgrounded. A page reload locks unconditionally (see init above);
+  // these only handle re-locks *during* an active session.
   useEffect(() => {
     if (gateActive) return;
 
     let backgroundTimestamp = null;
 
     const check = () => {
-      if (shouldLockNowSync()) {
-        setUnlocked(false);
-        setLocked(true);
-      }
+      if (shouldLockNowSync()) lockNow();
     };
 
     const interval = setInterval(check, 10000);
@@ -138,20 +127,17 @@ const AppLockGate = ({ children }) => {
     const handleVisibilityChange = () => {
       if (document.visibilityState === "hidden") {
         backgroundTimestamp = Date.now();
-      } else if (document.visibilityState === "visible") {
-        if (backgroundTimestamp) {
-          const elapsedBackgroundMs = Date.now() - backgroundTimestamp;
-          // If app was in background for more than 60 seconds (1 minute), lock immediately
-          if (elapsedBackgroundMs > 60000) {
-            setUnlocked(false);
-            setLocked(true);
-          } else {
-            check();
-          }
-        } else {
-          check();
-        }
-        backgroundTimestamp = null;
+        return;
+      }
+      if (document.visibilityState !== "visible") return;
+      const wasHiddenAt = backgroundTimestamp;
+      backgroundTimestamp = null;
+      // Locked away for more than 60 seconds → lock immediately;
+      // otherwise fall back to the idle-timeout check.
+      if (wasHiddenAt && Date.now() - wasHiddenAt > 60_000) {
+        lockNow();
+      } else {
+        check();
       }
     };
 
@@ -167,7 +153,7 @@ const AppLockGate = ({ children }) => {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener("focus", onFocus);
     };
-  }, [gateActive]);
+  }, [gateActive, lockNow]);
 
   const handleUnlock = useCallback(async () => {
     setAttempting(true);
@@ -184,6 +170,28 @@ const AppLockGate = ({ children }) => {
     } catch {
       setError("Fingerprint verification failed. Please try again.");
     } finally {
+      setAttempting(false);
+    }
+  }, []);
+
+  const handleCannotAuthenticate = useCallback(async () => {
+    setAttempting(true);
+    setError("");
+    try {
+      // Disable app lock on backend (clears credential, enabled flag, etc.)
+      await disableAppLock();
+      // Clear localStorage
+      clearAppLock();
+      // Clear auth cookies - this forces re-login
+      Cookies.remove("id");
+      Cookies.remove("authToken");
+      // Notify any listeners
+      window.dispatchEvent(new Event("fairfare-applock-state"));
+      // Redirect to login page
+      window.location.href = "/login";
+    } catch (err) {
+      console.error("Failed to remove app lock:", err);
+      setError("Failed to remove lock. Please try again.");
       setAttempting(false);
     }
   }, []);
@@ -260,6 +268,14 @@ const AppLockGate = ({ children }) => {
             }`}
           >
             {attempting ? "Verifying..." : "Unlock with Fingerprint"}
+          </button>
+
+          <button
+            onClick={handleCannotAuthenticate}
+            disabled={attempting}
+            className="w-full mt-3 overflow-hidden rounded-xl py-3 font-semibold text-sm tracking-wide transition-all duration-300 bg-amber-600/80 text-white hover:bg-amber-500 shadow-[0_0_16px_rgba(217,119,6,0.3)] disabled:opacity-50"
+          >
+            {attempting ? "Please wait..." : "Cannot authenticate? Remove lock & sign in again"}
           </button>
 
           <button

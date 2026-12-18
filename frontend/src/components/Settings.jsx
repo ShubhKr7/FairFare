@@ -393,7 +393,7 @@ const Settings = () => {
                     transition={{ duration: 0.25 }}
                     className="overflow-hidden"
                   >
-                    <div className="px-4 pb-4 -mt-2">
+                    <div className="px-4 py-2 pb-4">
                       <p className="text-xs font-semibold text-zinc-400 mb-2.5">
                         Lock FairFare when you step away for
                       </p>

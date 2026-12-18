@@ -1042,7 +1042,7 @@ describe("fetchAppLockState", () => {
     expect(storage.has(CREDENTIAL_KEY)).toBe(false);
   });
 
-  it("clears localStorage and returns null on an API error (lockout prevention)", async () => {
+  it("preserves localStorage and returns null on an API error (fail-closed)", async () => {
     api.get.mockRejectedValue(new Error("401"));
     storage.setItem(ENABLED_KEY, "1");
     storage.setItem(CREDENTIAL_KEY, "AQAB");
@@ -1053,10 +1053,12 @@ describe("fetchAppLockState", () => {
     const state = await fetchAppLockState();
 
     expect(state).toBeNull();
-    expect(storage.has(ENABLED_KEY)).toBe(false);
-    expect(storage.has(CREDENTIAL_KEY)).toBe(false);
-    expect(storage.has(TIMEOUT_KEY)).toBe(false);
-    expect(storage.has(LAST_ACTIVE_KEY)).toBe(false);
+    // Secure fail-closed: on backend error the locally stored lock state is
+    // PRESERVED so a page reload cannot bypass an enabled app lock.
+    expect(storage.has(ENABLED_KEY)).toBe(true);
+    expect(storage.has(CREDENTIAL_KEY)).toBe(true);
+    expect(storage.has(TIMEOUT_KEY)).toBe(true);
+    expect(storage.has(LAST_ACTIVE_KEY)).toBe(true);
     spy.mockRestore();
   });
 

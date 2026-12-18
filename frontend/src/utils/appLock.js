@@ -114,26 +114,31 @@ export const updateLastActive = async () => {
  */
 export const syncLastActiveToBackend = async () => {
   try {
-    const lastRaw = localStorage.getItem(LAST_ACTIVE_KEY);
-    if (lastRaw) {
-      // Parse as epoch milliseconds or ISO date string
-      let last;
-      if (!Number.isFinite(Number(lastRaw))) {
-        const parsed = new Date(lastRaw);
-        if (Number.isFinite(parsed.getTime())) {
-          last = parsed.getTime();
-        }
-      } else {
-        last = Number(lastRaw);
-      }
-
-      if (Number.isFinite(last) && last > 0 && last <= Date.now()) {
-        await api.patch("/user/app-lock", { lastActive: new Date(last) });
-      }
+    const last = parseLastActive(localStorage.getItem(LAST_ACTIVE_KEY));
+    if (last != null) {
+      await api.patch("/user/app-lock", { lastActive: new Date(last) });
     }
   } catch {
     // no-op
   }
+};
+
+// Parse a stored lastActive value (epoch-ms string, ISO string, or number)
+// into a valid *past* timestamp in milliseconds. Returns null when the value
+// is missing, unparseable, non-positive, or in the future.
+const parseLastActive = (raw, now = Date.now()) => {
+  if (raw == null) return null;
+  const asNumber = Number(raw);
+  let last;
+  if (Number.isFinite(asNumber)) {
+    last = asNumber;
+  } else {
+    const parsed = new Date(raw);
+    if (!Number.isFinite(parsed.getTime())) return null;
+    last = parsed.getTime();
+  }
+  if (!Number.isFinite(last) || last <= 0 || last > now) return null;
+  return last;
 };
 
 /**
@@ -142,21 +147,7 @@ export const syncLastActiveToBackend = async () => {
  */
 export const getLastActive = () => {
   try {
-    const lastRaw = localStorage.getItem(LAST_ACTIVE_KEY);
-    if (!lastRaw) return null;
-
-    let last;
-    // Try parsing as ISO date string first (backend returns Date objects as ISO strings)
-    if (!Number.isFinite(Number(lastRaw))) {
-      const parsedDate = new Date(lastRaw);
-      if (!Number.isFinite(parsedDate.getTime())) return null;
-      last = parsedDate.getTime();
-    } else {
-      last = Number(lastRaw);
-    }
-
-    if (!Number.isFinite(last) || last <= 0 || last > Date.now()) return null;
-    return last;
+    return parseLastActive(localStorage.getItem(LAST_ACTIVE_KEY));
   } catch {
     return null;
   }
@@ -186,36 +177,15 @@ export const getLockTimeoutSync = () => {
 
 export const shouldLockNowSync = () => {
   try {
-    if (!isAppLockEnabledSync()) return false;
-    if (!Cookies.get("id")) return false;
+    if (!isAppLockEnabledSync() || !Cookies.get("id")) return false;
 
-    const timeout = getLockTimeoutSync() * 1000;
-    const lastRaw = localStorage.getItem(LAST_ACTIVE_KEY);
-
-    if (!lastRaw) {
-      updateLastActive();
+    const last = parseLastActive(localStorage.getItem(LAST_ACTIVE_KEY));
+    if (last == null) {
+      updateLastActive(); // no valid timestamp - restart the idle window
       return false;
     }
 
-    // Parse as epoch milliseconds or ISO date string
-    let last;
-    if (!Number.isFinite(Number(lastRaw))) {
-      const parsedDate = new Date(lastRaw);
-      if (!Number.isFinite(parsedDate.getTime())) {
-        updateLastActive();
-        return false;
-      }
-      last = parsedDate.getTime();
-    } else {
-      last = Number(lastRaw);
-    }
-
-    if (!Number.isFinite(last) || last <= 0 || last > Date.now()) {
-      updateLastActive();
-      return false;
-    }
-
-    return Date.now() - last >= timeout;
+    return Date.now() - last >= getLockTimeoutSync() * 1000;
   } catch {
     return false;
   }
@@ -228,37 +198,15 @@ export const shouldLockNowSync = () => {
 export const shouldLockNow = async () => {
   try {
     const enabled = await isAppLockEnabled();
-    if (!enabled) return false;
+    if (!enabled || !Cookies.get("id")) return false;
 
-    if (!Cookies.get("id")) return false;
-
-    const timeout = (await getLockTimeout()) * 1000;
-    const lastRaw = localStorage.getItem(LAST_ACTIVE_KEY);
-
-    if (!lastRaw) {
-      updateLastActive();
+    const last = parseLastActive(localStorage.getItem(LAST_ACTIVE_KEY));
+    if (last == null) {
+      updateLastActive(); // no valid timestamp - restart the idle window
       return false;
     }
 
-    // Parse as epoch milliseconds or ISO date string
-    let last;
-    if (!Number.isFinite(Number(lastRaw))) {
-      const parsedDate = new Date(lastRaw);
-      if (!Number.isFinite(parsedDate.getTime())) {
-        updateLastActive();
-        return false;
-      }
-      last = parsedDate.getTime();
-    } else {
-      last = Number(lastRaw);
-    }
-
-    if (!Number.isFinite(last) || last <= 0 || last > Date.now()) {
-      updateLastActive();
-      return false;
-    }
-
-    return Date.now() - last >= timeout;
+    return Date.now() - last >= (await getLockTimeout()) * 1000;
   } catch {
     return false;
   }
@@ -307,38 +255,26 @@ export const registerAppLock = async () => {
   });
 
   const id = bufferToBase64Url(credential.rawId);
-  const credentialId = id;
-
   try {
-    // Save to backend
-    const backendResponse = await api.patch("/user/app-lock", {
+    await api.patch("/user/app-lock", {
       enabled: true,
       credentialId: id,
       timeout: DEFAULT_LOCK_TIMEOUT,
     });
-
-    // Also save to localStorage for backward compatibility and timestamp tracking
-    localStorage.setItem(CREDENTIAL_KEY, id);
-    localStorage.setItem(ENABLED_KEY, "1");
-    localStorage.setItem(TIMEOUT_KEY, String(DEFAULT_LOCK_TIMEOUT));
-    await updateLastActive();
-
-    return true;
   } catch (err) {
+    // The backend will sync state on the next authenticated request, so the
+    // credential is still stored locally - this keeps the gate fail-closed.
     console.error("Failed to save app lock to backend:", err);
-    // Store response data if available for debugging
     if (err.response?.data) {
       console.error("Backend response:", err.response.data);
     }
-    // Still save to localStorage as fallback - this is safe because
-    // the credential ID is needed for WebAuthn verification and the
-    // backend will sync the state when the user next makes an authenticated request
-    localStorage.setItem(CREDENTIAL_KEY, id);
-    localStorage.setItem(ENABLED_KEY, "1");
-    localStorage.setItem(TIMEOUT_KEY, String(DEFAULT_LOCK_TIMEOUT));
-    await updateLastActive();
-    return true;
   }
+
+  localStorage.setItem(CREDENTIAL_KEY, id);
+  localStorage.setItem(ENABLED_KEY, "1");
+  localStorage.setItem(TIMEOUT_KEY, String(DEFAULT_LOCK_TIMEOUT));
+  await updateLastActive();
+  return true;
 };
 
 /**
@@ -396,10 +332,7 @@ export const disableAppLock = async () => {
   }
 
   try {
-    localStorage.removeItem(ENABLED_KEY);
-    localStorage.removeItem(CREDENTIAL_KEY);
-    localStorage.removeItem(TIMEOUT_KEY);
-    localStorage.removeItem(LAST_ACTIVE_KEY);
+    clearAllAppLockKeys();
   } catch {
     // no-op
   }
@@ -407,9 +340,9 @@ export const disableAppLock = async () => {
 
 /**
  * Fetch and restore full app lock state from backend (including credentialId)
- * On failure (e.g., network error, 401), clears localStorage to allow
- * the user to proceed to the dashboard. This prevents lockout scenarios
- * when authentication cookies have security issues during development.
+ * On failure (e.g., network error, 401), returns null but does NOT clear localStorage.
+ * This preserves the locally-stored lock state so page reloads don't bypass the lock.
+ * The gate (AppLockGate) will respect localStorage state on backend fetch errors.
  */
 export const fetchAppLockState = async () => {
   try {
@@ -422,40 +355,20 @@ export const fetchAppLockState = async () => {
       if (appLockCredentialId) {
         localStorage.setItem(CREDENTIAL_KEY, appLockCredentialId);
       }
-      if (lastActive) {
-        // Parse the date properly - backend returns ISO string or Date object
-        let timestamp;
-        if (lastActive instanceof Date) {
-          timestamp = lastActive.getTime();
-        } else if (typeof lastActive === "string" || typeof lastActive === "number") {
-          const parsed = new Date(lastActive);
-          if (Number.isFinite(parsed.getTime())) {
-            timestamp = parsed.getTime();
-          }
-        }
-        if (Number.isFinite(timestamp)) {
-          localStorage.setItem(LAST_ACTIVE_KEY, String(timestamp));
-        }
+      // Backend lastActive may be a Date, ISO string, or epoch milliseconds.
+      const last = parseLastActive(lastActive);
+      if (last != null) {
+        localStorage.setItem(LAST_ACTIVE_KEY, String(last));
       }
     } else {
-      localStorage.removeItem(ENABLED_KEY);
-      localStorage.removeItem(TIMEOUT_KEY);
-      localStorage.removeItem(CREDENTIAL_KEY);
-      localStorage.removeItem(LAST_ACTIVE_KEY);
+      clearAllAppLockKeys();
     }
     return { appLockEnabled, appLockTimeout, appLockCredentialId };
   } catch (err) {
     console.error("Failed to fetch app lock state:", err);
-    // Clear localStorage on error to prevent lockout when backend is unreachable
-    // (e.g., when secure cookies aren't sent over HTTP in development)
-    try {
-      localStorage.removeItem(ENABLED_KEY);
-      localStorage.removeItem(TIMEOUT_KEY);
-      localStorage.removeItem(CREDENTIAL_KEY);
-      localStorage.removeItem(LAST_ACTIVE_KEY);
-    } catch {
-      // no-op
-    }
+    // DO NOT clear localStorage on error - preserve local state so page reload
+    // doesn't bypass the lock. The AppLockGate will check localStorage first
+    // and keep the gate locked if it was enabled locally.
     return null;
   }
 };
@@ -467,12 +380,17 @@ export const refreshAppLockState = async () => {
   return fetchAppLockState();
 };
 
-/**
- * Clear all app lock state from localStorage (called on sign out)
- */
-export const clearAppLock = () => {
+// Remove every app lock key from localStorage.
+const clearAllAppLockKeys = () => {
   localStorage.removeItem(ENABLED_KEY);
   localStorage.removeItem(CREDENTIAL_KEY);
   localStorage.removeItem(TIMEOUT_KEY);
   localStorage.removeItem(LAST_ACTIVE_KEY);
+};
+
+/**
+ * Clear all app lock state from localStorage (called on sign out)
+ */
+export const clearAppLock = () => {
+  clearAllAppLockKeys();
 };

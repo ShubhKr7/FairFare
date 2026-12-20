@@ -32,24 +32,27 @@ function run(txMode, fn) {
 // A File is built from the stashed Blob so the popup's existing
 // handleFileChange-equivalent path (File object) works unchanged.
 export async function getPendingSharedImage() {
-  if (typeof indexedDB === "undefined") return Promise.resolve(null);
+  if (typeof indexedDB === "undefined") return null;
   return run("readonly", (store) => {
-    const holder = { result: null };
     const cursorReq = store.openCursor(null, "prev");
-    cursorReq.onsuccess = () => {
-      const cursor = cursorReq.result;
-      if (cursor) {
-        const record = cursor.value;
-        holder.result = {
-          id: record.id,
-          file: new File([record.blob], record.name || "shared-image", {
-            type: record.type || "application/octet-stream",
-          }),
-        };
-      }
-    };
-    return holder;
-  }).then((holder) => (holder ? holder.result : null));
+    return new Promise((resolve) => {
+      cursorReq.onsuccess = () => {
+        const cursor = cursorReq.result;
+        if (cursor) {
+          const record = cursor.value;
+          const result = {
+            id: record.id,
+            file: new File([record.blob], record.name || "shared-image", {
+              type: record.type || "application/octet-stream",
+            }),
+          };
+          resolve(result);
+        } else {
+          resolve(null);
+        }
+      };
+    });
+  });
 }
 
 // Clears the whole pending-image store. Called after the image is consumed

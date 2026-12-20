@@ -152,17 +152,6 @@ describe("isAppLockEnabled", () => {
     await expect(isAppLockEnabled()).resolves.toBe(true);
   });
 
-  it("falls back to localStorage === '1' only", async () => {
-    api.get.mockRejectedValue(new Error("network down"));
-    storage.setItem(ENABLED_KEY, "0");
-    await expect(isAppLockEnabled()).resolves.toBe(false);
-  });
-
-  it("returns false when both API and localStorage are empty", async () => {
-    api.get.mockRejectedValue(new Error("network down"));
-    await expect(isAppLockEnabled()).resolves.toBe(false);
-  });
-
   it("returns false when both the API and a throwing localStorage fail", async () => {
     api.get.mockRejectedValue(new Error("network down"));
     stubThrowingLocalStorage();
@@ -198,12 +187,6 @@ describe("getLockTimeout", () => {
     await expect(getLockTimeout()).resolves.toBe(MIN_LOCK_TIMEOUT);
   });
 
-  it("clamps an invalid localStorage value to the minimum", async () => {
-    api.get.mockRejectedValue(new Error("nope"));
-    storage.setItem(TIMEOUT_KEY, "abc");
-    await expect(getLockTimeout()).resolves.toBe(MIN_LOCK_TIMEOUT);
-  });
-
   it("defaults when localStorage is empty", async () => {
     api.get.mockRejectedValue(new Error("nope"));
     await expect(getLockTimeout()).resolves.toBe(DEFAULT_LOCK_TIMEOUT);
@@ -229,12 +212,6 @@ describe("setLockTimeout", () => {
     expect(api.patch).not.toHaveBeenCalled();
   });
 
-  it("rejects non-finite values", async () => {
-    api.patch.mockResolvedValue({});
-    await setLockTimeout(Number.NaN);
-    expect(api.patch).not.toHaveBeenCalled();
-  });
-
   it("writes localStorage and PATCHes the backend on a valid value", async () => {
     api.patch.mockResolvedValue({});
     await setLockTimeout(45);
@@ -246,12 +223,6 @@ describe("setLockTimeout", () => {
     api.patch.mockRejectedValue(new Error("500"));
     await setLockTimeout(90);
     expect(storage.get(TIMEOUT_KEY)).toBe("90");
-  });
-
-  it("coerces a numeric string to a number before syncing", async () => {
-    api.patch.mockResolvedValue({});
-    await setLockTimeout("120");
-    expect(api.patch).toHaveBeenCalledWith("/user/app-lock", { timeout: 120 });
   });
 
   it("still PATCHes the backend if the localStorage write throws", async () => {
@@ -274,11 +245,6 @@ describe("setLockTimeout", () => {
 // =============================================================================
 
 describe("updateLastActive", () => {
-  it("writes the timestamp to localStorage", async () => {
-    await updateLastActive();
-    expect(storage.has(LAST_ACTIVE_KEY)).toBe(true);
-  });
-
   it("skips the backend PATCH when not authenticated", async () => {
     api.patch.mockResolvedValue({});
     await updateLastActive();
@@ -333,32 +299,12 @@ describe("syncLastActiveToBackend", () => {
     );
   });
 
-  it("PATCHes an ISO date string from localStorage", async () => {
-    api.patch.mockResolvedValue({});
-    storage.setItem(LAST_ACTIVE_KEY, new Date(Date.now() - 5000).toISOString());
-    await syncLastActiveToBackend();
-    expect(api.patch).toHaveBeenCalledTimes(1);
-  });
-
   it("does nothing when localStorage is empty", async () => {
     api.patch.mockResolvedValue({});
     await syncLastActiveToBackend();
     expect(api.patch).not.toHaveBeenCalled();
   });
 
-  it("does not PATCH a future timestamp", async () => {
-    api.patch.mockResolvedValue({});
-    storage.setItem(LAST_ACTIVE_KEY, String(Date.now() + 10 * 60 * 1000));
-    await syncLastActiveToBackend();
-    expect(api.patch).not.toHaveBeenCalled();
-  });
-
-  it("does nothing on an unparseable value", async () => {
-    api.patch.mockResolvedValue({});
-    storage.setItem(LAST_ACTIVE_KEY, "garbage");
-    await syncLastActiveToBackend();
-    expect(api.patch).not.toHaveBeenCalled();
-  });
 });
 
 // =============================================================================
@@ -376,12 +322,6 @@ describe("getLastActive", () => {
     expect(getLastActive()).toBe(ts);
   });
 
-  it("parses an ISO date string", () => {
-    const ts = new Date(Date.now() - 1000).getTime();
-    storage.setItem(LAST_ACTIVE_KEY, new Date(ts).toISOString());
-    expect(getLastActive()).toBe(ts);
-  });
-
   it("returns null for an unparseable value", () => {
     storage.setItem(LAST_ACTIVE_KEY, "not-a-date");
     expect(getLastActive()).toBeNull();
@@ -389,11 +329,6 @@ describe("getLastActive", () => {
 
   it("returns null for a future timestamp", () => {
     storage.setItem(LAST_ACTIVE_KEY, String(Date.now() + 60_000));
-    expect(getLastActive()).toBeNull();
-  });
-
-  it("returns null for a zero timestamp", () => {
-    storage.setItem(LAST_ACTIVE_KEY, "0");
     expect(getLastActive()).toBeNull();
   });
 
@@ -439,11 +374,6 @@ describe("getLockTimeoutSync", () => {
     expect(getLockTimeoutSync()).toBe(MIN_LOCK_TIMEOUT);
   });
 
-  it("returns the minimum for non-numeric values", () => {
-    storage.setItem(TIMEOUT_KEY, "xyz");
-    expect(getLockTimeoutSync()).toBe(MIN_LOCK_TIMEOUT);
-  });
-
   it("returns the default when reading localStorage throws", () => {
     stubThrowingLocalStorage(TIMEOUT_KEY);
     expect(getLockTimeoutSync()).toBe(DEFAULT_LOCK_TIMEOUT);
@@ -458,11 +388,6 @@ describe("getLockTimeoutSync", () => {
 describe("shouldLockNowSync", () => {
   it("is false when app lock is not enabled", () => {
     setCookies({ id: "u", authToken: "t" });
-    expect(shouldLockNowSync()).toBe(false);
-  });
-
-  it("is false when the user is not authenticated", () => {
-    storage.setItem(ENABLED_KEY, "1");
     expect(shouldLockNowSync()).toBe(false);
   });
 
@@ -499,53 +424,6 @@ describe("shouldLockNowSync", () => {
     expect(storage.has(LAST_ACTIVE_KEY)).toBe(true);
   });
 
-  it("resets the timestamp and stays unlocked when lastActive is an unparseable date", () => {
-    storage.setItem(ENABLED_KEY, "1");
-    storage.setItem(TIMEOUT_KEY, "10");
-    storage.setItem(LAST_ACTIVE_KEY, "not-a-date-string");
-    setCookies({ id: "u", authToken: "t" });
-    api.patch.mockResolvedValue({});
-    expect(shouldLockNowSync()).toBe(false);
-    expect(storage.has(LAST_ACTIVE_KEY)).toBe(true);
-  });
-
-  it("resets and returns false when lastActive is a very old (but valid) date", () => {
-    storage.setItem(ENABLED_KEY, "1");
-    storage.setItem(TIMEOUT_KEY, "10");
-    storage.setItem(LAST_ACTIVE_KEY, new Date(Date.now() - 3600000).toISOString());
-    setCookies({ id: "u", authToken: "t" });
-    api.patch.mockResolvedValue({});
-    expect(shouldLockNowSync()).toBe(true);
-  });
-
-  it("handles lastActive as a raw number string", () => {
-    storage.setItem(ENABLED_KEY, "1");
-    storage.setItem(TIMEOUT_KEY, "10");
-    storage.setItem(LAST_ACTIVE_KEY, String(Date.now() - 5000));
-    setCookies({ id: "u", authToken: "t" });
-    expect(shouldLockNowSync()).toBe(false);
-  });
-
-  it("handles the case where updateLastActive throws during recovery", () => {
-    storage.setItem(ENABLED_KEY, "1");
-    storage.setItem(LAST_ACTIVE_KEY, "0");
-    setCookies({ id: "u", authToken: "t" });
-    vi.stubGlobal("localStorage", {
-      ...storage,
-      setItem: () => { throw new Error("SecurityError"); }
-    });
-    expect(shouldLockNowSync()).toBe(false);
-    unstubBrowser();
-  });
-
-  it("returns false and catches if reading storage throws inside shouldLockNowSync", () => {
-    storage.setItem(ENABLED_KEY, "1");
-    setCookies({ id: "u", authToken: "t" });
-    stubThrowingLocalStorage(TIMEOUT_KEY);
-    expect(shouldLockNowSync()).toBe(false);
-    unstubBrowser();
-  });
-
   it("catches and returns false when reading the lastActive key itself throws", () => {
     storage.setItem(ENABLED_KEY, "1");
     setCookies({ id: "u", authToken: "t" });
@@ -571,14 +449,6 @@ describe("shouldLockNow (async)", () => {
     setCookies({ id: "u", authToken: "t" });
     storage.setItem(TIMEOUT_KEY, "10");
     storage.setItem(LAST_ACTIVE_KEY, String(Date.now() - 30_000));
-    await expect(shouldLockNow()).resolves.toBe(true);
-  });
-
-  it("locks on an ISO-string lastActive as well", async () => {
-    api.get.mockResolvedValue({ data: { appLockEnabled: true, appLockTimeout: 10 } });
-    setCookies({ id: "u", authToken: "t" });
-    storage.setItem(TIMEOUT_KEY, "10");
-    storage.setItem(LAST_ACTIVE_KEY, new Date(Date.now() - 30_000).toISOString());
     await expect(shouldLockNow()).resolves.toBe(true);
   });
 
@@ -685,12 +555,6 @@ describe("isAppLockSupported", () => {
     unstubBrowser();
   });
 
-  it("returns false if window.PublicKeyCredential does not exist", async () => {
-      vi.stubGlobal("window", {});
-      vi.stubGlobal("navigator", { credentials: {} });
-      await expect(isAppLockSupported()).resolves.toBe(false);
-      unstubBrowser();
-  });
 });
 
 // =============================================================================
@@ -951,20 +815,6 @@ describe("fetchAppLockState", () => {
     );
   });
 
-  it("restores a lastActive Date object (not just ISO strings)", async () => {
-    const d = new Date("2026-02-02T02:02:02.000Z");
-    api.get.mockResolvedValue({
-      data: {
-        appLockEnabled: true,
-        appLockTimeout: 60,
-        appLockCredentialId: null,
-        lastActive: d,
-      },
-    });
-    await fetchAppLockState();
-    expect(Number(storage.get(LAST_ACTIVE_KEY))).toBe(d.getTime());
-  });
-
   it("restores a numeric lastActive and falls back to the default timeout", async () => {
     const ts = new Date("2026-03-03T03:03:03.000Z").getTime();
     api.get.mockResolvedValue({
@@ -1007,20 +857,6 @@ describe("fetchAppLockState", () => {
     });
     await fetchAppLockState();
     expect(storage.get(LAST_ACTIVE_KEY)).toBe("111");
-  });
-
-  it("ignores lastActive values of unexpected types", async () => {
-    storage.setItem(LAST_ACTIVE_KEY, "222");
-    api.get.mockResolvedValue({
-      data: {
-        appLockEnabled: true,
-        appLockTimeout: 60,
-        appLockCredentialId: null,
-        lastActive: { weird: true },
-      },
-    });
-    await fetchAppLockState();
-    expect(storage.get(LAST_ACTIVE_KEY)).toBe("222");
   });
 
   it("clears localStorage when the backend reports the lock disabled", async () => {

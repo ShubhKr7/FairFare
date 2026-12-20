@@ -1,3 +1,4 @@
+// @vitest-environment node
 // Unit tests for devToolsBlocker utility functions
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 

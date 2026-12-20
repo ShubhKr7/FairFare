@@ -8,5 +8,5 @@ export {
   LeaveConfirmationModal,
   ArchiveConfirmationModal,
   BannerDeleteConfirmModal,
-} from "./modals.js";
-export { CrewPopup } from "./crew-popup.js";
+} from "./modals.jsx";
+export { CrewPopup } from "./crew-popup.jsx";

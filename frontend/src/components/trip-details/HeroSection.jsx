@@ -1,9 +1,9 @@
 import React from "react";
 import { motion } from "framer-motion";
-import { Pencil, Check, X, CalendarDays } from "lucide";
+import { Pencil, Check, X, CalendarDays } from "lucide-react";
 import { FaChartBar } from "react-icons/fa";
 import DatePicker from "../DatePicker";
-import { formatDateForPicker } from "../utils/dateUtils";
+import { formatDateForPicker } from "../../utils/dateUtils";
 
 /**
  * Renders the hero section with trip banner, name/edit form, description, dates.

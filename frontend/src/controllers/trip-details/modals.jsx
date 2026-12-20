@@ -106,11 +106,11 @@ export const ArchiveConfirmationModal = ({
         <p className="text-zinc-400 text-sm mb-3 leading-relaxed">
           {isArchived
             ? "This group will be restored to your active trips list. Everything is still intact."
-            : "This group will be hidden from your dashboard and trips list.{" "}
-            <span className="text-zinc-200 font-medium">
-              Everything stays intact
-            </span>{" "}
-            — members, expenses, and balances are untouched.
+            : "This group will be hidden from your dashboard and trips list. " +
+              <span className="text-zinc-200 font-medium">
+                Everything stays intact
+              </span>
+              + " — members, expenses, and balances are untouched."
         }</p>
         {!isArchived && (
           <p className="text-zinc-600 text-xs mb-6 leading-relaxed border-t border-white/5 pt-3">

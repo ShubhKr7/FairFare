@@ -7,6 +7,7 @@
 // =============================================================================
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { act, renderHook } from "@testing-library/react";
 
 // Mock api module
 vi.mock("../../../../src/utils/api", () => ({
@@ -19,6 +20,14 @@ vi.mock("../../../../src/utils/api", () => ({
 // Import api for access to mocked functions
 import api from "../../../../src/utils/api";
 
+// Mock toast
+vi.mock("react-hot-toast", () => ({
+  default: {
+    error: vi.fn(),
+    success: vi.fn(),
+  },
+}));
+
 // Mock localStorage
 const localStorageMock = (() => {
   let store = {};
@@ -30,7 +39,11 @@ const localStorageMock = (() => {
   };
 })();
 
-global.localStorage = localStorageMock;
+Object.defineProperty(window, "localStorage", {
+  value: localStorageMock,
+  writable: true,
+  configurable: true,
+});
 
 import {
   useSaveTrip,
@@ -45,83 +58,199 @@ describe("useSaveTrip", () => {
   });
 
   it("should return an object with saveEditing function", () => {
-    const { saveEditing } = useSaveTrip(
-      "trip_123",
-      "Test Name",
-      "Test Description",
-      "",
-      "",
-      vi.fn(),
-      vi.fn(),
-      vi.fn()
+    const { result } = renderHook(() =>
+      useSaveTrip(
+        "trip_123",
+        "Test Name",
+        "Test Description",
+        "",
+        "",
+        vi.fn(),
+        vi.fn(),
+        vi.fn()
+      )
     );
-    expect(typeof saveEditing).toBe("function");
+    expect(typeof result.current.saveEditing).toBe("function");
   });
 
   it("should reject empty trip name", async () => {
     const mockSetSaving = vi.fn();
-    const { saveEditing } = useSaveTrip(
-      "trip_123",
-      "",
-      "Test Description",
-      "",
-      "",
-      mockSetSaving,
-      vi.fn(),
-      vi.fn()
+    const { result } = renderHook(() =>
+      useSaveTrip(
+        "trip_123",
+        "",
+        "Test Description",
+        "",
+        "",
+        mockSetSaving,
+        vi.fn(),
+        vi.fn()
+      )
     );
 
-    await saveEditing();
+    await act(async () => {
+      await result.current.saveEditing();
+    });
 
     expect(mockSetSaving).not.toHaveBeenCalled();
+  });
+
+  it("should save trip with dates to localStorage and update tripDetails", async () => {
+    const mockRes = { status: 200, data: {} };
+    api.put.mockResolvedValueOnce(mockRes);
+    // Set up localStorage with user data
+    localStorage.setItem("user", JSON.stringify({ _id: "user_1" }));
+    localStorage.setItem("currentGroup", JSON.stringify({}));
+
+    const mockSetTripDetails = vi.fn((prev) => prev);
+    const mockSetSaving = vi.fn();
+    const mockSetIsEditing = vi.fn();
+
+    const { result } = renderHook(() =>
+      useSaveTrip(
+        "trip_123",
+        "Updated Trip",
+        "Updated Description",
+        "2024-01-15",
+        "2024-01-20",
+        mockSetSaving,
+        mockSetIsEditing,
+        mockSetTripDetails
+      )
+    );
+
+    await act(async () => {
+      await result.current.saveEditing();
+    });
+
+    expect(mockSetSaving).toHaveBeenCalledWith(true);
+    expect(mockSetTripDetails).toHaveBeenCalled();
+    const callArgs = mockSetTripDetails.mock.calls[0][0]({});
+    expect(callArgs.from).toBe("2024-01-15");
+    expect(callArgs.to).toBe("2024-01-20");
+    expect(mockSetSaving).toHaveBeenNthCalledWith(2, false); // Finally called with false
   });
 
   it("should save trip successfully", async () => {
     const mockRes = { status: 200, data: {} };
     api.put.mockResolvedValueOnce(mockRes);
-    localStorageMock.setItem("token", JSON.stringify({ _id: "user_1" }));
-    localStorageMock.store = { token: JSON.stringify({ _id: "user_1" }) };
+    // Set up localStorage with user data
+    localStorage.setItem("user", JSON.stringify({ _id: "user_1" }));
+    localStorage.setItem("currentGroup", JSON.stringify({}));
+
+    const mockSetTripDetails = vi.fn((prev) => prev);
+    const mockSetSaving = vi.fn();
+    const mockSetIsEditing = vi.fn();
+
+    const { result } = renderHook(() =>
+      useSaveTrip(
+        "trip_123",
+        "New Name",
+        "New Description",
+        "2024-01-01",
+        "2024-12-31",
+        mockSetSaving,
+        mockSetIsEditing,
+        mockSetTripDetails
+      )
+    );
+
+    await act(async () => {
+      await result.current.saveEditing();
+    });
+
+    expect(mockSetSaving).toHaveBeenCalledWith(true);
+    expect(mockSetSaving).toHaveBeenNthCalledWith(2, false); // Finally called with false
+  });
+
+  it("saves trip with empty/null dates as null in tripDetails", async () => {
+    const mockRes = { status: 200, data: {} };
+    api.put.mockResolvedValueOnce(mockRes);
+    // Set up localStorage with user data
+    localStorage.setItem("user", JSON.stringify({ _id: "user_1" }));
+    localStorage.setItem("currentGroup", JSON.stringify({}));
+
+    const mockSetTripDetails = vi.fn((prev) => prev);
+    const mockSetSaving = vi.fn();
+    const mockSetIsEditing = vi.fn();
+
+    const { result } = renderHook(() =>
+      useSaveTrip(
+        "trip_123",
+        "Updated Trip",
+        "Updated Description",
+        null,
+        null,
+        mockSetSaving,
+        mockSetIsEditing,
+        mockSetTripDetails
+      )
+    );
+
+    await act(async () => {
+      await result.current.saveEditing();
+    });
+
+    expect(mockSetSaving).toHaveBeenCalledWith(true);
+    expect(mockSetTripDetails).toHaveBeenCalled();
+    const callArgs = mockSetTripDetails.mock.calls[0][0]({});
+    expect(callArgs.from).toBe(null);
+    expect(callArgs.to).toBe(null);
+    expect(mockSetSaving).toHaveBeenNthCalledWith(2, false); // Finally called with false
+  });
+
+  it("skips state updates when the update response is not 200", async () => {
+    api.put.mockResolvedValueOnce({ status: 201, data: {} });
+    localStorage.setItem("user", JSON.stringify({ _id: "user_1" }));
 
     const mockSetTripDetails = vi.fn();
     const mockSetSaving = vi.fn();
     const mockSetIsEditing = vi.fn();
 
-    const { saveEditing } = useSaveTrip(
-      "trip_123",
-      "New Name",
-      "New Description",
-      "2024-01-01",
-      "2024-12-31",
-      mockSetSaving,
-      mockSetIsEditing,
-      mockSetTripDetails
+    const { result } = renderHook(() =>
+      useSaveTrip(
+        "trip_123",
+        "New Name",
+        "New Description",
+        "",
+        "",
+        mockSetSaving,
+        mockSetIsEditing,
+        mockSetTripDetails
+      )
     );
 
-    await saveEditing();
+    await act(async () => {
+      await result.current.saveEditing();
+    });
 
-    expect(mockSetSaving).toHaveBeenCalledWith(true);
-    expect(mockSetTripDetails).toHaveBeenCalled();
-    expect(mockSetIsEditing).toHaveBeenCalledWith(false);
+    expect(mockSetTripDetails).not.toHaveBeenCalled();
+    expect(mockSetIsEditing).not.toHaveBeenCalled();
+    expect(mockSetSaving).toHaveBeenCalledWith(false);
   });
 
   it("should handle save errors gracefully", async () => {
     api.put.mockRejectedValueOnce(new Error("Network error"));
-    localStorageMock.store = { token: JSON.stringify({ _id: "user_1" }) };
+    localStorage.setItem("user", JSON.stringify({ _id: "user_1" }));
 
     const mockSetSaving = vi.fn();
 
-    const { saveEditing } = useSaveTrip(
-      "trip_123",
-      "New Name",
-      "New Description",
-      "",
-      "",
-      mockSetSaving,
-      vi.fn(),
-      vi.fn()
+    const { result } = renderHook(() =>
+      useSaveTrip(
+        "trip_123",
+        "New Name",
+        "New Description",
+        "",
+        "",
+        mockSetSaving,
+        vi.fn(),
+        vi.fn()
+      )
     );
 
-    await saveEditing();
+    await act(async () => {
+      await result.current.saveEditing();
+    });
 
     expect(mockSetSaving).toHaveBeenCalledWith(false);
   });
@@ -129,15 +258,17 @@ describe("useSaveTrip", () => {
 
 describe("useStartEditing", () => {
   it("should return an object with startEditing function", () => {
-    const { startEditing } = useStartEditing(
-      { name: "Test Trip", description: "A test trip", from: "2024-01-01", to: "2024-12-31" },
-      vi.fn(),
-      vi.fn(),
-      vi.fn(),
-      vi.fn(),
-      vi.fn()
+    const { result } = renderHook(() =>
+      useStartEditing(
+        { name: "Test Trip", description: "A test trip", from: "2024-01-01", to: "2024-12-31" },
+        vi.fn(),
+        vi.fn(),
+        vi.fn(),
+        vi.fn(),
+        vi.fn()
+      )
     );
-    expect(typeof startEditing).toBe("function");
+    expect(typeof result.current.startEditing).toBe("function");
   });
 
   it("should initialize edit state from trip details", async () => {
@@ -147,14 +278,20 @@ describe("useStartEditing", () => {
     const setEditTo = vi.fn();
     const setIsEditing = vi.fn();
 
-    await useStartEditing(
-      { name: "Test Trip", description: "A test trip", from: "2024-01-01", to: "2024-12-31" },
-      setEditName,
-      setEditDescription,
-      setEditFrom,
-      setEditTo,
-      setIsEditing
-    )();
+    const { result } = renderHook(() =>
+      useStartEditing(
+        { name: "Test Trip", description: "A test trip", from: "2024-01-01", to: "2024-12-31" },
+        setEditName,
+        setEditDescription,
+        setEditFrom,
+        setEditTo,
+        setIsEditing
+      )
+    );
+
+    await act(async () => {
+      await result.current.startEditing();
+    });
 
     expect(setEditName).toHaveBeenCalledWith("Test Trip");
     expect(setEditDescription).toHaveBeenCalledWith("A test trip");
@@ -162,18 +299,49 @@ describe("useStartEditing", () => {
     expect(setEditTo).toHaveBeenCalled();
     expect(setIsEditing).toHaveBeenCalledWith(true);
   });
+
+  it("falls back to empty strings when trip details are missing", async () => {
+    const setEditName = vi.fn();
+    const setEditDescription = vi.fn();
+    const setEditFrom = vi.fn();
+    const setEditTo = vi.fn();
+    const setIsEditing = vi.fn();
+
+    const { result } = renderHook(() =>
+      useStartEditing(
+        null,
+        setEditName,
+        setEditDescription,
+        setEditFrom,
+        setEditTo,
+        setIsEditing
+      )
+    );
+
+    await act(async () => {
+      await result.current.startEditing();
+    });
+
+    expect(setEditName).toHaveBeenCalledWith("");
+    expect(setEditDescription).toHaveBeenCalledWith("");
+    expect(setIsEditing).toHaveBeenCalledWith(true);
+  });
 });
 
 describe("useCancelEditing", () => {
   it("should return an object with cancelEditing function", () => {
-    const { cancelEditing } = useCancelEditing(vi.fn());
-    expect(typeof cancelEditing).toBe("function");
+    const { result } = renderHook(() => useCancelEditing(vi.fn()));
+    expect(typeof result.current.cancelEditing).toBe("function");
   });
 
   it("should set isEditing to false", async () => {
     const mockSetIsEditing = vi.fn();
 
-    await useCancelEditing(mockSetIsEditing)();
+    const { result } = renderHook(() => useCancelEditing(mockSetIsEditing));
+
+    await act(async () => {
+      await result.current.cancelEditing();
+    });
 
     expect(mockSetIsEditing).toHaveBeenCalledWith(false);
   });

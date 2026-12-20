@@ -4,6 +4,9 @@ import { visualizer } from 'rollup-plugin-visualizer'
 
 // https://vitejs.dev/config/
 export default defineConfig({
+  test: {
+    pool: 'vmThreads',
+  },
   server: {
     host: true, // or use '0.0.0.0'
     port: 5173,

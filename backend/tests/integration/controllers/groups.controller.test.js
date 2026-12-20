@@ -71,7 +71,7 @@ await jest.unstable_mockModule("../../../firebaseAdmin.js", () => ({
 describe("groups controller (placeholder — Phase 3)", () => {
   beforeAll(async () => {
     await connectTestDb();
-  });
+  }, 60000); // Timeout increased for MongoDB in-memory server startup
 
   afterEach(async () => {
     await clearDb();

@@ -268,13 +268,6 @@ const TripDetails = () => {
   // --- BANNER LIGHTBOX URL ---
   const bannerUrl = tripDetails?.bannerUrl || null;
 
-  // --- PHOTO URL HELPER ---
-  const getPhotoUrl = (member) => {
-    if (!member) return null;
-    if (typeof member === "string") return null;
-    return member?.profilePhotoUrl || null;
-  };
-
   // --- PAGE LAYOUT ---
   return (
     <motion.div

@@ -13,6 +13,7 @@ import {
   LeaveConfirmationModal,
   ArchiveConfirmationModal,
   BannerDeleteConfirmModal,
+  useBannerLightboxActions,
 } from "../../../../src/controllers/trip-details/modals.jsx";
 
 describe("LeaveConfirmationModal component", () => {
@@ -213,6 +214,26 @@ describe("ArchiveConfirmationModal component", () => {
     // and the Unarchive button is not rendered; the h3 still shows "Archive this group?"
     expect(screen.getByText("Please wait...")).toBeInTheDocument();
   });
+
+  it("closes the modal when Cancel is clicked and not archiving", () => {
+    const mockSetShowArchiveConfirmation = vi.fn();
+
+    render(
+      <ArchiveConfirmationModal
+        showArchiveConfirmation={true}
+        setShowArchiveConfirmation={mockSetShowArchiveConfirmation}
+        isArchived={false}
+        isArchiving={false}
+        handleToggleArchive={mockHandleToggleArchive}
+        setTripDetails={mockSetTripDetails}
+      />
+    );
+
+    fireEvent.click(screen.getByText("Cancel"));
+
+    expect(mockSetShowArchiveConfirmation).toHaveBeenCalledWith(false);
+    expect(mockHandleToggleArchive).not.toHaveBeenCalled();
+  });
 });
 
 describe("BannerDeleteConfirmModal component", () => {
@@ -302,5 +323,11 @@ describe("BannerDeleteConfirmModal component", () => {
     expect(cancelButton).toBeDisabled();
     expect(deleteButton).toBeDisabled();
     expect(deleteButton).toHaveTextContent("Deleting...");
+  });
+});
+
+describe("useBannerLightboxActions", () => {
+  it("returns an empty handlers object", () => {
+    expect(useBannerLightboxActions()).toEqual({});
   });
 });

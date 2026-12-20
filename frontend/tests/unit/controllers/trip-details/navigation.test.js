@@ -42,6 +42,7 @@ import { useNavigation, useArchiveToggle, useLeaveGroup } from "../../../../src/
 import { useNavigate } from "react-router-dom";
 import Cookies from "js-cookie";
 import api from "../../../../src/utils/api";
+import toast from "react-hot-toast";
 
 // Mock Cookies methods explicitly after import
 vi.mocked(Cookies.get).mockImplementation((key) => (key === "id" ? "user_123" : undefined));
@@ -211,7 +212,7 @@ describe("useArchiveToggle controller", () => {
     });
   });
 
-  it("handles errors gracefully", async () => {
+  it("handles errors gracefully when archiving fails", async () => {
     vi.mocked(api.put).mockRejectedValue(new Error("Network error"));
 
     const { result } = renderHook(() =>
@@ -222,6 +223,21 @@ describe("useArchiveToggle controller", () => {
       await result.current.handleToggleArchive(false, mockSetTripDetails);
     });
 
+    expect(setIsArchiving).toHaveBeenCalledWith(false);
+  });
+
+  it("handles errors gracefully when unarchiving fails", async () => {
+    vi.mocked(api.put).mockRejectedValue(new Error("Network error"));
+
+    const { result } = renderHook(() =>
+      useArchiveToggle("trip_123", setIsArchiving, mockNavigate)
+    );
+
+    await act(async () => {
+      await result.current.handleToggleArchive(true, mockSetTripDetails);
+    });
+
+    expect(vi.mocked(toast.error)).toHaveBeenCalledWith("Failed to unarchive group.");
     expect(setIsArchiving).toHaveBeenCalledWith(false);
   });
 });
@@ -270,6 +286,23 @@ describe("useLeaveGroup controller", () => {
 
     expect(vi.mocked(api.post)).toHaveBeenCalled();
     expect(mockNavigate).toHaveBeenCalledWith("/dash");
+  });
+
+  it("skips navigation when the leave response is not 200", async () => {
+    vi.mocked(api.post).mockResolvedValue({ status: 204 });
+
+    const { result } = renderHook(() =>
+      useLeaveGroup("trip_123", [{ _id: "user_1" }, { _id: "user_2" }], mockNavigate)
+    );
+
+    localStorage.setItem("user", JSON.stringify({ _id: "user_123" }));
+
+    await act(async () => {
+      await result.current.handleLeaveGroup();
+    });
+
+    expect(vi.mocked(toast.error)).toHaveBeenCalledWith("Failed to leave group. Try again.");
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 
   it("handles API errors gracefully", async () => {

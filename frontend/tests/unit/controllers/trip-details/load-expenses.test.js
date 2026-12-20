@@ -37,6 +37,7 @@ vi.mock("react-hot-toast", () => ({
 }));
 
 import api from "../../../../src/utils/api";
+import toast from "react-hot-toast";
 
 describe("useLoadExpenses controller", () => {
   const mockSetExpenses = vi.fn();
@@ -100,6 +101,77 @@ describe("useLoadExpenses controller", () => {
     });
 
     expect(vi.mocked(api.get)).not.toHaveBeenCalled();
+  });
+
+  it("shows an error toast when the request fails and is the latest request", async () => {
+    const cursorRef = { current: null };
+    const hasMoreRef = { current: true };
+    const isFetchingRef = { current: false };
+    const expensesRequestRef = { current: 0 };
+
+    vi.mocked(api.get).mockRejectedValueOnce(new Error("Network down"));
+
+    const { result } = renderHook(() =>
+      useLoadExpenses(
+        "trip_123",
+        "",
+        [],
+        "",
+        "",
+        "",
+        hasMoreRef,
+        isFetchingRef,
+        expensesRequestRef,
+        cursorRef,
+        mockSetExpenses,
+        mockSetLoadingExpenses
+      )
+    );
+
+    await act(async () => {
+      await result.current.loadExpenses();
+    });
+
+    expect(vi.mocked(toast.error)).toHaveBeenCalledWith(
+      "Failed to load expenses"
+    );
+  });
+
+  it("does not show an error toast when a newer request superseded the failed one", async () => {
+    const cursorRef = { current: null };
+    const hasMoreRef = { current: true };
+    const isFetchingRef = { current: false };
+    const expensesRequestRef = { current: 0 };
+
+    // Two failing requests; the first's requestId no longer matches after the second starts
+    vi.mocked(api.get).mockRejectedValue(new Error("Network down"));
+
+    const { result } = renderHook(() =>
+      useLoadExpenses(
+        "trip_123",
+        "",
+        [],
+        "",
+        "",
+        "",
+        hasMoreRef,
+        isFetchingRef,
+        expensesRequestRef,
+        cursorRef,
+        mockSetExpenses,
+        mockSetLoadingExpenses
+      )
+    );
+
+    // reset=true bypasses the fetching guard, so both can run; the first's
+    // requestId is superseded by the second before it settles.
+    await act(async () => {
+      result.current.loadExpenses(true);
+      result.current.loadExpenses(true);
+      await Promise.resolve();
+    });
+
+    expect(vi.mocked(toast.error)).toHaveBeenCalledTimes(1);
   });
 
   it("does not fetch when hasMoreRef.current is false and not resetting", () => {
@@ -515,5 +587,288 @@ describe("useExpenseFilter controller", () => {
     );
 
     expect(result.current.filteredExpenses).toHaveLength(2);
+  });
+});
+
+describe("useLoadExpenses controller - uncovered lines (38, 46, 86)", () => {
+  const mockSetExpenses = vi.fn();
+  const mockSetLoadingExpenses = vi.fn();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("includes cursor in params when currentCursor is set (line 38)", async () => {
+    const cursorRef = { current: "existing_cursor" };
+    const hasMoreRef = { current: true };
+    const isFetchingRef = { current: false };
+    const expensesRequestRef = { current: 0 };
+
+    vi.mocked(api.get).mockResolvedValue({
+      data: { expenses: [], hasMore: false, nextCursor: null },
+    });
+
+    const { result } = renderHook(() =>
+      useLoadExpenses(
+        "trip_123",
+        "",
+        [],
+        "",
+        "",
+        "",
+        hasMoreRef,
+        isFetchingRef,
+        expensesRequestRef,
+        cursorRef,
+        mockSetExpenses,
+        mockSetLoadingExpenses
+      )
+    );
+
+    await act(async () => {
+      await result.current.loadExpenses(false);
+    });
+
+    expect(api.get).toHaveBeenCalledWith(
+      expect.stringContaining("trip_123/expenses"),
+      expect.objectContaining({
+        params: expect.objectContaining({
+          cursor: "existing_cursor",
+        }),
+      })
+    );
+  });
+
+  it("includes participants in params when selectedMembers has members (line 46)", async () => {
+    const cursorRef = { current: null };
+    const hasMoreRef = { current: true };
+    const isFetchingRef = { current: false };
+    const expensesRequestRef = { current: 0 };
+    const selectedMembers = ["member_1", "member_2", "member_3"];
+
+    vi.mocked(api.get).mockResolvedValue({
+      data: { expenses: [], hasMore: false, nextCursor: null },
+    });
+
+    const { result } = renderHook(() =>
+      useLoadExpenses(
+        "trip_123",
+        "",
+        selectedMembers,
+        "",
+        "",
+        "",
+        hasMoreRef,
+        isFetchingRef,
+        expensesRequestRef,
+        cursorRef,
+        mockSetExpenses,
+        mockSetLoadingExpenses
+      )
+    );
+
+    await act(async () => {
+      await result.current.loadExpenses(false);
+    });
+
+    expect(api.get).toHaveBeenCalledWith(
+      expect.stringContaining("trip_123/expenses"),
+      expect.objectContaining({
+        params: expect.objectContaining({
+          participants: "member_1,member_2,member_3",
+        }),
+      })
+    );
+  });
+
+  it("returns newExpenses directly when reset=true (line 86)", async () => {
+    const cursorRef = { current: "cursor_123" };
+    const hasMoreRef = { current: true };
+    const isFetchingRef = { current: false };
+    const expensesRequestRef = { current: 0 };
+    const newExpensesFromApi = [{ _id: "exp_1", title: "Lunch" }];
+
+    vi.mocked(api.get).mockResolvedValue({
+      data: { expenses: newExpensesFromApi, hasMore: false, nextCursor: null },
+    });
+
+    const { result } = renderHook(() =>
+      useLoadExpenses(
+        "trip_123",
+        "",
+        [],
+        "",
+        "",
+        "",
+        hasMoreRef,
+        isFetchingRef,
+        expensesRequestRef,
+        cursorRef,
+        mockSetExpenses,
+        mockSetLoadingExpenses
+      )
+    );
+
+    await act(async () => {
+      await result.current.loadExpenses(true);
+    });
+
+    // When reset=true, setExpenses should be called with the new expenses directly
+    expect(mockSetExpenses).toHaveBeenCalled();
+    const callArg = mockSetExpenses.mock.calls[0][0];
+    // The argument is a function, so we call it to get the result
+    const resultExpenses = typeof callArg === "function" ? callArg([]) : callArg;
+    expect(resultExpenses).toEqual(newExpensesFromApi);
+  });
+});
+
+describe("useInfiniteScroll controller - uncovered lines", () => {
+  let observerInstances;
+
+  // Build a constructable IntersectionObserver mock capturing instances
+  function setupObserverMock() {
+    observerInstances = [];
+    global.IntersectionObserver = class MockIntersectionObserver {
+      constructor(callback, options) {
+        this.callback = callback;
+        this.options = options;
+        this.observe = vi.fn();
+        this.disconnect = vi.fn();
+        observerInstances.push(this);
+      }
+    };
+  }
+
+  it("returns undefined when loaderRef.current is null (line 133)", () => {
+    setupObserverMock();
+    const hasMoreRef = { current: true };
+    const isFetchingRef = { current: false };
+    const loadExpenses = vi.fn();
+    const loaderRef = { current: null };
+
+    const { result } = renderHook(() =>
+      useInfiniteScroll(loaderRef, hasMoreRef, isFetchingRef, loadExpenses)
+    );
+
+    // The observer is never created because el is null
+    expect(result.current).toBeUndefined();
+    expect(observerInstances).toHaveLength(0);
+  });
+
+  it("sets up and tears down IntersectionObserver when element exists", () => {
+    setupObserverMock();
+    const hasMoreRef = { current: true };
+    const isFetchingRef = { current: false };
+    const loadExpenses = vi.fn();
+
+    const loaderRef = { current: document.createElement("div") };
+
+    const { unmount } = renderHook(() =>
+      useInfiniteScroll(loaderRef, hasMoreRef, isFetchingRef, loadExpenses)
+    );
+
+    expect(observerInstances).toHaveLength(1);
+    const observer = observerInstances[0];
+    expect(observer.observe).toHaveBeenCalled();
+
+    // Cleanup runs disconnect
+    unmount();
+    expect(observer.disconnect).toHaveBeenCalled();
+  });
+
+  it("calls loadExpenses when element intersects and hasMore is true", () => {
+    setupObserverMock();
+    const hasMoreRef = { current: true };
+    const isFetchingRef = { current: false };
+    const loadExpenses = vi.fn();
+
+    const loaderRef = { current: document.createElement("div") };
+
+    renderHook(() =>
+      useInfiniteScroll(loaderRef, hasMoreRef, isFetchingRef, loadExpenses)
+    );
+
+    const observer = observerInstances[0];
+
+    // Simulate intersection
+    observer.callback([{ isIntersecting: true, target: loaderRef.current }]);
+
+    expect(loadExpenses).toHaveBeenCalledWith(false);
+  });
+
+  it("does not call loadExpenses when already fetching", () => {
+    setupObserverMock();
+    const hasMoreRef = { current: true };
+    const isFetchingRef = { current: true }; // Already fetching
+    const loadExpenses = vi.fn();
+
+    const loaderRef = { current: document.createElement("div") };
+
+    renderHook(() =>
+      useInfiniteScroll(loaderRef, hasMoreRef, isFetchingRef, loadExpenses)
+    );
+
+    const observer = observerInstances[0];
+
+    // Simulate intersection
+    observer.callback([{ isIntersecting: true, target: loaderRef.current }]);
+
+    expect(loadExpenses).not.toHaveBeenCalled();
+  });
+
+  it("does not call loadExpenses when no more items", () => {
+    setupObserverMock();
+    const hasMoreRef = { current: false };
+    const isFetchingRef = { current: false };
+    const loadExpenses = vi.fn();
+
+    const loaderRef = { current: document.createElement("div") };
+
+    renderHook(() =>
+      useInfiniteScroll(loaderRef, hasMoreRef, isFetchingRef, loadExpenses)
+    );
+
+    const observer = observerInstances[0];
+
+    // Simulate intersection
+    observer.callback([{ isIntersecting: true, target: loaderRef.current }]);
+
+    expect(loadExpenses).not.toHaveBeenCalled();
+  });
+
+  it("does not trigger when element is not intersecting", () => {
+    setupObserverMock();
+    const hasMoreRef = { current: true };
+    const isFetchingRef = { current: false };
+    const loadExpenses = vi.fn();
+
+    const loaderRef = { current: document.createElement("div") };
+
+    renderHook(() =>
+      useInfiniteScroll(loaderRef, hasMoreRef, isFetchingRef, loadExpenses)
+    );
+
+    const observer = observerInstances[0];
+
+    // Not intersecting
+    observer.callback([{ isIntersecting: false, target: loaderRef.current }]);
+
+    expect(loadExpenses).not.toHaveBeenCalled();
+  });
+
+  it("uses correct threshold option", () => {
+    setupObserverMock();
+    const hasMoreRef = { current: true };
+    const isFetchingRef = { current: false };
+    const loadExpenses = vi.fn();
+
+    const loaderRef = { current: document.createElement("div") };
+
+    renderHook(() =>
+      useInfiniteScroll(loaderRef, hasMoreRef, isFetchingRef, loadExpenses)
+    );
+
+    const observer = observerInstances[0];
+    expect(observer.options).toEqual({ threshold: 0.1 });
   });
 });

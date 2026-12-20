@@ -21,6 +21,7 @@ export default defineConfig({
     exclude: ['node_modules', 'tests/e2e'],
     setupFiles: ['tests/setup.js'],
     globals: true,
+    environment: 'jsdom',
     coverage: {
       provider: 'v8',
       reporters: ['text', 'text-summary', 'clover', 'html'],

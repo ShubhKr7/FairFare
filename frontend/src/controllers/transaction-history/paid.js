@@ -44,7 +44,7 @@ export const useConfirmPaid = (amount, text, setShowPaidConfirm) => {
       toast.error("Please enter a valid amount to pay.");
       return;
     }
-    if (text === "" || text === " ") {
+    if (text.trim() === "") {
       toast.error("Please enter a valid note.");
       return;
     }

@@ -25,7 +25,7 @@ export const useConfirmReceived = (amount, text, setShowReceivedConfirm) => {
       return;
     }
 
-    if (text === "" || text === " ") {
+    if (text.trim() === "") {
       toast.error("Please enter a valid note.");
       return;
     }

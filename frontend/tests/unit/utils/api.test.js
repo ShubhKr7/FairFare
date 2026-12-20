@@ -117,7 +117,7 @@ describe("api.js - axios client configuration and interceptors", () => {
 
       expect(axiosModule.default.create).toHaveBeenCalledTimes(1);
       expect(axiosModule.default.create).toHaveBeenCalledWith({
-        baseURL: undefined, // VITE_API_BASE_URL is not set in the test env
+        baseURL: import.meta.env.VITE_API_BASE_URL,
         withCredentials: false,
       });
     });

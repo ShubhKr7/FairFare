@@ -72,11 +72,11 @@ const request = supertest.default(createTestApp());
 describe("e2e smoke (placeholder — Phase 4)", () => {
   beforeAll(async () => {
     await connectTestDb();
-  });
+  }, 60000);
 
   afterAll(async () => {
     await disconnectTestDb();
-  });
+  }, 30000);
 
   // STRUCTURE PLACEHOLDER — delete this test and replace with real cases.
   test("TODO: ping, register->profile, group create->get, expense create->list->delete", async () => {

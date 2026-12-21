@@ -5,11 +5,11 @@
   "main": "index.js",
   "type": "module",
   "scripts": {
-    "test": "cross-env NODE_OPTIONS=--experimental-vm-modules jest",
-    "test:unit": "cross-env NODE_OPTIONS=--experimental-vm-modules jest tests/unit",
-    "test:integration": "cross-env NODE_OPTIONS=--experimental-vm-modules jest tests/integration",
-    "test:e2e": "cross-env NODE_OPTIONS=--experimental-vm-modules jest tests/e2e",
-    "test:ci": "cross-env NODE_OPTIONS=--experimental-vm-modules jest --coverage",
+    "test": "cross-env NODE_OPTIONS='--experimental-vm-modules' jest",
+    "test:unit": "cross-env NODE_OPTIONS='--experimental-vm-modules' jest tests/unit",
+    "test:integration": "cross-env NODE_OPTIONS='--experimental-vm-modules' jest tests/integration",
+    "test:e2e": "cross-env NODE_OPTIONS='--experimental-vm-modules' jest tests/e2e",
+    "test:ci": "cross-env NODE_OPTIONS='--experimental-vm-modules' jest --coverage",
     "start": "nodemon index.js"
   },
   "author": "",
@@ -44,7 +44,11 @@
     "zustand": "^5.0.7"
   },
   "devDependencies": {
+    "@babel/core": "^7.29.20",
+    "@babel/plugin-transform-modules-commonjs": "^7.29.17",
+    "@babel/preset-env": "^7.29.20",
     "@vitest/coverage-v8": "^5.1.2",
+    "babel-jest": "^30.5.2",
     "cross-env": "^10.1.0",
     "jest": "^30.5.2",
     "mongodb-memory-server": "10.4.3",

@@ -31,6 +31,10 @@ module.exports = {
   // Use Node, not jsdom. Mongoose + Express need real Node APIs.
   testEnvironment: "node",
 
+  // Default 5s is too tight when many integration suites start
+  // MongoMemoryReplSet in parallel.
+  testTimeout: 60000,
+
   // Only treat files under backend/tests as tests.
   // Stops Jest from running scripts/backfillExpenseDates.js etc.
   roots: ["<rootDir>/tests"],
@@ -70,5 +74,12 @@ module.exports = {
   // because it runs in its own VM. The npm script already passes
   // NODE_OPTIONS=--experimental-vm-modules; this is a backup for direct
   // `jest` invocations.
+  // No transform - use native ESM with experimental-vm-modules
   transform: {},
+
+  // Support ESM - allow transform for node_modules with ESM
+  transformIgnorePatterns: ["node_modules/(?!(.*\\.mjs$|@google|groq-sdk))"],
+
+  // Suppress Node.js experimental VM Modules and other runtime warnings
+  verbose: false,
 };

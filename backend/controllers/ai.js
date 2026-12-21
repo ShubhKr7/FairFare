@@ -3,7 +3,7 @@ import Groq from "groq-sdk";
 import { UserFinancialSnapshot, User, Expense, Group } from "../models/schema.js";
 import NodeCache from "node-cache";
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+export const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
 // ================= CACHE CONFIGURATION =================
@@ -17,7 +17,14 @@ const aiCache = new NodeCache({
 // ================= MODEL SWITCHING STATE =================
 let activeModel = "llama-3.3-70b-versatile"; // default primary model (Groq)
 let lastSwitchDate = new Date().toDateString(); // track when quota was last reset
-let triedFallbackToday = false; // flag to avoid looping between models
+let fallbackAttempts = 0; // track number of fallback attempts in current request
+
+// Export a reset function for testing
+export function _resetModelState() {
+  activeModel = "llama-3.3-70b-versatile";
+  lastSwitchDate = new Date().toDateString();
+  fallbackAttempts = 0;
+}
 
 // ================= FIELD WHITELISTING =================
 // Explicitly define what fields AI can access (security best practice)
@@ -413,7 +420,7 @@ async function buildUserContext(userId, userQuery = "") {
  * named recurring/one-off spends a user could stop. Pure function of the
  * snapshot data — no further DB calls.
  */
-function buildSpendingHealth(analysis) {
+export function buildSpendingHealth(analysis) {
   if (!analysis) {
     return { available: false };
   }
@@ -630,16 +637,16 @@ ${query}
         if (activeModel.startsWith("llama") || activeModel.startsWith("mixtral")) {
           console.log("⚠️ Groq issue detected. Switching to Gemini fallback...");
           activeModel = "gemini-2.5-flash";
-          triedFallbackToday = true;
+          fallbackAttempts++;
           return callAIWithFallback(userPrompt, attempt + 1);
         }
 
         // Handle Gemini Quota
         if ((err.status === 429 || err.message?.includes('quota'))) {
-          if (activeModel === "gemini-2.5-flash" && !triedFallbackToday) {
+          if (activeModel === "gemini-2.5-flash" && fallbackAttempts < 2) {
             console.log("⚠️ gemini-2.5-flash quota exceeded. Switching to gemini-2.5-pro...");
             activeModel = "gemini-2.5-pro";
-            triedFallbackToday = true;
+            fallbackAttempts++;
             return callAIWithFallback(userPrompt, attempt + 1);
           } else {
             console.log("⚠️ All quotas exhausted.");
@@ -724,7 +731,7 @@ If this keeps happening, please contact support! 🙏`,
 
 
 // Models ordered by preference: cheapest/fastest first, heavier fallbacks last
-const MODELS = [
+export const MODELS = [
   "gemini-2.5-flash-lite",
   "gemini-flash-lite-latest",
   "gemini-2.0-flash",

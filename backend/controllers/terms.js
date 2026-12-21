@@ -120,13 +120,9 @@ export const checkTermsStatus = async (req, res) => {
     // 4. Determine if user must sign any
     const mustSign = termsStatus.some(t => !t.hasAgreed);
 
-    if (!mustSign) {
-      return res.status(200).json({ mustSign: false });
-    }
-
     // 5. Return ALL terms (so frontend can show tabs for all)
     return res.status(200).json({
-      mustSign: true,
+      mustSign,
       terms: termsStatus,
     });
   } catch (error) {

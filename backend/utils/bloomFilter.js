@@ -1,5 +1,5 @@
 // FNV-1a 32-bit hash function
-function fnv1a(str, seed = 0) {
+export function fnv1a(str, seed = 0) {
   let hash = 0x811c9dc5 ^ seed;
   for (let i = 0; i < str.length; i++) {
     hash ^= str.charCodeAt(i);

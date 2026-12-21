@@ -1,0 +1,89 @@
+import { useCallback } from "react";
+import toast from "react-hot-toast";
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL;
+
+/**
+ * Add-expense controller for the PersonalExpense page.
+ *
+ * useAddExpense(api, amount, text, setSuccessOverlay, setAmount, setText,
+ *               setTransactions, setTotalSpending, setTotalCount,
+ *               setLoading, scrollToBottom)
+ *   - handleAddExpense(): validates the form, POSTs a new personal expense,
+ *     updates the ledger totals and list locally, and flashes the success
+ *     overlay.
+ */
+
+export const useAddExpense = (
+  api,
+  amount,
+  text,
+  setSuccessOverlay,
+  setAmount,
+  setText,
+  setTransactions,
+  setTotalSpending,
+  setTotalCount,
+  setLoading,
+  scrollToBottom
+) => {
+  const handleAddExpense = useCallback(
+    async () => {
+      if (amount === "" || amount === 0) {
+        toast.error("Please enter a valid amount.");
+        return;
+      }
+      if (text === "" || text.trim() === "") {
+        toast.error("Please enter a description.");
+        return;
+      }
+      const paidAmount = Math.abs(amount);
+      if (paidAmount > 500000) {
+        toast.error("Amount cannot be more than 5,00,000");
+        return;
+      }
+
+      try {
+        setLoading(true);
+        const response = await api.post(`${API_BASE}/expenses/personal`, {
+          description: text,
+          amount: paidAmount,
+          date: new Date(),
+        });
+
+        setSuccessOverlay({ amount: paidAmount, description: text });
+        setTimeout(() => setSuccessOverlay(null), 2200);
+        setAmount("");
+        setText("");
+
+        // Append the new expense at the bottom
+        setTransactions((prev) => [...prev, response.data]);
+        setTotalSpending((prev) => prev + paidAmount);
+        setTotalCount((prev) => prev + 1);
+
+        // Scroll to bottom after a small delay
+        setTimeout(() => scrollToBottom(), 300);
+      } catch (error) {
+        toast.error("Error adding expense");
+        console.error("Error adding expense:", error);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [
+      api,
+      amount,
+      text,
+      setSuccessOverlay,
+      setAmount,
+      setText,
+      setTransactions,
+      setTotalSpending,
+      setTotalCount,
+      setLoading,
+      scrollToBottom,
+    ]
+  );
+
+  return { handleAddExpense };
+};

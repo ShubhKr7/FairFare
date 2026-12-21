@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import { User, Group, Expense } from "../models/schema.js";
 import { UserFinancialSnapshot } from "../models/schema.js";
 import { invalidateAICache } from "./ai.js";
@@ -6,7 +7,24 @@ export async function createSnapshot(userId) {
   const user = await User.findById(userId).lean();
   if (!user) throw new Error("User not found");
 
-  const snapshot = new UserFinancialSnapshot({
+  // Check if snapshot already exists for this user
+  let snapshot = await UserFinancialSnapshot.findOne({ userId });
+
+  if (snapshot) {
+    // Update existing snapshot's profile
+    snapshot.profile = {
+      username: user.username,
+      groupsCount: user.groups.length,
+      upiLinked: Boolean(user.upiId)
+    };
+
+    // FULL BUILD USING AGGREGATIONS
+    await buildFullSnapshot(snapshot, userId);
+
+    return snapshot.save();
+  }
+
+  const newSnapshot = new UserFinancialSnapshot({
     userId,
     profile: {
       username: user.username,
@@ -16,18 +34,42 @@ export async function createSnapshot(userId) {
   });
 
   // FULL BUILD USING AGGREGATIONS
-  await buildFullSnapshot(snapshot, userId);
+  await buildFullSnapshot(newSnapshot, userId);
 
-
-  return snapshot.save();
+  return newSnapshot.save();
 }
 
 
 export async function buildFullSnapshot(snapshot, userId) {
 
+  // Ensure spending is initialized
+  if (!snapshot.spending) {
+    snapshot.spending = { totalSpend: 0, categoryTotals: new Map() };
+  }
+
+  // Ensure categoryTotals is a Map (MongoDB might deserialize it as an object)
+  if (!(snapshot.spending.categoryTotals instanceof Map)) {
+    const oldMap = snapshot.spending.categoryTotals;
+    snapshot.spending.categoryTotals = new Map();
+    if (oldMap) {
+      for (const [key, value] of Object.entries(oldMap)) {
+        snapshot.spending.categoryTotals.set(key, value);
+      }
+    }
+  }
+
+  // Ensure groups and friends are initialized
+  if (!snapshot.groups) snapshot.groups = [];
+  if (!snapshot.friends) snapshot.friends = [];
+
+  // Convert string userId to ObjectId if needed for MongoDB aggregation
+  const objectIdUserId = typeof userId === 'string'
+    ? new mongoose.Types.ObjectId(userId)
+    : userId;
+
   /* ---------- CATEGORY SPEND ---------- */
   const categorySpend = await Expense.aggregate([
-    { $match: { paidBy: userId } },
+    { $match: { paidBy: objectIdUserId } },
     {
       $group: {
         _id: "$category",
@@ -82,11 +124,13 @@ export async function buildFullSnapshot(snapshot, userId) {
 
   const user = await User.findById(userId)
     .populate("friends.friend", "username")
-    .lean();
+    .lean()
+    .catch(() => null);
 
-  console.log(user.friends)
+  // Handle case where user might not exist or friends array is null
+  const friends = user?.friends || [];
 
-  snapshot.friends = (user.friends || [])
+  snapshot.friends = friends
     .filter(f => String(f.friend?._id) !== String(userId)) // 🚫 safety: no self
     .map(f => ({
       friendId: f.friend?._id,
@@ -312,17 +356,35 @@ export async function applyExpenseDelete(expense) {
     ...expense.owedBy.map(o => o.user.toString())
   ]);
 
+  // Delete the expense BEFORE rebuilding snapshots
+  await expense.deleteOne();
+
   for (const userId of affectedUsers) {
     let snapshot = await UserFinancialSnapshot.findOne({ userId });
 
     if (!snapshot) {
-      snapshot = await createSnapshot(userId);
-      continue;
+      // Create a new snapshot with initialized fields
+      const user = await User.findById(userId).lean();
+      if (!user) {
+        // User doesn't exist, nothing to do
+        continue;
+      }
+      snapshot = new UserFinancialSnapshot({
+        userId,
+        profile: {
+          username: user.username,
+          groupsCount: user.groups.length,
+          upiLinked: Boolean(user.upiId)
+        },
+        spending: { totalSpend: 0, categoryTotals: new Map() },
+        friends: [],
+        groups: []
+      });
+    } else {
+      snapshot.groups = [];
+      snapshot.friends = [];
+      snapshot.spending.categoryTotals.clear();
     }
-
-    snapshot.groups = [];
-    snapshot.friends = [];
-    snapshot.spending.categoryTotals.clear();
 
     await buildFullSnapshot(snapshot, userId);
 
@@ -334,6 +396,12 @@ export async function applyExpenseDelete(expense) {
 }
 
 export async function applyExpenseUpdate(oldExpense, newExpense) {
+  // Handle null parameters gracefully
+  if (!oldExpense || !newExpense) {
+    // If either is null, just return without throwing
+    return;
+  }
+
   const affectedUsers = new Set([
     (oldExpense.paidBy?._id || oldExpense.paidBy).toString(),
     ...oldExpense.owedBy.map(o => (o.user?._id || o.user).toString()),

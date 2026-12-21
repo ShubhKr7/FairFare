@@ -689,24 +689,34 @@ const publicUserDetails = async (req, res) => {
 const getFriendSuggestions = async (req, res) => {
   try {
     const userId = req.params.userId;
-    const page = Math.max(parseInt(req.query.page || "1", 10), 1);
-    const limit = Math.min(Math.max(parseInt(req.query.limit || "5", 10), 1), 20);
+
+    // req.query may be absent in some callers — guard against undefined
+    const { page: pageParam, limit: limitParam } = req.query || {};
+    const page = Math.max(parseInt(pageParam || "1", 10), 1);
+    const limit = Math.min(Math.max(parseInt(limitParam || "5", 10), 1), 20);
     const skip = (page - 1) * limit;
 
-    const currentUser = await User.findById(userId)
-      .select("friends")
-      .populate({
-        path: "friends.friend",
-        select: "_id",
-      })
-      .lean();
+    const currentUser = await User.findById(userId).select("friends").lean();
 
     if (!currentUser) {
       return res.status(404).json({ message: "User not found" });
     }
 
+    // Populate friends separately to handle null friends field
+    let friendsList = [];
+    if (currentUser.friends && Array.isArray(currentUser.friends)) {
+      const populatedUser = await User.findById(userId)
+        .select("friends")
+        .populate({
+          path: "friends.friend",
+          select: "_id",
+        })
+        .lean();
+      friendsList = populatedUser?.friends || [];
+    }
+
     const friendIds = new Set(
-      (currentUser.friends || [])
+      friendsList
         .map((friendEntry) => friendEntry.friend?._id?.toString())
         .filter(Boolean)
     );
@@ -728,7 +738,9 @@ const getFriendSuggestions = async (req, res) => {
         .lean();
 
       for (const friend of friendsOfFriends) {
-        for (const friendEntry of friend.friends || []) {
+        if (!friend?.friends) continue;
+        for (const friendEntry of friend.friends) {
+          if (!friendEntry || !friendEntry.friend) continue;
           const candidate = friendEntry.friend;
 
           if (!candidate?._id) {
@@ -751,11 +763,11 @@ const getFriendSuggestions = async (req, res) => {
               _id: candidate._id,
               username: candidate.username,
               profilePhotoUrl: candidate.profilePhotoUrl || null,
-              createdAt: candidate.createdAt,
+              createdAt: candidate.createdAt || null,
             },
             mutualFriends: 1,
             recentlyJoined: candidate.createdAt
-              ? new Date(candidate.createdAt) >= recentCutoff
+              ? new Date(candidate.createdAt).getTime() >= recentCutoff.getTime()
               : false,
           });
         }
@@ -771,7 +783,10 @@ const getFriendSuggestions = async (req, res) => {
         return Number(b.recentlyJoined) - Number(a.recentlyJoined);
       }
 
-      return new Date(b.user.createdAt || 0) - new Date(a.user.createdAt || 0);
+      // Handle null/undefined createdAt safely
+      const dateA = a.user.createdAt ? new Date(a.user.createdAt).getTime() : 0;
+      const dateB = b.user.createdAt ? new Date(b.user.createdAt).getTime() : 0;
+      return dateB - dateA;
     });
 
     const paginatedSuggestions = allSuggestions.slice(skip, skip + limit);
@@ -818,64 +833,77 @@ const setFcmToken = async (req, res) => {
 };
 
 const notifyFriend = async (req, res) => {
-  const { friendId, userId } = req.body;
-  const user = await User.findOne({ _id: userId });
-  const friend = await User.findOne({ _id: friendId });
+  try {
+    const { friendId, userId } = req.body;
+    const user = await User.findOne({ _id: userId });
+    const friend = await User.findOne({ _id: friendId });
 
-  let balance = 0;
-  let found = false;
+    if (!user || !friend) {
+      return res.status(404).json({ message: "User or friend not found" });
+    }
 
-  for (const f of friend.friends) {
-    // console.log(f);
-    if (f.friend.toString() === userId.toString()) {
-      found = true;
-      if (f.balance < 0) {
-        balance = f.balance;
-        break;
-      } else if (f.balance === 0) {
-        return res.status(400).json({ message: "No balance to settle" });
-      } else {
-        return res.status(400).json({ message: "You owe your friend!" });
+    let balance = 0;
+    let found = false;
+
+    if (!friend.friends) {
+      return res.status(404).json({ message: "Friend not found in friend list" });
+    }
+
+    for (const f of friend.friends) {
+      // console.log(f);
+      if (f.friend.toString() === userId.toString()) {
+        found = true;
+        if (f.balance < 0) {
+          balance = f.balance;
+          break;
+        } else if (f.balance === 0) {
+          return res.status(400).json({ message: "No balance to settle" });
+        } else {
+          return res.status(400).json({ message: "You owe your friend!" });
+        }
       }
     }
-  }
 
-  if (!found)
-    return res.status(404).json({ message: "Friend not found in friend list" });
+    if (!found)
+      return res.status(404).json({ message: "Friend not found in friend list" });
 
-  // attempt push notification if token available
-  let pushSent = false;
-  if (friend.fcmToken) {
-    const token = friend.fcmToken;
-    const title = "Healthy Reminder";
-    const body = `It's always good to settle your balances. You owe ${user.username
-      } ₹${Math.abs(balance).toFixed(2)}.`;
+    // attempt push notification if token available
+    let pushSent = false;
+    if (friend.fcmToken) {
+      const token = friend.fcmToken;
+      const title = "Healthy Reminder";
+      const body = `It's always good to settle your balances. You owe ${user.username
+        } ₹${Math.abs(balance).toFixed(2)}.`;
 
-    try {
-      await sendOneNotification(token, title, body);
-      pushSent = true;
-    } catch (err) {
-      console.error("Error sending FCM reminder:", err);
+      try {
+        await sendOneNotification(token, title, body);
+        pushSent = true;
+      } catch (err) {
+        console.error("Error sending FCM reminder:", err);
+      }
     }
-  }
 
-  // always log activity regardless of token
-  try {
-    await Notification.create({
-      recipient: friend._id,
-      sender: user._id,
-      type: "payment_reminder",
-      message: `Reminder to settle ₹${Math.abs(balance).toFixed(2)}`,
-    });
-  } catch (notifErr) {
-    console.error("Error creating payment reminder activity:", notifErr);
-  }
+    // always log activity regardless of token
+    try {
+      await Notification.create({
+        recipient: friend._id,
+        sender: user._id,
+        type: "payment_reminder",
+        message: `Reminder to settle ₹${Math.abs(balance).toFixed(2)}`,
+      });
+    } catch (notifErr) {
+      console.error("Error creating payment reminder activity:", notifErr);
+    }
 
-  // respond according to whether push was sent
-  if (pushSent) {
-    return res.status(200).json({ message: "Notification sent successfully!" });
-  } else {
-    return res.status(200).json({ message: "Activity logged (no FCM token)" });
+    // respond according to whether push was sent
+    if (pushSent) {
+      return res.status(200).json({ message: "Notification sent successfully!" });
+    } else {
+      return res.status(200).json({ message: "Activity logged (no FCM token)" });
+    }
+  } catch (error) {
+    console.error("Error in notifyFriend:", error);
+    return res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -1960,7 +1988,7 @@ const getUsernames = async (req, res) => {
       .limit(8)
       .lean();
 
-    return res.json({ users: results });
+    return res.status(200).json({ users: results });
   } catch (err) {
     console.error("searchUsers error:", err);
     return res.status(500).json({ message: "Internal server error" });
@@ -2440,6 +2468,10 @@ const updateAppLockSettings = async (req, res) => {
       { $set: updateFields },
       { new: true }
     ).select("appLockEnabled appLockTimeout appLockCredentialId lastActive");
+
+    if (!updatedUser) {
+      return res.status(404).json({ message: "User not found" });
+    }
 
     return res.status(200).json({
       success: true,

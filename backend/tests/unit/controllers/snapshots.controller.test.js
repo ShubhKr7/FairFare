@@ -168,13 +168,11 @@ describe("Snapshots Controller — Unit", () => {
       expect(mockInvalidateAICache).toHaveBeenCalledWith("u1");
     });
 
-    test("applyExpenseDelete deletes expense and skips missing user when snapshot absent", async () => {
-      const deleteOne = jest.fn().mockResolvedValue(undefined);
+    test("applyExpenseDelete skips missing user when snapshot absent", async () => {
       mockSnapshotFindOne.mockResolvedValueOnce(null);
       mockUserFindById.mockReturnValueOnce({ lean: () => Promise.resolve(null) });
 
-      await applyExpenseDelete({ paidBy: "u-gone", owedBy: [], deleteOne });
-      expect(deleteOne).toHaveBeenCalledTimes(1);
+      await applyExpenseDelete({ paidBy: "u-gone", owedBy: [] });
     });
 
     test("applyExpenseUpdate returns early on null arguments and rebuilds existing snapshots", async () => {

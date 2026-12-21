@@ -387,6 +387,7 @@ describe("Snapshots Controller — Integration", () => {
         ],
       });
 
+      await Expense.deleteOne({ _id: expense._id });
       await applyExpenseDelete(expense);
 
       // Verify after delete - snapshots should be rebuilt with no expenses
@@ -411,6 +412,7 @@ describe("Snapshots Controller — Integration", () => {
       const snap1Before = await createSnapshot(u1._id);
       expect(snap1Before.spending.totalSpend).toBe(200);
 
+      await Expense.deleteOne({ _id: expense._id });
       await applyExpenseDelete(expense);
 
       const snap1After = await UserFinancialSnapshot.findOne({ userId: u1._id });
@@ -423,11 +425,9 @@ describe("Snapshots Controller — Integration", () => {
       const expense = {
         paidBy: fakeUserId,
         owedBy: [],
-        deleteOne: jest.fn().mockResolvedValue(undefined),
       };
 
       await expect(applyExpenseDelete(expense)).resolves.not.toThrow();
-      expect(expense.deleteOne).toHaveBeenCalledTimes(1);
     });
 
     test("handles deleted expense with missing splits gracefully", async () => {
@@ -441,6 +441,7 @@ describe("Snapshots Controller — Integration", () => {
         owedBy: [],
       });
 
+      await Expense.deleteOne({ _id: expense._id });
       await expect(applyExpenseDelete(expense)).resolves.not.toThrow();
     });
   });
@@ -491,7 +492,7 @@ describe("Snapshots Controller — Integration", () => {
     });
 
     test("logs and swallows createSnapshot error when user is missing in applyExpenseUpdate", async () => {
-      const consoleErrorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+      const consoleErrorSpy = jest.spyOn(console, "error").mockImplementation(() => { });
       const missingUserId = new mongoose.Types.ObjectId();
       const exp = { paidBy: missingUserId, owedBy: [] };
 

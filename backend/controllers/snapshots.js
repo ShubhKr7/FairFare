@@ -356,9 +356,6 @@ export async function applyExpenseDelete(expense) {
     ...expense.owedBy.map(o => o.user.toString())
   ]);
 
-  // Delete the expense BEFORE rebuilding snapshots
-  await expense.deleteOne();
-
   for (const userId of affectedUsers) {
     let snapshot = await UserFinancialSnapshot.findOne({ userId });
 

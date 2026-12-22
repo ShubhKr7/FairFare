@@ -49,10 +49,20 @@ function stubLocalStorage() {
   vi.stubGlobal("localStorage", storage);
 }
 
+// In the jsdom test environment the global "window" IS globalThis, and
+// vi.stubGlobal("window", ...) throws "Cannot redefine property: window".
+// Manipulate the real window object's properties instead, and clear them
+// in beforeEach/afterAll.
+function setPublicKeyCredential(value) {
+  if (value) window.PublicKeyCredential = value;
+  else delete window.PublicKeyCredential;
+}
+
 // Drop ALL browser stubs (e.g. after a navigator stub) but keep localStorage,
 // since every test body relies on it.
 function unstubBrowser() {
   vi.unstubAllGlobals();
+  setPublicKeyCredential(null);
   stubLocalStorage();
 }
 
@@ -506,16 +516,14 @@ describe("isAppLockSupported", () => {
   });
 
   it("is false when PublicKeyCredential is missing from window", async () => {
-    vi.stubGlobal("window", {});
+    setPublicKeyCredential(null);
     await expect(isAppLockSupported()).resolves.toBe(false);
     unstubBrowser();
   });
 
   it("reports availability via isUserVerifyingPlatformAuthenticatorAvailable", async () => {
-    vi.stubGlobal("window", {
-      PublicKeyCredential: {
-        isUserVerifyingPlatformAuthenticatorAvailable: async () => false,
-      },
+    setPublicKeyCredential({
+      isUserVerifyingPlatformAuthenticatorAvailable: async () => false,
     });
     vi.stubGlobal("navigator", { credentials: {} });
     await expect(isAppLockSupported()).resolves.toBe(false);
@@ -523,10 +531,8 @@ describe("isAppLockSupported", () => {
   });
 
   it("returns true when a platform authenticator is available", async () => {
-    vi.stubGlobal("window", {
-      PublicKeyCredential: {
-        isUserVerifyingPlatformAuthenticatorAvailable: async () => true,
-      },
+    setPublicKeyCredential({
+      isUserVerifyingPlatformAuthenticatorAvailable: async () => true,
     });
     vi.stubGlobal("navigator", { credentials: {} });
     await expect(isAppLockSupported()).resolves.toBe(true);
@@ -534,20 +540,16 @@ describe("isAppLockSupported", () => {
   });
 
   it("returns true when isUserVerifyingPlatformAuthenticatorAvailable is not a function", async () => {
-    vi.stubGlobal("window", {
-      PublicKeyCredential: {},
-    });
+    setPublicKeyCredential({});
     vi.stubGlobal("navigator", { credentials: {} });
     await expect(isAppLockSupported()).resolves.toBe(true);
     unstubBrowser();
   });
 
   it("swallows an error from the availability probe", async () => {
-    vi.stubGlobal("window", {
-      PublicKeyCredential: {
-        isUserVerifyingPlatformAuthenticatorAvailable: async () => {
-          throw new Error("NotSupportedError");
-        },
+    setPublicKeyCredential({
+      isUserVerifyingPlatformAuthenticatorAvailable: async () => {
+        throw new Error("NotSupportedError");
       },
     });
     vi.stubGlobal("navigator", { credentials: {} });

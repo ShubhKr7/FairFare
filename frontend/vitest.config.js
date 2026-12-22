@@ -22,6 +22,7 @@ export default defineConfig({
     setupFiles: ['tests/setup.js'],
     globals: true,
     environment: 'jsdom',
+    pool: 'vmThreads',
     coverage: {
       provider: 'v8',
       reporters: ['text', 'text-summary', 'clover', 'html'],
@@ -33,7 +34,6 @@ export default defineConfig({
         'src/**/*.test.tsx',
         'src/**/*.test.js',
         'src/**/*.test.jsx',
-        'src/main.jsx',
       ],
     },
   },

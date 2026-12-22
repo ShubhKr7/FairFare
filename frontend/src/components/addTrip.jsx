@@ -27,6 +27,7 @@ const AddTrip = () => {
   const [loading, setLoading] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [createdTripName, setCreatedTripName] = useState("");
+  const [isCreating, setIsCreating] = useState(false);
 
   // Refs for input fields to maintain focus after clearing
   const tripNameRef = useRef(null);
@@ -104,6 +105,13 @@ const AddTrip = () => {
   const handleAddTrip = async (e) => {
     e.preventDefault();
 
+    // Prevent multiple submissions - if already creating, do nothing
+    if (isCreating) {
+      return;
+    }
+
+    setIsCreating(true);
+
     const user = JSON.parse(localStorage.getItem("user"));
     const tripData = {
       name: tripName.trim(),
@@ -117,6 +125,7 @@ const AddTrip = () => {
       // console.log(" sending Trip Data as:", tripData); // Log the trip data for debugging
       if (!tripData.name.trim()) {
         toast.error("Title is required!");
+        setIsCreating(false);
         return;
       }
 
@@ -126,6 +135,7 @@ const AddTrip = () => {
         new Date(tripData.to) < new Date(tripData.from)
       ) {
         toast.error("End date cannot be before start date!");
+        setIsCreating(false);
         return;
       }
 
@@ -140,6 +150,8 @@ const AddTrip = () => {
       const createdGroup = res.data.group;
       setCreatedTripName(createdGroup.name || tripName);
       setShowSuccess(true);
+      setLoading(false);
+      setIsCreating(false);
 
       // Navigate after the animation plays
       setTimeout(() => {
@@ -147,11 +159,23 @@ const AddTrip = () => {
       }, 1600);
     } catch (error) {
       console.error("Error creating trip:", error);
+      setLoading(false);
+      setIsCreating(false);
     }
   };
 
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col relative font-sans selection:bg-indigo-500/30">
+
+      {/* ---- LOADING OVERLAY ---- */}
+      {loading && (
+        <div className="fixed inset-0 z-[99] flex items-center justify-center bg-zinc-950/95">
+          <div className="flex flex-col items-center gap-4">
+            <div className="w-16 h-16 rounded-full border-4 border-indigo-600 border-t-transparent animate-spin"></div>
+            <p className="text-zinc-400 text-lg">Creating trip...</p>
+          </div>
+        </div>
+      )}
 
       {/* ---- SUCCESS OVERLAY ---- */}
       <AnimatePresence>
@@ -496,11 +520,10 @@ const AddTrip = () => {
                           return (
                             <label
                               key={friend.friend._id} // ID is critical for animation stability
-                              className={`flex items-center gap-3 p-2 rounded-lg cursor-pointer transition-all duration-300 group ${
-                                isSelected
+                              className={`flex items-center gap-3 p-2 rounded-lg cursor-pointer transition-all duration-300 group ${isSelected
                                   ? "bg-indigo-500/10 border border-indigo-500/30"
                                   : "hover:bg-white/5 border border-transparent"
-                              }`}
+                                }`}
                             >
                               <div className="relative flex items-center justify-center w-5 h-5">
                                 <input
@@ -527,11 +550,10 @@ const AddTrip = () => {
                                 </svg>
                               </div>
                               <span
-                                className={`text-sm transition-colors select-none ${
-                                  isSelected
+                                className={`text-sm transition-colors select-none ${isSelected
                                     ? "text-white font-medium"
                                     : "text-zinc-400 group-hover:text-white"
-                                }`}
+                                  }`}
                               >
                                 {friend.friend.username}
                               </span>
@@ -548,10 +570,10 @@ const AddTrip = () => {
             <div className="pt-6 mt-auto border-t border-white/5">
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || isCreating}
                 className="w-full sm:w-auto ml-auto px-8 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold shadow-lg shadow-indigo-900/20 hover:shadow-indigo-900/40 hover:-translate-y-0.5 active:translate-y-0 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
-                {loading ? (
+                {loading || isCreating ? (
                   <>
                     <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
                     Creating...

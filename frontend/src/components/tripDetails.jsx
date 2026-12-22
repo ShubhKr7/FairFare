@@ -55,6 +55,7 @@ const TripDetails = () => {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const debounceTimer = useRef(null);
   const [showLeaveConfirmation, setShowLeaveConfirmation] = useState(false);
+  const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
   const [showArchiveConfirmation, setShowArchiveConfirmation] = useState(false);
   const [showBannerDeleteConfirm, setShowBannerDeleteConfirm] = useState(false);
   const [isArchiving, setIsArchiving] = useState(false);
@@ -476,6 +477,39 @@ const TripDetails = () => {
       toast.error("An error occurred while leaving the group.");
     }
   };
+
+  const HandleDeleteGroup = async () => {
+    try {
+      const storedUser = localStorage.getItem("user");
+      if (!storedUser) {
+        toast.error("User not logged in. Please log in again.");
+        navigate("/login");
+        return;
+      }
+      const user = JSON.parse(storedUser);
+      const currentUserId = user._id;
+      const res = await api.delete(`${API_BASE}/group/${tripId}`, {
+        data: { userId: currentUserId }
+      });
+
+      if (res.status !== 200) {
+        toast.error("Failed to delete group. Try again.");
+        return;
+      }
+
+      toast.success("Group deleted successfully!");
+
+      // Clear local storage
+      localStorage.removeItem("tripMembers");
+      localStorage.removeItem("currentGroup");
+
+      // Redirect to dashboard
+      navigate("/dash");
+    } catch (error) {
+      console.error("Delete Group Error:", error);
+      toast.error("An error occurred while deleting the group.");
+    }
+  };
   // true if the current user is in this group's hiddenBy list
   const isArchived = (() => {
     const userId = Cookies.get("id");
@@ -589,12 +623,22 @@ const TripDetails = () => {
             >
               {isArchived ? "Unarchive" : "Archive"}
             </button>
-            <button
-              onClick={() => setShowLeaveConfirmation(true)}
-              className="text-xs font-bold text-red-500 hover:text-red-400 px-3 py-1.5 rounded-lg hover:bg-red-500/10 transition-colors uppercase tracking-wider border border-transparent hover:border-red-500/20"
-            >
-              Leave Group
-            </button>
+            {/* Show Delete Group instead of Leave Group when only 1 member and no expenses */}
+            {members.length <= 1 && expenses.length === 0 ? (
+              <button
+                onClick={() => setShowDeleteConfirmation(true)}
+                className="text-xs font-bold text-indigo-400 hover:text-indigo-300 px-3 py-1.5 rounded-lg hover:bg-indigo-500/10 transition-colors uppercase tracking-wider border border-transparent hover:border-indigo-500/20"
+              >
+                Delete Group
+              </button>
+            ) : (
+              <button
+                onClick={() => setShowLeaveConfirmation(true)}
+                className="text-xs font-bold text-red-500 hover:text-red-400 px-3 py-1.5 rounded-lg hover:bg-red-500/10 transition-colors uppercase tracking-wider border border-transparent hover:border-red-500/20"
+              >
+                Leave Group
+              </button>
+            )}
           </div>
         </motion.div>
 
@@ -1025,6 +1069,40 @@ const TripDetails = () => {
                     }`}
                 >
                   {isArchiving ? "Please wait..." : isArchived ? "Unarchive" : "Archive"}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* --- DELETE GROUP CONFIRMATION MODAL --- */}
+        {showDeleteConfirmation && (
+          <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in">
+            <div className="bg-zinc-900 border border-red-500/30 p-6 rounded-2xl max-w-sm w-full shadow-2xl shadow-red-900/10">
+              <div className="w-12 h-12 rounded-full flex items-center justify-center mb-4 bg-red-500/10 border border-red-500/20">
+                <Trash2 className="w-6 h-6 text-red-400" />
+              </div>
+              <h3 className="text-xl font-bold text-white mb-2">
+                Delete Group?
+              </h3>
+              <p className="text-zinc-400 text-sm mb-3 leading-relaxed">
+                This will permanently delete the group and all its expenses. This action cannot be undone.
+              </p>
+              <div className="flex gap-3">
+                <button
+                  onClick={() => setShowDeleteConfirmation(false)}
+                  className="flex-1 py-2.5 rounded-lg border border-zinc-700 text-zinc-300 font-medium hover:bg-zinc-800 transition-colors disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={() => {
+                    setShowDeleteConfirmation(false);
+                    HandleDeleteGroup();
+                  }}
+                  className="flex-1 py-2.5 rounded-lg bg-red-600 text-white font-bold hover:bg-red-500 shadow-lg shadow-red-900/20 transition-all disabled:opacity-50"
+                >
+                  Delete
                 </button>
               </div>
             </div>

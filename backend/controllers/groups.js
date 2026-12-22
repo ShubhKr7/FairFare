@@ -1348,6 +1348,60 @@ const updateGroupDetails = async (req, res) => {
   }
 };
 
+const deleteGroup = async (req, res) => {
+  const { id } = req.params;
+  const { userId } = req.body;
+
+  if (!userId) return res.status(400).json({ message: "userId is required" });
+
+  try {
+    // Find the group and verify user is a member
+    const group = await Group.findById(id);
+    if (!group) return res.status(404).json({ message: "Group not found" });
+
+    // Check if user is a member of the group
+    if (!group.members.includes(userId)) {
+      return res.status(403).json({ message: "You are not a member of this group" });
+    }
+
+    // Start a session for atomic operations
+    const session = await mongoose.startSession();
+
+    await session.withTransaction(async () => {
+      // 1) Remove group reference from each member's groups list
+      await User.updateMany(
+        { _id: { $in: group.members } },
+        { $pull: { groups: group._id } },
+        { session }
+      );
+
+      // 2) Remove group from members' financial snapshots
+      await UserFinancialSnapshot.updateMany(
+        { userId: { $in: group.members } },
+        { $pull: { groups: { groupId: group._id } } },
+        { session }
+      );
+
+      // 3) Decrement groupsCount for each member
+      await UserFinancialSnapshot.updateMany(
+        { userId: { $in: group.members } },
+        { $inc: { "profile.groupsCount": -1 } },
+        { session }
+      );
+
+      // 4) Delete the group itself
+      await Group.deleteOne({ _id: group._id }, { session });
+    });
+
+    await session.endSession();
+
+    res.status(200).json({ message: "Group deleted successfully" });
+  } catch (error) {
+    console.error("deleteGroup error:", error);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
 const archiveGroup = async (req, res) => {
   const { id } = req.params;
   const { userId } = req.body;
@@ -1696,4 +1750,5 @@ export {
   unarchiveGroup,
   uploadGroupBanner,
   deleteGroupBanner,
+  deleteGroup,
 };

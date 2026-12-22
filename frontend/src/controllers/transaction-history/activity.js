@@ -33,15 +33,14 @@ export const useGetActivityText = (activityInfo) => {
     };
     const timeStr = lastSeenDate.toLocaleTimeString([], options);
 
-    const isToday = lastSeenDate.toDateString() === now.toDateString();
+    // "Today": last seen within the last 24 hours (86400 seconds)
+    const isToday = diffInSeconds < 86400;
     if (isToday) {
       return `Last seen today at ${timeStr}`;
     }
 
-    const yesterday = new Date(now);
-    yesterday.setDate(now.getDate() - 1);
-    const isYesterday =
-      lastSeenDate.toDateString() === yesterday.toDateString();
+    // "Yesterday": last seen more than 24 hours ago but within 48 hours
+    const isYesterday = diffInSeconds < 172800;
     if (isYesterday) {
       return `Last seen yesterday at ${timeStr}`;
     }

@@ -52,23 +52,35 @@ vi.mock("framer-motion", () => ({
 }));
 
 // Stub lucide-react icons globally
-vi.mock("lucide-react", () => ({
-  Search: () => React.createElement("svg", { "data-testid": "search-icon" }),
-  X: () => React.createElement("svg", { "data-testid": "x-icon" }),
-  MoreVertical: () => React.createElement("svg", { "data-testid": "more-vertical-icon" }),
-  Filter: () => React.createElement("svg", { "data-testid": "filter-icon" }),
-  Bell: () => React.createElement("svg", { "data-testid": "bell-icon" }),
-  CheckCircle: () => React.createElement("svg", { "data-testid": "check-circle-icon" }),
-  Pencil: () => React.createElement("svg", { "data-testid": "pencil-icon" }),
-  Image: () => React.createElement("svg", { "data-testid": "image-icon" }),
-  Trash2: () => React.createElement("svg", { "data-testid": "trash-icon" }),
-  Forward: () => React.createElement("svg", { "data-testid": "forward-icon" }),
-}));
+vi.mock("lucide-react", async () => {
+  const actual = await vi.importActual("lucide-react");
+  return {
+    ...actual,
+    Search: () => React.createElement("svg", { "data-testid": "search-icon" }),
+    X: () => React.createElement("svg", { "data-testid": "x-icon" }),
+    MoreVertical: () => React.createElement("svg", { "data-testid": "more-vertical-icon" }),
+    Filter: () => React.createElement("svg", { "data-testid": "filter-icon" }),
+    Bell: () => React.createElement("svg", { "data-testid": "bell-icon" }),
+    CheckCircle: () => React.createElement("svg", { "data-testid": "check-circle-icon" }),
+    Pencil: () => React.createElement("svg", { "data-testid": "pencil-icon" }),
+    Image: () => React.createElement("svg", { "data-testid": "image-icon" }),
+    Trash2: () => React.createElement("svg", { "data-testid": "trash-icon" }),
+    Forward: () => React.createElement("svg", { "data-testid": "forward-icon" }),
+    Home: () => React.createElement("svg", { "data-testid": "home-icon" }),
+    Users: () => React.createElement("svg", { "data-testid": "users-icon" }),
+    Compass: () => React.createElement("svg", { "data-testid": "compass-icon" }),
+    BarChart2: () => React.createElement("svg", { "data-testid": "barchart2-icon" }),
+    Plus: () => React.createElement("svg", { "data-testid": "plus-icon" }),
+    Receipt: () => React.createElement("svg", { "data-testid": "receipt-icon" }),
+  };
+});
 
 // Stub react-icons/fa globally
 vi.mock("react-icons/fa", () => ({
   FaBell: () => React.createElement("svg", { "data-testid": "fa-bell-icon" }),
   FaShareAlt: () => React.createElement("svg", { "data-testid": "fa-share-icon" }),
+  FaMagic: () => React.createElement("svg", { "data-testid": "fa-magic-icon" }),
+  FaRobot: () => React.createElement("svg", { "data-testid": "fa-robot-icon" }),
 }));
 
 // Suppress JSDOM not implemented window.scrollTo

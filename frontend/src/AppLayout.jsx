@@ -6,7 +6,7 @@ import api from "./utils/api";
 import Cookies from "js-cookie";
 import TermsPopup from "./components/TermsPopup";
 import BottomNavbar from "./components/BottomNavbar";
-import QuickAddExpenseModal from "./components/QuickAddExpenseModal";
+import QuickAddExpenseModal from "./pages/QuickAddExpenseModal";
 
 const handleScrollTop = () => {
   window.scrollTo({

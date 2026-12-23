@@ -52,6 +52,7 @@ export const useAddExpense = (
         });
 
         setSuccessOverlay({ amount: paidAmount, description: text });
+        toast.success("Expense added successfully");
         setTimeout(() => setSuccessOverlay(null), 2200);
         setAmount("");
         setText("");

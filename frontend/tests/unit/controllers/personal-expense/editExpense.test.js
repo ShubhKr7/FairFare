@@ -131,11 +131,20 @@ describe("useSaveEditExpense controller", () => {
     });
 
     expect(setEditExpense).toHaveBeenCalledWith(expense);
+
+    // The date/time fields are formatted in the process-local timezone,
+    // so derive the expected values with the same locale calls the
+    // controller uses instead of hardcoding a wall-clock time (which
+    // only matches in IST). This keeps the test stable on any CI runner.
+    const d = new Date(expense.date);
     expect(setEditForm).toHaveBeenCalledWith({
       description: "Lunch",
       amount: "250",
-      date: "2024-01-15",
-      time: "17:30",
+      date: d.toLocaleDateString("en-CA"),
+      time: d.toLocaleTimeString("en-GB", {
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
     });
   });
 

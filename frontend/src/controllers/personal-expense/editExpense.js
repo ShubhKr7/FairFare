@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import toast from "react-hot-toast";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
@@ -18,6 +18,7 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL;
  */
 
 export const useOpenEdit = (setEditExpense, setEditForm) => {
+  const [editForm, setEditFormState] = useState({});
   const openEdit = useCallback(
     (expense) => {
       const d = new Date(expense.date);
@@ -31,11 +32,20 @@ export const useOpenEdit = (setEditExpense, setEditForm) => {
           minute: "2-digit",
         }),
       });
+      setEditFormState({
+        description: expense.title || expense.description || "",
+        amount: expense.amount.toString(),
+        date: d.toLocaleDateString("en-CA"),
+        time: d.toLocaleTimeString("en-GB", {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+      });
     },
-    [setEditExpense, setEditForm]
+    [setEditExpense, setEditForm, setEditFormState]
   );
 
-  return { openEdit };
+  return { openEdit, editForm };
 };
 
 export const useSaveEditExpense = (
@@ -101,5 +111,5 @@ export const useSaveEditExpense = (
     setEditExpense,
   ]);
 
-  return { saveEditExpense };
+  return { saveEditExpense, setDeleteOverlay };
 };

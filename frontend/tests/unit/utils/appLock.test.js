@@ -11,6 +11,7 @@
 // =============================================================================
 
 import { describe, it, expect, vi, beforeEach, afterAll } from "vitest";
+import { webcrypto } from "node:crypto";
 
 // ── Module mocks ────────────────────────────────────────────────────────────
 
@@ -85,9 +86,24 @@ function setCookies(obj) {
   Object.assign(cookies, obj);
 }
 
+// jsdom does not always expose WebCrypto; pin the Node implementation so
+// AES-GCM encrypt/decrypt tests are deterministic.
+function ensureCryptoSubtle() {
+  if (!globalThis.crypto || !globalThis.crypto.subtle) {
+    vi.stubGlobal("crypto", webcrypto);
+  }
+}
+
+// A crypto stub without `subtle` — used to exercise the "encryption
+// unavailable" catch paths in the PIN helpers.
+function stubBrokenCrypto() {
+  vi.stubGlobal("crypto", { getRandomValues: webcrypto.getRandomValues.bind(webcrypto) });
+}
+
 const {
   ENABLED_KEY,
   CREDENTIAL_KEY,
+  PIN_KEY,
   TIMEOUT_KEY,
   LAST_ACTIVE_KEY,
   MIN_LOCK_TIMEOUT,
@@ -109,6 +125,16 @@ const {
   fetchAppLockState,
   refreshAppLockState,
   clearAppLock,
+  clearCredential,
+  storePin,
+  retrievePin,
+  clearPin,
+  isPinSet,
+  hasPinSet,
+  hasCredential,
+  registerPin,
+  verifyPin,
+  isAppLockExpired,
 } = await import("../../../src/utils/appLock");
 
 beforeEach(() => {
@@ -197,6 +223,12 @@ describe("getLockTimeout", () => {
     await expect(getLockTimeout()).resolves.toBe(MIN_LOCK_TIMEOUT);
   });
 
+  it("clamps a non-numeric localStorage value to the minimum", async () => {
+    api.get.mockRejectedValue(new Error("nope"));
+    storage.setItem(TIMEOUT_KEY, "abc");
+    await expect(getLockTimeout()).resolves.toBe(MIN_LOCK_TIMEOUT);
+  });
+
   it("defaults when localStorage is empty", async () => {
     api.get.mockRejectedValue(new Error("nope"));
     await expect(getLockTimeout()).resolves.toBe(DEFAULT_LOCK_TIMEOUT);
@@ -218,6 +250,13 @@ describe("setLockTimeout", () => {
   it("rejects values below the 10s minimum (no write, no request)", async () => {
     api.patch.mockResolvedValue({});
     await setLockTimeout(5);
+    expect(storage.has(TIMEOUT_KEY)).toBe(false);
+    expect(api.patch).not.toHaveBeenCalled();
+  });
+
+  it("ignores non-numeric values (no write, no request)", async () => {
+    api.patch.mockResolvedValue({});
+    await setLockTimeout("abc");
     expect(storage.has(TIMEOUT_KEY)).toBe(false);
     expect(api.patch).not.toHaveBeenCalled();
   });
@@ -271,6 +310,13 @@ describe("updateLastActive", () => {
     );
   });
 
+  it("skips the backend PATCH when the auth cookie is missing", async () => {
+    api.patch.mockResolvedValue({});
+    setCookies({ id: "abc" }); // no authToken
+    await updateLastActive();
+    expect(api.patch).not.toHaveBeenCalled();
+  });
+
   it("writes localStorage even if the backend PATCH throws", async () => {
     api.patch.mockRejectedValue(new Error("500"));
     setCookies({ id: "abc", authToken: "tok" });
@@ -291,6 +337,21 @@ describe("updateLastActive", () => {
     await updateLastActive();
     expect(api.patch).toHaveBeenCalledTimes(1);
     unstubBrowser();
+  });
+
+  it("also syncs a stored encrypted PIN when authenticated", async () => {
+    api.patch.mockResolvedValue({});
+    setCookies({ id: "abc", authToken: "tok" });
+    storage.setItem(PIN_KEY, "ENC-1234");
+    await updateLastActive();
+    expect(api.patch).toHaveBeenCalledWith("/user/app-lock", { pin: "ENC-1234" });
+  });
+
+  it("treats a PIN sync failure as non-critical", async () => {
+    api.patch.mockResolvedValueOnce({}).mockRejectedValueOnce(new Error("500"));
+    setCookies({ id: "abc", authToken: "tok" });
+    storage.setItem(PIN_KEY, "ENC-1234");
+    await expect(updateLastActive()).resolves.toBeUndefined();
   });
 });
 
@@ -313,6 +374,12 @@ describe("syncLastActiveToBackend", () => {
     api.patch.mockResolvedValue({});
     await syncLastActiveToBackend();
     expect(api.patch).not.toHaveBeenCalled();
+  });
+
+  it("stays quiet when the backend PATCH fails", async () => {
+    api.patch.mockRejectedValue(new Error("500"));
+    storage.setItem(LAST_ACTIVE_KEY, String(Date.now() - 5000));
+    await expect(syncLastActiveToBackend()).resolves.toBeUndefined();
   });
 
 });
@@ -384,6 +451,11 @@ describe("getLockTimeoutSync", () => {
     expect(getLockTimeoutSync()).toBe(MIN_LOCK_TIMEOUT);
   });
 
+  it("clamps non-numeric values to MIN_LOCK_TIMEOUT", () => {
+    storage.setItem(TIMEOUT_KEY, "abc");
+    expect(getLockTimeoutSync()).toBe(MIN_LOCK_TIMEOUT);
+  });
+
   it("returns the default when reading localStorage throws", () => {
     stubThrowingLocalStorage(TIMEOUT_KEY);
     expect(getLockTimeoutSync()).toBe(DEFAULT_LOCK_TIMEOUT);
@@ -429,11 +501,30 @@ describe("shouldLockNowSync", () => {
 
   it("resets the timestamp and stays unlocked when lastActive is missing", () => {
     storage.setItem(ENABLED_KEY, "1");
+    storage.setItem(CREDENTIAL_KEY, "AQAB");
     setCookies({ id: "u", authToken: "t" });
     api.patch.mockResolvedValue({});
     expect(shouldLockNowSync()).toBe(false);
     // A new lastActive should have been recorded
     expect(storage.has(LAST_ACTIVE_KEY)).toBe(true);
+  });
+
+  it("catches and returns false when reading the credential key throws", () => {
+    storage.setItem(ENABLED_KEY, "1");
+    setCookies({ id: "u", authToken: "t" });
+    api.patch.mockResolvedValue({});
+    stubThrowingLocalStorage(CREDENTIAL_KEY);
+    expect(shouldLockNowSync()).toBe(false);
+    unstubBrowser();
+  });
+
+  it("locks when only a PIN is stored (no biometric credential)", () => {
+    storage.setItem(ENABLED_KEY, "1");
+    storage.setItem(PIN_KEY, "ENC");
+    storage.setItem(TIMEOUT_KEY, "10");
+    storage.setItem(LAST_ACTIVE_KEY, String(Date.now() - 15_000));
+    setCookies({ id: "u" });
+    expect(shouldLockNowSync()).toBe(true);
   });
 
   it("catches and returns false when reading the lastActive key itself throws", () => {
@@ -473,12 +564,37 @@ describe("shouldLockNow (async)", () => {
     await expect(shouldLockNow()).resolves.toBe(false);
   });
 
+  it("locks when only a PIN is stored (no biometric credential)", async () => {
+    api.get.mockResolvedValue({ data: { appLockEnabled: true, appLockTimeout: 10 } });
+    setCookies({ id: "u", authToken: "t" });
+    storage.setItem(PIN_KEY, "ENC");
+    storage.setItem(LAST_ACTIVE_KEY, String(Date.now() - 30_000));
+    await expect(shouldLockNow()).resolves.toBe(true);
+  });
+
   it("resets the timestamp and stays unlocked when lastActive is missing", async () => {
     api.get.mockResolvedValue({ data: { appLockEnabled: true, appLockTimeout: 10 } });
     setCookies({ id: "u", authToken: "t" });
     storage.setItem(TIMEOUT_KEY, "10");
     await expect(shouldLockNow()).resolves.toBe(false);
     expect(storage.has(LAST_ACTIVE_KEY)).toBe(true);
+  });
+
+  it("resets the timestamp when a credential exists but lastActive is invalid", async () => {
+    api.get.mockResolvedValue({ data: { appLockEnabled: true, appLockTimeout: 10 } });
+    setCookies({ id: "u", authToken: "t" });
+    storage.setItem(CREDENTIAL_KEY, "AQAB");
+    storage.setItem(LAST_ACTIVE_KEY, "garbage-not-a-date");
+    await expect(shouldLockNow()).resolves.toBe(false);
+    expect(storage.has(LAST_ACTIVE_KEY)).toBe(true);
+  });
+
+  it("catches and returns false when reading the credential key throws", async () => {
+    api.get.mockResolvedValue({ data: { appLockEnabled: true, appLockTimeout: 10 } });
+    setCookies({ id: "u", authToken: "t" });
+    stubThrowingLocalStorage(CREDENTIAL_KEY);
+    await expect(shouldLockNow()).resolves.toBe(false);
+    unstubBrowser();
   });
 
   it("resets the timestamp and stays unlocked when lastActive is an unparseable date", async () => {
@@ -659,6 +775,21 @@ describe("registerAppLock", () => {
     );
   });
 
+  it("still saves to localStorage when the browser returns no credential", async () => {
+    api.patch.mockResolvedValue({});
+    setCookies({ id: "u", authToken: "t" });
+    vi.stubGlobal("navigator", {
+      credentials: {
+        create: async () => null, // user aborted / no authenticator
+        get: vi.fn(),
+      },
+    });
+    await expect(registerAppLock()).resolves.toBe(true);
+    unstubBrowser();
+    expect(storage.has(CREDENTIAL_KEY)).toBe(false);
+    expect(storage.get(ENABLED_KEY)).toBe("1");
+  });
+
   it("sends a 32-byte challenge and the expected WebAuthn options", async () => {
     api.patch.mockResolvedValue({});
     let seen;
@@ -767,6 +898,25 @@ describe("verifyAppLock", () => {
     await expect(verifyAppLock()).rejects.toThrow("NotAvailableError");
     unstubBrowser();
   });
+
+  it("verifies a provided PIN against the locally stored PIN", async () => {
+    ensureCryptoSubtle();
+    await storePin("1234");
+    await expect(verifyAppLock("1234")).resolves.toBe(true);
+    await expect(verifyAppLock("9999")).resolves.toBe(false);
+  });
+
+  it("fetches the PIN from the backend when none is stored locally", async () => {
+    ensureCryptoSubtle();
+    await storePin("4321");
+    const encrypted = storage.get(PIN_KEY);
+    storage.removeItem(PIN_KEY);
+    api.get.mockResolvedValue({
+      data: { appLockEnabled: true, appLockPinEnc: encrypted },
+    });
+    await expect(verifyAppLock("4321")).resolves.toBe(true);
+    expect(storage.get(PIN_KEY)).toBe(encrypted); // restored for offline use
+  });
 });
 
 // =============================================================================
@@ -805,6 +955,218 @@ describe("disableAppLock", () => {
     await disableAppLock();
 
     expect(storage.has(ENABLED_KEY)).toBe(false);
+    spy.mockRestore();
+  });
+
+  it("stays quiet when clearing the local keys throws", async () => {
+    api.patch.mockResolvedValue({});
+    storage.setItem(ENABLED_KEY, "1");
+    vi.stubGlobal("localStorage", {
+      getItem: storage.getItem,
+      setItem: storage.setItem,
+      removeItem: () => {
+        throw new Error("SecurityError");
+      },
+    });
+    await expect(disableAppLock()).resolves.toBeUndefined();
+    unstubBrowser();
+  });
+});
+
+// =============================================================================
+//  storePin / retrievePin / clearPin / isPinSet / registerPin / verifyPin
+//  (PIN helpers — AES-GCM encrypted, local + backend synced)
+// =============================================================================
+
+describe("storePin / retrievePin", () => {
+  beforeEach(() => ensureCryptoSubtle());
+
+  it("stores an encrypted PIN and round-trips it", async () => {
+    await expect(storePin("1234")).resolves.toBe(true);
+    const stored = storage.get(PIN_KEY);
+    expect(stored).toBeTruthy();
+    expect(stored).not.toBe("1234");
+    await expect(retrievePin()).resolves.toBe("1234");
+  });
+
+  it("logs and returns false when encryption is unavailable", async () => {
+    stubBrokenCrypto();
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(storePin("1234")).resolves.toBe(false);
+    expect(spy).toHaveBeenCalledWith("Failed to store PIN:", expect.anything());
+    spy.mockRestore();
+    unstubBrowser();
+  });
+
+  it("returns null when no PIN is stored", async () => {
+    await expect(retrievePin()).resolves.toBeNull();
+  });
+
+  it("migrates a legacy unencrypted 4-digit PIN", async () => {
+    storage.setItem(PIN_KEY, "1234");
+    api.patch.mockResolvedValue({});
+    await expect(retrievePin()).resolves.toBe("1234");
+    // re-encrypted in place, no longer the raw digits
+    expect(storage.get(PIN_KEY)).not.toBe("1234");
+    expect(api.patch).toHaveBeenCalledWith("/user/app-lock", {
+      pin: storage.get(PIN_KEY),
+    });
+  });
+
+  it("migrates a legacy PIN even when the backend sync fails", async () => {
+    storage.setItem(PIN_KEY, "1234");
+    api.patch.mockRejectedValue(new Error("500"));
+    await expect(retrievePin()).resolves.toBe("1234");
+    expect(storage.get(PIN_KEY)).not.toBe("1234"); // still re-encrypted
+  });
+
+  it("ignores an encryption failure during legacy migration", async () => {
+    storage.setItem(PIN_KEY, "1234");
+    stubBrokenCrypto();
+    await expect(retrievePin()).resolves.toBe("1234");
+    expect(storage.get(PIN_KEY)).toBe("1234"); // unchanged
+    unstubBrowser();
+  });
+
+  it("rejects an empty stored value via the decrypt guard", async () => {
+    storage.setItem(PIN_KEY, "");
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(retrievePin()).resolves.toBeNull();
+    spy.mockRestore();
+  });
+
+  it("returns null and clears a corrupt encrypted value", async () => {
+    storage.setItem(PIN_KEY, "!!!not-base64!!!");
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(retrievePin()).resolves.toBeNull();
+    expect(spy).toHaveBeenCalledWith("Failed to retrieve PIN:", expect.anything());
+    expect(storage.has(PIN_KEY)).toBe(false);
+    spy.mockRestore();
+  });
+
+  it("tolerates a throwing removeItem while clearing the corrupt value", async () => {
+    storage.setItem(PIN_KEY, "!!!not-base64!!!");
+    vi.stubGlobal("localStorage", {
+      getItem: storage.getItem,
+      setItem: storage.setItem,
+      removeItem: () => {
+        throw new Error("SecurityError");
+      },
+    });
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(retrievePin()).resolves.toBeNull();
+    spy.mockRestore();
+    unstubBrowser();
+  });
+
+  it("rejects a payload shorter than IV + auth tag", async () => {
+    // 15 unpadded chars → one padding loop pass, 11 bytes < 28 (12-byte IV + 16-byte tag)
+    storage.setItem(PIN_KEY, "AAAAAAAAAAAAAAA");
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(retrievePin()).resolves.toBeNull();
+    spy.mockRestore();
+  });
+
+  it("rejects a non-string stored value via the decrypt guard", async () => {
+    vi.stubGlobal("localStorage", {
+      getItem: (k) => (k === PIN_KEY ? 5 : storage.getItem(k)),
+      setItem: storage.setItem,
+      removeItem: storage.removeItem,
+    });
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(retrievePin()).resolves.toBeNull();
+    expect(spy).toHaveBeenCalledWith("Failed to retrieve PIN:", expect.anything());
+    spy.mockRestore();
+    unstubBrowser();
+  });
+});
+
+describe("clearPin / isPinSet", () => {
+  it("clearPin removes the stored PIN", () => {
+    storage.setItem(PIN_KEY, "ENC");
+    clearPin();
+    expect(storage.has(PIN_KEY)).toBe(false);
+  });
+
+  it("clearPin stays quiet when localStorage throws", () => {
+    vi.stubGlobal("localStorage", {
+      ...storage,
+      removeItem: () => {
+        throw new Error("SecurityError");
+      },
+    });
+    clearPin();
+    unstubBrowser();
+  });
+
+  it("isPinSet reports whether a PIN is stored", () => {
+    expect(isPinSet()).toBe(false);
+    storage.setItem(PIN_KEY, "ENC");
+    expect(isPinSet()).toBe(true);
+  });
+
+  it("isPinSet is false when reading localStorage throws", () => {
+    stubThrowingLocalStorage(PIN_KEY);
+    expect(isPinSet()).toBe(false);
+    unstubBrowser();
+  });
+});
+
+describe("registerPin", () => {
+  beforeEach(() => ensureCryptoSubtle());
+
+  it("throws for a non-4-digit PIN", async () => {
+    await expect(registerPin("12")).rejects.toThrow("PIN must be a 4-digit number");
+    await expect(registerPin("12a4")).rejects.toThrow("PIN must be a 4-digit number");
+  });
+
+  it("encrypts, stores, syncs and enables the lock", async () => {
+    api.patch.mockResolvedValue({});
+    await expect(registerPin("1234")).resolves.toBe(true);
+    const encrypted = storage.get(PIN_KEY);
+    expect(encrypted).not.toBe("1234");
+    expect(storage.get(ENABLED_KEY)).toBe("1");
+    expect(api.patch).toHaveBeenCalledWith("/user/app-lock", {
+      pin: encrypted,
+      enabled: true,
+    });
+    await expect(retrievePin()).resolves.toBe("1234");
+  });
+
+  it("propagates and logs a backend rejection", async () => {
+    api.patch.mockRejectedValue(new Error("500"));
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(registerPin("1234")).rejects.toThrow("500");
+    expect(spy).toHaveBeenCalledWith("Failed to register PIN:", expect.anything());
+    spy.mockRestore();
+  });
+});
+
+describe("verifyPin", () => {
+  beforeEach(() => ensureCryptoSubtle());
+
+  it("returns false for a malformed PIN", async () => {
+    await expect(verifyPin(null)).resolves.toBe(false);
+    await expect(verifyPin("")).resolves.toBe(false);
+    await expect(verifyPin("12")).resolves.toBe(false);
+    await expect(verifyPin("12345")).resolves.toBe(false);
+  });
+
+  it("matches a stored encrypted PIN", async () => {
+    await storePin("1234");
+    await expect(verifyPin("1234")).resolves.toBe(true);
+    await expect(verifyPin("9999")).resolves.toBe(false);
+  });
+
+  it("returns false when retrieving the PIN throws", async () => {
+    // A corrupt value makes decryptPin throw; make the console.error in
+    // retrievePin's catch throw as well so the error propagates out of
+    // retrievePin and into verifyPin's catch.
+    storage.setItem(PIN_KEY, "!!!corrupt!!!");
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {
+      throw new Error("console failure");
+    });
+    await expect(verifyPin("1234")).resolves.toBe(false);
     spy.mockRestore();
   });
 });
@@ -920,6 +1282,33 @@ describe("fetchAppLockState", () => {
     spy.mockRestore();
   });
 
+  it("restores the encrypted PIN when the backend reports it", async () => {
+    api.get.mockResolvedValue({
+      data: {
+        appLockEnabled: true,
+        appLockTimeout: 60,
+        appLockCredentialId: null,
+        appLockPinEnc: "ENC-FROM-BACKEND",
+      },
+    });
+    await fetchAppLockState();
+    expect(storage.get(PIN_KEY)).toBe("ENC-FROM-BACKEND");
+  });
+
+  it("skips restoring the PIN when the backend reports none", async () => {
+    storage.setItem(PIN_KEY, "LOCAL");
+    api.get.mockResolvedValue({
+      data: {
+        appLockEnabled: true,
+        appLockTimeout: 60,
+        appLockCredentialId: null,
+        appLockPinEnc: null,
+      },
+    });
+    await fetchAppLockState();
+    expect(storage.get(PIN_KEY)).toBe("LOCAL"); // untouched
+  });
+
   it("refreshAppLockState is a passthrough to fetchAppLockState", async () => {
     api.get.mockResolvedValue({ data: { appLockEnabled: false } });
     const state = await refreshAppLockState();
@@ -928,8 +1317,75 @@ describe("fetchAppLockState", () => {
 });
 
 // =============================================================================
-//  clearAppLock (sign-out)
+//  clearCredential / clearAppLock (sign-out)
 // =============================================================================
+
+describe("clearCredential", () => {
+  it("removes the local credential and syncs the backend", async () => {
+    api.patch.mockResolvedValue({});
+    storage.setItem(CREDENTIAL_KEY, "AQAB");
+    await clearCredential();
+    expect(storage.has(CREDENTIAL_KEY)).toBe(false);
+    expect(api.patch).toHaveBeenCalledWith("/user/app-lock", { credentialId: null });
+  });
+
+  it("stays quiet when the backend sync fails", async () => {
+    api.patch.mockRejectedValue(new Error("500"));
+    storage.setItem(CREDENTIAL_KEY, "AQAB");
+    await expect(clearCredential()).resolves.toBeUndefined();
+    expect(storage.has(CREDENTIAL_KEY)).toBe(false);
+  });
+});
+
+describe("hasCredential / hasPinSet", () => {
+  it("reports a stored credential", () => {
+    expect(hasCredential()).toBe(false);
+    storage.setItem(CREDENTIAL_KEY, "AQAB");
+    expect(hasCredential()).toBe(true);
+  });
+
+  it("is false when reading localStorage throws", () => {
+    stubThrowingLocalStorage(CREDENTIAL_KEY);
+    expect(hasCredential()).toBe(false);
+    unstubBrowser();
+  });
+
+  it("reports a stored PIN", () => {
+    expect(hasPinSet()).toBe(false);
+    storage.setItem(PIN_KEY, "ENC");
+    expect(hasPinSet()).toBe(true);
+  });
+
+  it("is false for the PIN check when reading localStorage throws", () => {
+    stubThrowingLocalStorage(PIN_KEY);
+    expect(hasPinSet()).toBe(false);
+    unstubBrowser();
+  });
+});
+
+describe("isAppLockExpired", () => {
+  it("fails closed when no lastActive is stored", () => {
+    expect(isAppLockExpired()).toBe(true);
+  });
+
+  it("is false while inside the lock window", () => {
+    storage.setItem(TIMEOUT_KEY, "60");
+    storage.setItem(LAST_ACTIVE_KEY, String(Date.now() - 5_000));
+    expect(isAppLockExpired()).toBe(false);
+  });
+
+  it("is true when the lock window has elapsed", () => {
+    storage.setItem(TIMEOUT_KEY, "10");
+    storage.setItem(LAST_ACTIVE_KEY, String(Date.now() - 20_000));
+    expect(isAppLockExpired()).toBe(true);
+  });
+
+  it("fails closed when reading localStorage throws", () => {
+    stubThrowingLocalStorage(LAST_ACTIVE_KEY);
+    expect(isAppLockExpired()).toBe(true);
+    unstubBrowser();
+  });
+});
 
 describe("clearAppLock", () => {
   it("removes every app lock key from localStorage", () => {

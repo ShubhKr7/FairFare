@@ -2414,7 +2414,7 @@ const getAppLockStatus = async (req, res) => {
     }
 
     const user = await User.findById(userId).select(
-      "appLockEnabled appLockTimeout appLockCredentialId lastActive"
+      "appLockEnabled appLockTimeout appLockCredentialId appLockPinEnc lastActive"
     );
 
     if (!user) {
@@ -2425,6 +2425,7 @@ const getAppLockStatus = async (req, res) => {
       appLockEnabled: user.appLockEnabled || false,
       appLockTimeout: user.appLockTimeout || 60,
       appLockCredentialId: user.appLockCredentialId || null,
+      appLockPinEnc: user.appLockPinEnc || null,
       lastActive: user.lastActive || null,
     });
   } catch (error) {
@@ -2434,7 +2435,7 @@ const getAppLockStatus = async (req, res) => {
 };
 
 /**
- * Update app lock settings (enable/disable, timeout, credential ID, last active)
+ * Update app lock settings (enable/disable, timeout, credential ID, PIN, last active)
  */
 const updateAppLockSettings = async (req, res) => {
   try {
@@ -2443,13 +2444,15 @@ const updateAppLockSettings = async (req, res) => {
       return res.status(401).json({ message: "Unauthorized" });
     }
 
-    const { enabled, credentialId, timeout, lastActive } = req.body;
+    const { enabled, credentialId, timeout, lastActive, pin } = req.body;
 
     const updateFields = {};
     if (typeof enabled === "boolean") {
       updateFields.appLockEnabled = enabled;
     }
-    if (typeof credentialId === "string") {
+    // Accept null so a value can be cleared (e.g. removing the fingerprint
+    // credential or PIN when the lock is disabled) - typeof null is "object".
+    if (typeof credentialId === "string" || credentialId === null) {
       updateFields.appLockCredentialId = credentialId;
     }
     if (typeof timeout === "number" && timeout >= 10) {
@@ -2457,6 +2460,10 @@ const updateAppLockSettings = async (req, res) => {
     }
     if (lastActive) {
       updateFields.lastActive = new Date(lastActive);
+    }
+    // PIN is stored encrypted by the frontend, so we just pass it through to be stored
+    if (typeof pin === "string" || pin === null) {
+      updateFields.appLockPinEnc = pin;
     }
 
     if (Object.keys(updateFields).length === 0) {
@@ -2467,7 +2474,7 @@ const updateAppLockSettings = async (req, res) => {
       userId,
       { $set: updateFields },
       { new: true }
-    ).select("appLockEnabled appLockTimeout appLockCredentialId lastActive");
+    ).select("appLockEnabled appLockTimeout appLockCredentialId appLockPinEnc lastActive");
 
     if (!updatedUser) {
       return res.status(404).json({ message: "User not found" });
@@ -2478,6 +2485,7 @@ const updateAppLockSettings = async (req, res) => {
       appLockEnabled: updatedUser.appLockEnabled || false,
       appLockTimeout: updatedUser.appLockTimeout || 60,
       appLockCredentialId: updatedUser.appLockCredentialId || null,
+      appLockPinEnc: updatedUser.appLockPinEnc || null,
       lastActive: updatedUser.lastActive || null,
     });
   } catch (error) {

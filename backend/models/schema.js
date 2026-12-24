@@ -106,6 +106,7 @@ const userSchema = new mongoose.Schema(
     lastActive: { type: Date, default: null },
     appLockEnabled: { type: Boolean, default: false },
     appLockCredentialId: { type: String, default: null },
+    appLockPinEnc: { type: String, default: null }, // Encrypted PIN
     appLockTimeout: { type: Number, default: 60 }, // Default 60 seconds
     gender: {
       type: String,

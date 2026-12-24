@@ -1,15 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Cookies from "js-cookie";
-import { Fingerprint, AlertCircle } from "lucide-react";
+import { Fingerprint, AlertCircle, LogOut } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import toast from "react-hot-toast";
+import api from "../utils/api";
 import {
   isAppLockEnabledSync,
+  isAppLockExpired,
   shouldLockNowSync,
   verifyAppLock,
+  verifyPin,
   disableAppLock,
   updateLastActive,
   fetchAppLockState,
   clearAppLock,
+  clearCredential,
+  hasPinSet,
+  hasCredential,
+  registerPin,
   LAST_ACTIVE_KEY,
 } from "../utils/appLock";
 
@@ -23,6 +31,11 @@ const AppLockGate = ({ children }) => {
   const [error, setError] = useState("");
   const [unlocked, setUnlocked] = useState(false);
   const [isInitializing, setIsInitializing] = useState(true);
+  const [pinInput, setPinInput] = useState("");
+  const [showPinEntry, setShowPinEntry] = useState(false);
+  const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
+  const [mandatoryPin, setMandatoryPin] = useState("");
+  const [mandatoryBusy, setMandatoryBusy] = useState(false);
 
   const gateActive = locked && !unlocked;
 
@@ -35,8 +48,7 @@ const AppLockGate = ({ children }) => {
 
   // Initialize: fetch app lock state from the backend. A fresh page load
   // (reload / hard refresh) is treated as a new session, so when app lock is
-  // enabled the gate ALWAYS locks - the idle timeout only governs re-locks
-  // while the session stays active (idle watcher below).
+  // enabled the gate checks the idle timeout before locking.
   useEffect(() => {
     const initializeGate = async () => {
       if (!Cookies.get("id") || !Cookies.get("authToken")) return;
@@ -52,14 +64,16 @@ const AppLockGate = ({ children }) => {
         // fetchAppLockState returns null on API errors - guard anyway.
       }
 
-      if (state !== null && state.appLockEnabled !== false && isAppLockEnabledSync()) {
-        // Backend confirms the lock: on page load, ALWAYS require fingerprint.
-        lockNow();
+      if (state?.appLockEnabled === true || (state === null && wasEnabledLocally)) {
+        // A hard refresh must not bypass the lock: show the gate whenever
+        // the last activity (restored from the backend or stored locally)
+        // is older than the configured timeout. Fails closed on unknown
+        // activity, so a fresh load locks unless the user was just active.
+        if (isAppLockExpired()) {
+          lockNow();
+        }
         // Start idle-timeout tracking from now if no timestamp exists yet.
         if (!localStorage.getItem(LAST_ACTIVE_KEY)) await updateLastActive();
-      } else if (state === null && wasEnabledLocally) {
-        // Backend unreachable: fall back to local state (fail-closed).
-        lockNow();
       }
     };
 
@@ -158,29 +172,57 @@ const AppLockGate = ({ children }) => {
   const handleUnlock = useCallback(async () => {
     setAttempting(true);
     setError("");
+    // An empty PIN means this attempt came from the "Use Fingerprint" button.
+    const fingerprintAttempt = pinInput === "";
     try {
-      const ok = await verifyAppLock();
+      // If PIN is set, verify with PIN; otherwise use biometric
+      const ok = await verifyAppLock(pinInput);
       if (ok) {
-        updateLastActive(); // restart the idle window from the unlock moment
+        updateLastActive();
         setUnlocked(true);
         setLocked(false);
+        setPinInput("");
+        setShowPinEntry(false);
+      } else if (fingerprintAttempt && !hasCredential()) {
+        // No fingerprint data found (locally or on the backend) - fall back to PIN.
+        setError("No fingerprint data found. Use your PIN instead.");
+        setShowPinEntry(true);
       } else {
-        setError("Fingerprint verification failed. Please try again.");
+        setError("Authentication failed. Please try again.");
       }
     } catch {
-      setError("Fingerprint verification failed. Please try again.");
+      setError("Authentication failed. Please try again.");
     } finally {
       setAttempting(false);
     }
-  }, []);
+  }, [pinInput]);
 
-  const handleCannotAuthenticate = useCallback(async () => {
+  const handleMandatoryPinSetup = useCallback(async () => {
+    if (!mandatoryPin.match(/^\d{4}$/)) {
+      setError("PIN must be a 4-digit number");
+      return;
+    }
+    setMandatoryBusy(true);
+    setError("");
+    try {
+      await registerPin(mandatoryPin);
+      setUnlocked(true);
+      setLocked(false);
+      window.dispatchEvent(new Event("fairfare-applock-state"));
+      toast.success("PIN set successfully. App lock active.");
+    } catch (err) {
+      setError("Failed to set PIN. Please try again.");
+    } finally {
+      setMandatoryBusy(false);
+    }
+  }, [mandatoryPin]);
+
+  const handleSignOut = useCallback(async () => {
     setAttempting(true);
     setError("");
     try {
-      // Disable app lock on backend (clears credential, enabled flag, etc.)
+      // Clear app lock state
       await disableAppLock();
-      // Clear localStorage
       clearAppLock();
       // Clear auth cookies - this forces re-login
       Cookies.remove("id");
@@ -190,16 +232,36 @@ const AppLockGate = ({ children }) => {
       // Redirect to login page
       window.location.href = "/login";
     } catch (err) {
-      console.error("Failed to remove app lock:", err);
-      setError("Failed to remove lock. Please try again.");
+      console.error("Failed to sign out:", err);
+      setError("Failed to sign out. Please try again.");
       setAttempting(false);
     }
   }, []);
 
-  const handleEmergencyExit = () => {
-    disableAppLock();
-    window.dispatchEvent(new Event("fairfare-applock-state"));
-  };
+  const handleRemoveFingerprint = useCallback(async () => {
+    setMandatoryBusy(true);
+    setError("");
+    try {
+      if (hasPinSet()) {
+        // PIN still covers authentication - only drop the biometric credential
+        await clearCredential();
+      } else {
+        // No PIN: removing the fingerprint leaves no auth method, so disable
+        // the lock instead of leaving it enabled but unenforceable.
+        await disableAppLock();
+        clearAppLock();
+      }
+      setUnlocked(true);
+      setLocked(false);
+      window.dispatchEvent(new Event("fairfare-applock-state"));
+      toast.success("Fingerprint lock removed.");
+    } catch (err) {
+      console.error("Failed to remove fingerprint:", err);
+      setError("Failed to remove fingerprint. Please try again.");
+    } finally {
+      setMandatoryBusy(false);
+    }
+  }, []);
 
   // While initializing (fetching from backend), show children
   // The gate is only active when locked is true and not initializing
@@ -209,6 +271,105 @@ const AppLockGate = ({ children }) => {
 
   // Gate is active when locked and user is not yet unlocked
   if (!gateActive) return children;
+
+  // If app lock is enabled but no PIN is set, show mandatory PIN setup popup
+  // (user has biometric but no PIN fallback)
+  if (!hasPinSet()) {
+    return (
+      <div className="fixed inset-0 z-[200] flex items-center justify-center bg-zinc-950 overflow-hidden">
+        {/* Background FX — matches the dashboard theme */}
+        <div className="absolute inset-0 pointer-events-none">
+          <div className="absolute top:[-20%] right:[-10%] w:[70%] h:[70%] bg-indigo-900/20 rounded-full blur-[120px]"></div>
+          <div className="absolute bottom:[-20%] left:[-10%] w:[70%] h:[70%] bg-fuchsia-900/20 rounded-full blur-[120px]"></div>
+          <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-[0.05]"></div>
+        </div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+          className="relative z-10 w-full max-w-sm mx-4"
+        >
+          <div className="relative bg-black/40 backdrop-blur-2xl border border-white/10 rounded-3xl p-8 shadow-2xl ring-1 ring-white/5 text-center">
+            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-tr from-amber-500/20 to-transparent border border-amber-500/30 mb-5 shadow-lg">
+              <AlertCircle className="w-8 h-8 text-amber-300" />
+            </div>
+
+            <h1 className="text-2xl font-bold text-white tracking-tight">
+              PIN Setup Required
+            </h1>
+            <p className="text-white/60 text-sm mt-2">
+              A 4-digit PIN is now mandatory when app lock is enabled.
+            </p>
+
+            <AnimatePresence>
+              {error && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: "auto" }}
+                  exit={{ opacity: 0, height: 0 }}
+                  className="mt-4 flex items-center justify-center gap-2 p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-xs font-medium text-red-300"
+                >
+                  <AlertCircle className="w-4 h-4" />
+                  {error}
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            <div className="flex justify-center gap-3 my-6">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <input
+                  key={i}
+                  ref={(el) => { if (el) el.dataset.index = i; }}
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={1}
+                  value={mandatoryPin[i] || ""}
+                  onChange={(e) => {
+                    const digit = e.target.value.replace(/\D/g, "");
+                    const newPin = mandatoryPin.split("");
+                    newPin[i] = digit;
+                    setMandatoryPin(newPin.join(""));
+                    // Auto-advance to next input if a digit is entered
+                    if (digit && i < 3) {
+                      const nextInput = e.target.parentElement?.querySelector(`input[data-index="${i + 1}"]`);
+                      nextInput?.focus();
+                    }
+                  }}
+                  onFocus={(e) => e.target.select()}
+                  className="w-12 h-12 text-center text-xl font-bold rounded-lg bg-zinc-800 border border-white/5 text-white focus:border-amber-500 focus:outline-none transition-colors"
+                />
+              ))}
+            </div>
+
+            <button
+              onClick={handleMandatoryPinSetup}
+              disabled={mandatoryBusy || mandatoryPin.length !== 4}
+              className="w-full overflow-hidden rounded-xl py-4 font-semibold text-sm tracking-wide transition-all duration-300 bg-amber-600 text-white hover:bg-amber-500 shadow-[0_0_20px_rgba(217,119,6,0.3)] disabled:opacity-50"
+            >
+              {mandatoryBusy ? "Setting up..." : "Set PIN & Unlock"}
+            </button>
+
+            <button
+              onClick={handleRemoveFingerprint}
+              disabled={mandatoryBusy}
+              className="w-full mt-3 overflow-hidden rounded-xl py-3 font-semibold text-sm tracking-wide transition-all duration-300 bg-zinc-700/60 text-white hover:bg-zinc-600 disabled:opacity-50"
+            >
+              Remove Fingerprint Lock
+            </button>
+
+            <button
+              onClick={handleSignOut}
+              disabled={mandatoryBusy}
+              className="w-full mt-3 overflow-hidden rounded-xl py-3 font-semibold text-sm tracking-wide transition-all duration-300 bg-red-500/20 text-red-300 hover:bg-red-500/30 shadow-[0_0_16px_rgba(220,38,38,0.3)] disabled:opacity-50"
+            >
+              Sign Out
+            </button>
+          </div>
+        </motion.div>
+      </div>
+    );
+  }
 
   return (
     <div className="fixed inset-0 z-[200] flex items-center justify-center bg-zinc-950 overflow-hidden">
@@ -241,7 +402,7 @@ const AppLockGate = ({ children }) => {
             FairFare is Locked
           </h1>
           <p className="text-white/40 text-sm mt-2">
-            Touch your fingerprint to access your account.
+            {hasPinSet() ? "Enter your 4-digit PIN to access your account." : "Touch your fingerprint to access your account."}
           </p>
 
           <AnimatePresence>
@@ -258,32 +419,144 @@ const AppLockGate = ({ children }) => {
             )}
           </AnimatePresence>
 
+          {/* Show PIN entry if user has PIN set up */}
+          <AnimatePresence>
+            {showPinEntry && (
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -20 }}
+                className="mt-6"
+              >
+                <div className="flex justify-center gap-3 mb-4">
+                  {Array.from({ length: 4 }).map((_, i) => (
+                    <input
+                      key={i}
+                      ref={(el) => { if (el) el.dataset.index = i; }}
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={1}
+                      value={pinInput[i] || ""}
+                      onChange={(e) => {
+                        const digit = e.target.value.replace(/\D/g, "");
+                        const newPin = pinInput.split("");
+                        newPin[i] = digit;
+                        setPinInput(newPin.join(""));
+                        // Auto-advance to next input if a digit is entered
+                        if (digit && i < 3) {
+                          const nextInput = e.target.parentElement?.querySelector(`input[data-index="${i + 1}"]`);
+                          nextInput?.focus();
+                        }
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Backspace" && !pinInput[i] && i > 0) {
+                          const prevInput = e.target.parentElement?.querySelector(`input[data-index="${i - 1}"]`);
+                          prevInput?.focus();
+                        } else if (e.key === "Enter" && pinInput.length === 4 && !attempting) {
+                          handleUnlock();
+                        }
+                      }}
+                      onFocus={(e) => e.target.select()}
+                      className="w-12 h-12 text-center text-xl font-bold rounded-lg bg-zinc-800 border border-white/5 text-white focus:border-indigo-500 focus:outline-none transition-colors"
+                    />
+                  ))}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
           <button
-            onClick={handleUnlock}
-            disabled={attempting}
+            onClick={() => {
+              if (hasPinSet()) {
+                if (showPinEntry) {
+                  handleUnlock();
+                } else {
+                  setShowPinEntry(true);
+                }
+              } else {
+                handleUnlock();
+              }
+            }}
+            disabled={attempting || (hasPinSet() && showPinEntry && pinInput.length !== 4)}
             className={`w-full mt-6 overflow-hidden rounded-xl py-4 font-semibold text-sm tracking-wide transition-all duration-300 ${
               attempting
                 ? "bg-white/10 text-white/30 cursor-wait"
-                : "bg-indigo-600 text-white hover:bg-indigo-500 shadow-[0_0_20px_rgba(79,70,229,0.4)]"
+                : hasPinSet()
+                  ? "bg-amber-600 text-white hover:bg-amber-500 shadow-[0_0_20px_rgba(217,119,6,0.3)]"
+                  : "bg-indigo-600 text-white hover:bg-indigo-500 shadow-[0_0_20px_rgba(79,70,229,0.4)]"
             }`}
           >
-            {attempting ? "Verifying..." : "Unlock with Fingerprint"}
+            {attempting ? "Verifying..." : hasPinSet() && showPinEntry
+              ? "Verify PIN"
+              : hasPinSet()
+                ? "Enter PIN"
+                : "Unlock with Fingerprint"}
           </button>
 
+          {hasPinSet() && !showPinEntry && (
+            <button
+              onClick={handleUnlock}
+              disabled={attempting}
+              className="w-full mt-3 overflow-hidden rounded-xl py-3 font-semibold text-sm tracking-wide transition-all duration-300 bg-zinc-700/60 text-white hover:bg-zinc-600 disabled:opacity-50"
+            >
+              Use Fingerprint
+            </button>
+          )}
+
           <button
-            onClick={handleCannotAuthenticate}
+            onClick={() => setShowSignOutConfirm(true)}
             disabled={attempting}
-            className="w-full mt-3 overflow-hidden rounded-xl py-3 font-semibold text-sm tracking-wide transition-all duration-300 bg-amber-600/80 text-white hover:bg-amber-500 shadow-[0_0_16px_rgba(217,119,6,0.3)] disabled:opacity-50"
+            className="w-full mt-3 overflow-hidden rounded-xl py-3 font-semibold text-sm tracking-wide transition-all duration-300 bg-red-500/20 text-red-300 hover:bg-red-500/30 shadow-[0_0_16px_rgba(220,38,38,0.3)] disabled:opacity-50"
           >
-            {attempting ? "Please wait..." : "Cannot authenticate? Remove lock & sign in again"}
+            Sign out
           </button>
 
-          <button
-            onClick={handleEmergencyExit}
-            className="mt-4 text-xs font-medium text-zinc-600 hover:text-zinc-300 transition-colors"
-          >
-            Emergency: turn off app lock &amp; exit
-          </button>
+          {/* Sign out confirmation modal */}
+          <AnimatePresence>
+            {showSignOutConfirm && (
+              <motion.div
+                className="fixed inset-0 z-[300] flex items-center justify-center bg-black/60 backdrop-blur-sm"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+              >
+                <motion.div
+                  className="bg-zinc-900 border border-white/10 rounded-2xl p-6 w-[90%] max-w-sm text-center shadow-2xl"
+                  initial={{ scale: 0.9, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.9, opacity: 0 }}
+                  transition={{ duration: 0.2 }}
+                >
+                  <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-red-500/10 border border-red-500/20 mb-4">
+                    <LogOut className="w-5 h-5 text-red-400" />
+                  </div>
+                  <h3 className="text-lg font-semibold text-white mb-2">
+                    Confirm Sign Out
+                  </h3>
+                  <p className="text-zinc-400 text-sm mb-6">
+                    This will remove app lock and require you to sign in again.
+                  </p>
+
+                  <div className="flex gap-3">
+                    <button
+                      onClick={() => setShowSignOutConfirm(false)}
+                      className="flex-1 py-2.5 rounded-lg bg-zinc-800 text-zinc-300 hover:bg-zinc-700 transition"
+                    >
+                      Cancel
+                    </button>
+
+                    <button
+                      onClick={handleSignOut}
+                      disabled={attempting}
+                      className="flex-1 py-2.5 rounded-lg bg-red-500/20 text-red-400 border border-red-500/30 hover:bg-red-500/30 transition disabled:opacity-50"
+                    >
+                      Sign Out
+                    </button>
+                  </div>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </motion.div>
     </div>

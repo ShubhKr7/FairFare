@@ -103,6 +103,7 @@ describe("app lock — integration (controllers/user.js)", () => {
         appLockEnabled: false,
         appLockTimeout: 60,
         appLockCredentialId: null,
+        appLockPinEnc: null,
         lastActive: null,
       });
     });
@@ -271,6 +272,7 @@ describe("app lock — integration (controllers/user.js)", () => {
         appLockEnabled: true,
         appLockTimeout: 60, // untouched default
         appLockCredentialId: null, // untouched default
+        appLockPinEnc: null, // untouched default
         lastActive: null,
       });
     });

@@ -65,6 +65,8 @@ vi.mock("lucide-react", () => ({
   ChevronRight: () => React.createElement("svg", { "data-testid": "chevron-icon" }),
   User: () => React.createElement("svg", { "data-testid": "user-icon" }),
   KeyRound: () => React.createElement("svg", { "data-testid": "key-icon" }),
+  Clock: () => React.createElement("svg", { "data-testid": "clock-icon" }),
+  Check: () => React.createElement("svg", { "data-testid": "check-icon-plain" }),
 }));
 
 // ── Module Mocks ────────────────────────────────────────────────────────────
@@ -79,11 +81,14 @@ const { cookies, mockNavigate, mockAppLock, mockApi, mockToast } = vi.hoisted(()
     isAppLockEnabled: vi.fn(),
     isAppLockSupported: vi.fn(),
     registerAppLock: vi.fn(),
+    registerPin: vi.fn(),
     disableAppLock: vi.fn(),
     getLockTimeout: vi.fn(),
     setLockTimeout: vi.fn(),
     updateLastActive: vi.fn(),
     clearAppLock: vi.fn(),
+    isPinSet: vi.fn(),
+    fetchAppLockState: vi.fn(),
   };
   const mockApi = {
     get: vi.fn(),
@@ -148,13 +153,14 @@ describe("Settings component — App Lock", () => {
     render(<Settings />);
 
     await waitFor(() => {
-      expect(screen.getByText("Fingerprint App Lock")).toBeInTheDocument();
+      expect(screen.getByText("App Lock (Fingerprint/PIN)")).toBeInTheDocument();
     });
 
     const toggleBtn = screen.getByRole("button", { name: /Enable app lock/i });
     expect(toggleBtn).toBeInTheDocument();
-    // Timeout options should not be visible when disabled
-    expect(screen.queryByText("Lock FairFare when you step away for")).not.toBeInTheDocument();
+    // Timeout options live behind the "Lock after" row and only render when
+    // the lock is enabled, so they must not be visible when it is disabled.
+    expect(screen.queryByText("Lock after")).not.toBeInTheDocument();
   });
 
   it("renders app lock section as enabled and shows timeout buttons", async () => {
@@ -170,32 +176,41 @@ describe("Settings component — App Lock", () => {
       ).toBeInTheDocument();
     });
 
-    // Timeout options should be visible when enabled
-    expect(
-      screen.getByText("Lock FairFare when you step away for")
-    ).toBeInTheDocument();
+    // The "Lock after" row is visible when enabled; open the modal to reveal options
+    fireEvent.click(screen.getByText("Lock after"));
 
-    // Use getAllByRole since multiple timeout buttons exist
-    const timeoutBtns = screen.getAllByRole("button", { name: /sec|min$/i });
-    expect(timeoutBtns).toHaveLength(6); // 10 sec, 30 sec, 1 min, 5 min, 15 min, 30 min
+    // Use an anchored alternation so only the 6 option buttons match (the
+    // broad /sec|min$/i would also match the "Lock after" row badge).
+    const timeoutBtns = screen.getAllByRole("button", {
+      name: /^(10 sec|30 sec|1 min|5 min|15 min|30 min)$/i,
+    });
+    expect(timeoutBtns).toHaveLength(6);
   });
 
   it("registers app lock when user clicks enable toggle", async () => {
     mockAppLock.isAppLockEnabled.mockResolvedValue(false);
     mockAppLock.getLockTimeout.mockResolvedValue(60);
     mockAppLock.isAppLockSupported.mockResolvedValue(true);
+    mockAppLock.registerPin.mockResolvedValue(true);
     mockAppLock.registerAppLock.mockResolvedValue(true);
+    mockAppLock.fetchAppLockState.mockResolvedValue({});
 
     render(<Settings />);
 
     await waitFor(() => {
-      expect(screen.getByText("Fingerprint App Lock")).toBeInTheDocument();
+      expect(screen.getByText("App Lock (Fingerprint/PIN)")).toBeInTheDocument();
     });
+
+    // The enable path asks for a mandatory PIN via window.prompt before
+    // registering anything; jsdom's prompt returns null by default, which
+    // would bail out before registerAppLock is called.
+    window.prompt = vi.fn().mockReturnValue("1234");
 
     const toggleBtn = screen.getByRole("button", { name: /Enable app lock/i });
     fireEvent.click(toggleBtn);
 
     await waitFor(() => {
+      expect(mockAppLock.registerPin).toHaveBeenCalledWith("1234");
       expect(mockAppLock.registerAppLock).toHaveBeenCalled();
     });
   });
@@ -205,11 +220,12 @@ describe("Settings component — App Lock", () => {
     mockAppLock.getLockTimeout.mockResolvedValue(60);
     mockAppLock.isAppLockSupported.mockResolvedValue(true);
     mockAppLock.disableAppLock.mockResolvedValue(true);
+    mockAppLock.fetchAppLockState.mockResolvedValue({});
 
     render(<Settings />);
 
     await waitFor(() => {
-      expect(screen.getByText("Fingerprint App Lock")).toBeInTheDocument();
+      expect(screen.getByText("App Lock (Fingerprint/PIN)")).toBeInTheDocument();
     });
 
     const toggleBtn = screen.getByRole("button", { name: /Disable app lock/i });
@@ -225,15 +241,17 @@ describe("Settings component — App Lock", () => {
     mockAppLock.getLockTimeout.mockResolvedValue(60);
     mockAppLock.isAppLockSupported.mockResolvedValue(true);
     mockAppLock.setLockTimeout.mockResolvedValue(true);
+    mockAppLock.fetchAppLockState.mockResolvedValue({});
 
     render(<Settings />);
 
     await waitFor(() => {
-      expect(screen.getByText("Fingerprint App Lock")).toBeInTheDocument();
+      expect(screen.getByText("App Lock (Fingerprint/PIN)")).toBeInTheDocument();
     });
 
-    // Use getAllByRole since multiple timeout buttons exist
-    const timeoutBtns = screen.getAllByRole("button", { name: /30 sec$/i });
+    // Open the timeout modal, then pick an option by its exact label
+    fireEvent.click(screen.getByText("Lock after"));
+    const timeoutBtns = screen.getAllByRole("button", { name: /^(30 sec)$/i });
     fireEvent.click(timeoutBtns[0]);
 
     await waitFor(() => {

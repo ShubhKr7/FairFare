@@ -403,6 +403,7 @@ describe("shouldLockNowSync", () => {
 
   it("locks when the idle window has elapsed", () => {
     storage.setItem(ENABLED_KEY, "1");
+    storage.setItem(CREDENTIAL_KEY, "AQAB");
     storage.setItem(TIMEOUT_KEY, "10"); // 10s
     storage.setItem(LAST_ACTIVE_KEY, String(Date.now() - 15_000)); // idle 15s
     setCookies({ id: "u" });
@@ -419,6 +420,7 @@ describe("shouldLockNowSync", () => {
 
   it("handles ISO-string lastActive values", () => {
     storage.setItem(ENABLED_KEY, "1");
+    storage.setItem(CREDENTIAL_KEY, "AQAB");
     storage.setItem(TIMEOUT_KEY, "10");
     storage.setItem(LAST_ACTIVE_KEY, new Date(Date.now() - 60_000).toISOString());
     setCookies({ id: "u" });
@@ -457,6 +459,7 @@ describe("shouldLockNow (async)", () => {
   it("locks when idle past the backend timeout", async () => {
     api.get.mockResolvedValue({ data: { appLockEnabled: true, appLockTimeout: 10 } });
     setCookies({ id: "u", authToken: "t" });
+    storage.setItem(CREDENTIAL_KEY, "AQAB");
     storage.setItem(TIMEOUT_KEY, "10");
     storage.setItem(LAST_ACTIVE_KEY, String(Date.now() - 30_000));
     await expect(shouldLockNow()).resolves.toBe(true);
@@ -511,13 +514,13 @@ describe("shouldLockNow (async)", () => {
 // =============================================================================
 
 describe("isAppLockSupported", () => {
-  it("is false when window is not available (SSR / non-browser)", async () => {
-    await expect(isAppLockSupported()).resolves.toBe(false);
+  it("returns true even when window is not available (SSR / non-browser)", async () => {
+    await expect(isAppLockSupported()).resolves.toBe(true);
   });
 
-  it("is false when PublicKeyCredential is missing from window", async () => {
+  it("returns true when PublicKeyCredential is missing from window", async () => {
     setPublicKeyCredential(null);
-    await expect(isAppLockSupported()).resolves.toBe(false);
+    await expect(isAppLockSupported()).resolves.toBe(true);
     unstubBrowser();
   });
 
@@ -526,7 +529,7 @@ describe("isAppLockSupported", () => {
       isUserVerifyingPlatformAuthenticatorAvailable: async () => false,
     });
     vi.stubGlobal("navigator", { credentials: {} });
-    await expect(isAppLockSupported()).resolves.toBe(false);
+    await expect(isAppLockSupported()).resolves.toBe(true);
     unstubBrowser();
   });
 
@@ -546,14 +549,14 @@ describe("isAppLockSupported", () => {
     unstubBrowser();
   });
 
-  it("swallows an error from the availability probe", async () => {
+  it("returns true even when the availability probe throws", async () => {
     setPublicKeyCredential({
       isUserVerifyingPlatformAuthenticatorAvailable: async () => {
         throw new Error("NotSupportedError");
       },
     });
     vi.stubGlobal("navigator", { credentials: {} });
-    await expect(isAppLockSupported()).resolves.toBe(false);
+    await expect(isAppLockSupported()).resolves.toBe(true);
     unstubBrowser();
   });
 
@@ -603,7 +606,7 @@ describe("registerAppLock", () => {
     spy.mockRestore();
   });
 
-  it("logs the backend response payload when the PATCH rejects with one", async () => {
+  it("logs the backend rejection when the PATCH fails", async () => {
     api.patch.mockRejectedValue(Object.assign(new Error("500"), {
       response: { data: { code: "LOCK_LIMIT" } },
     }));
@@ -618,11 +621,16 @@ describe("registerAppLock", () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
     await expect(registerAppLock()).resolves.toBe(true);
     unstubBrowser();
-    expect(spy).toHaveBeenCalledWith("Backend response:", expect.objectContaining({ code: "LOCK_LIMIT" }));
+    expect(spy).toHaveBeenCalledWith(
+      "Failed to save app lock to backend:",
+      expect.anything()
+    );
     vi.restoreAllMocks();
   });
 
-  it("propagates a WebAuthn user-cancellation error", async () => {
+  it("falls back to PIN-only lock when WebAuthn enrollment is unavailable", async () => {
+    api.patch.mockResolvedValue({});
+    setCookies({ id: "u", authToken: "t" });
     const cancel = Object.assign(new Error("NotAllowedError"), {
       code: 5,
       name: "NotAllowedError",
@@ -635,11 +643,20 @@ describe("registerAppLock", () => {
         get: vi.fn(),
       },
     });
-    await expect(registerAppLock()).rejects.toBe(cancel);
+    const spy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await expect(registerAppLock()).resolves.toBe(true);
     unstubBrowser();
+    spy.mockRestore();
 
-    expect(storage.has(ENABLED_KEY)).toBe(false);
-    expect(api.patch).not.toHaveBeenCalled();
+    expect(storage.get(ENABLED_KEY)).toBe("1");
+    expect(api.patch).toHaveBeenCalledWith(
+      "/user/app-lock",
+      expect.objectContaining({
+        enabled: true,
+        credentialId: null,
+        timeout: DEFAULT_LOCK_TIMEOUT,
+      })
+    );
   });
 
   it("sends a 32-byte challenge and the expected WebAuthn options", async () => {
@@ -660,7 +677,10 @@ describe("registerAppLock", () => {
     expect(seen.challenge).toBeInstanceOf(Uint8Array);
     expect(seen.challenge.length).toBe(32);
     expect(seen.rp.name).toBe("FairFare");
-    expect(seen.pubKeyCredParams).toEqual([{ type: "public-key", alg: -7 }]);
+    expect(seen.pubKeyCredParams).toEqual([
+      { type: "public-key", alg: -7 },
+      { type: "public-key", alg: -257 },
+    ]);
     expect(seen.authenticatorSelection.authenticatorAttachment).toBe("platform");
     expect(seen.authenticatorSelection.userVerification).toBe("required");
     expect(seen.timeout).toBe(60000);

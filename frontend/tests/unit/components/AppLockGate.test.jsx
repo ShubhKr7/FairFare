@@ -35,6 +35,7 @@ vi.mock("framer-motion", () => ({
 vi.mock("lucide-react", () => ({
   Fingerprint: () => React.createElement("svg", { "data-testid": "fingerprint-icon" }),
   AlertCircle: () => React.createElement("svg", { "data-testid": "alert-icon" }),
+  LogOut: () => React.createElement("svg", { "data-testid": "logout-icon" }),
 }));
 
 // ── Module Mocks ────────────────────────────────────────────────────────────
@@ -47,11 +48,17 @@ const { cookies, mockAppLock, mockCookiesRemove } = vi.hoisted(() => {
   const mockAppLock = {
     fetchAppLockState: vi.fn(),
     isAppLockEnabledSync: vi.fn(),
+    isAppLockExpired: vi.fn(),
     shouldLockNowSync: vi.fn(),
     updateLastActive: vi.fn(),
     verifyAppLock: vi.fn(),
+    verifyPin: vi.fn(),
     disableAppLock: vi.fn(),
     clearAppLock: vi.fn(),
+    clearCredential: vi.fn(),
+    hasPinSet: vi.fn(),
+    hasCredential: vi.fn(),
+    registerPin: vi.fn(),
     LAST_ACTIVE_KEY: "fairfare-applock-last-active",
   };
   const mockCookiesRemove = vi.fn();
@@ -118,11 +125,12 @@ describe("AppLockGate component", () => {
     });
   });
 
-  it("shows the lock screen when app lock is enabled and shouldLockNowSync is true", async () => {
+  it("shows the lock screen when app lock is enabled and the lock has expired", async () => {
     setCookies({ id: "user_123", authToken: "jwt_token_abc" });
     mockAppLock.fetchAppLockState.mockResolvedValue({ appLockEnabled: true });
     mockAppLock.isAppLockEnabledSync.mockReturnValue(true);
-    mockAppLock.shouldLockNowSync.mockReturnValue(true);
+    mockAppLock.isAppLockExpired.mockReturnValue(true);
+    mockAppLock.hasPinSet.mockReturnValue(true);
 
     render(
       <AppLockGate>
@@ -140,7 +148,9 @@ describe("AppLockGate component", () => {
     setCookies({ id: "user_123", authToken: "jwt_token_abc" });
     mockAppLock.fetchAppLockState.mockResolvedValue({ appLockEnabled: true });
     mockAppLock.isAppLockEnabledSync.mockReturnValue(true);
-    mockAppLock.shouldLockNowSync.mockReturnValue(true);
+    mockAppLock.isAppLockExpired.mockReturnValue(true);
+    mockAppLock.hasPinSet.mockReturnValue(true);
+    mockAppLock.hasCredential.mockReturnValue(true);
     mockAppLock.verifyAppLock.mockResolvedValue(true);
 
     render(
@@ -153,7 +163,7 @@ describe("AppLockGate component", () => {
       expect(screen.getByText("FairFare is Locked")).toBeInTheDocument();
     });
 
-    const unlockButton = screen.getByRole("button", { name: /Unlock with Fingerprint/i });
+    const unlockButton = screen.getByRole("button", { name: /Use Fingerprint/i });
     fireEvent.click(unlockButton);
 
     await waitFor(() => {
@@ -166,7 +176,9 @@ describe("AppLockGate component", () => {
     setCookies({ id: "user_123", authToken: "jwt_token_abc" });
     mockAppLock.fetchAppLockState.mockResolvedValue({ appLockEnabled: true });
     mockAppLock.isAppLockEnabledSync.mockReturnValue(true);
-    mockAppLock.shouldLockNowSync.mockReturnValue(true);
+    mockAppLock.isAppLockExpired.mockReturnValue(true);
+    mockAppLock.hasPinSet.mockReturnValue(true);
+    mockAppLock.hasCredential.mockReturnValue(true);
     mockAppLock.verifyAppLock.mockResolvedValue(false);
 
     // Spy console.error to silence expected error logging in test output
@@ -182,23 +194,24 @@ describe("AppLockGate component", () => {
       expect(screen.getByText("FairFare is Locked")).toBeInTheDocument();
     });
 
-    const unlockButton = screen.getByRole("button", { name: /Unlock with Fingerprint/i });
+    const unlockButton = screen.getByRole("button", { name: /Use Fingerprint/i });
     fireEvent.click(unlockButton);
 
     await waitFor(() => {
       expect(
-        screen.getByText("Fingerprint verification failed. Please try again.")
+        screen.getByText("Authentication failed. Please try again.")
       ).toBeInTheDocument();
     });
 
     spy.mockRestore();
   });
 
-  it("supports emergency exit which disables app lock and dismisses gate", async () => {
+  it("Sign out button opens the sign-out confirmation modal", async () => {
     setCookies({ id: "user_123", authToken: "jwt_token_abc" });
     mockAppLock.fetchAppLockState.mockResolvedValue({ appLockEnabled: true });
     mockAppLock.isAppLockEnabledSync.mockReturnValue(true);
-    mockAppLock.shouldLockNowSync.mockReturnValue(true);
+    mockAppLock.isAppLockExpired.mockReturnValue(true);
+    mockAppLock.hasPinSet.mockReturnValue(true);
 
     render(
       <AppLockGate>
@@ -210,10 +223,11 @@ describe("AppLockGate component", () => {
       expect(screen.getByText("FairFare is Locked")).toBeInTheDocument();
     });
 
-    const emergencyButton = screen.getByText(/Emergency: turn off app lock/i);
-    fireEvent.click(emergencyButton);
+    fireEvent.click(screen.getByRole("button", { name: /^Sign out$/ }));
 
-    expect(mockAppLock.disableAppLock).toHaveBeenCalled();
+    await waitFor(() => {
+      expect(screen.getByText("Confirm Sign Out")).toBeInTheDocument();
+    });
   });
 
   it("KEEPS gate locked when fetchAppLockState fails (returns null) but localStorage says lock is enabled", async () => {
@@ -222,7 +236,11 @@ describe("AppLockGate component", () => {
     mockAppLock.fetchAppLockState.mockResolvedValue(null);
     // But localStorage says app lock IS enabled
     mockAppLock.isAppLockEnabledSync.mockReturnValue(true);
-    // shouldLockNowSync is no longer called for initial page load - lock is always required
+    // Hard refresh fails closed: lock shows whenever the last activity has
+    // expired (or is unknown), and a PIN is set so the main lock screen
+    // (not the mandatory PIN-setup screen) is what renders.
+    mockAppLock.isAppLockExpired.mockReturnValue(true);
+    mockAppLock.hasPinSet.mockReturnValue(true);
 
     render(
       <AppLockGate>
@@ -278,6 +296,8 @@ describe("AppLockGate component", () => {
     setCookies({ id: "user_123", authToken: "jwt_token_abc" });
     mockAppLock.fetchAppLockState.mockRejectedValue(new Error("Network connection lost"));
     mockAppLock.isAppLockEnabledSync.mockReturnValue(true);
+    mockAppLock.isAppLockExpired.mockReturnValue(true);
+    mockAppLock.hasPinSet.mockReturnValue(true);
 
     render(
       <AppLockGate>
@@ -291,10 +311,13 @@ describe("AppLockGate component", () => {
     expect(screen.queryByTestId("protected-content")).not.toBeInTheDocument();
   });
 
-  it("supports 'Cannot authenticate' which disables lock, clears state, removes cookies and redirects to login", async () => {
+  it("signs out via the confirm modal: disables lock, clears state, removes cookies", async () => {
     setCookies({ id: "user_123", authToken: "jwt_token_abc" });
     mockAppLock.fetchAppLockState.mockResolvedValue({ appLockEnabled: true });
     mockAppLock.isAppLockEnabledSync.mockReturnValue(true);
+    mockAppLock.isAppLockExpired.mockReturnValue(true);
+    mockAppLock.hasPinSet.mockReturnValue(true);
+    mockAppLock.disableAppLock.mockResolvedValue(true);
 
     // NOTE: window.location cannot be assigned/deleted/redefined in jsdom
     // (frozen, non-configurable accessor), and setting .href only logs a
@@ -313,13 +336,18 @@ describe("AppLockGate component", () => {
       expect(screen.getByText("FairFare is Locked")).toBeInTheDocument();
     });
 
-    const cannotAuthButton = screen.getByText(/Cannot authenticate\? Remove lock & sign in again/i);
-    fireEvent.click(cannotAuthButton);
+    fireEvent.click(screen.getByRole("button", { name: /^Sign out$/ }));
+    await waitFor(() => {
+      expect(screen.getByText("Confirm Sign Out")).toBeInTheDocument();
+    });
+
+    // Confirm modal's "Sign Out" button (distinct from the "Sign out" trigger)
+    fireEvent.click(screen.getByRole("button", { name: /^Sign Out$/ }));
 
     await waitFor(() => {
       expect(mockAppLock.disableAppLock).toHaveBeenCalled();
       expect(mockAppLock.clearAppLock).toHaveBeenCalled();
-      // Observable side effects of handleCannotAuthenticate: cookie removal
+      // Observable side effects of handleSignOut: cookie removal
       // (the `window.location.href = "/login"` line still executes for
       // coverage, but the URL itself is not observable in jsdom).
       expect(mockCookiesRemove.mock.calls.length).toBeGreaterThan(cookiesRemoveBefore);

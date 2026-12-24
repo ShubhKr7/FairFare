@@ -15,6 +15,8 @@ import {
   CheckCircle2,
   XCircle,
   Loader2,
+  Clock,
+  Check,
 } from "lucide-react";
 import api from "../utils/api";
 import { clearDashboardSnapshot } from "../utils/dashboardCache";
@@ -22,11 +24,14 @@ import {
   isAppLockEnabled,
   isAppLockSupported,
   registerAppLock,
+  registerPin,
   disableAppLock,
   getLockTimeout,
   setLockTimeout,
   updateLastActive,
   clearAppLock,
+  isPinSet,
+  fetchAppLockState,
 } from "../utils/appLock";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
@@ -69,13 +74,14 @@ const SettingRow = ({
     type="button"
     onClick={onClick}
     disabled={disabled}
-    className={`group w-full flex items-center gap-4 p-4 rounded-2xl border transition-all duration-300 text left ${
+    className={`group w-full flex items-center gap-4 p-4 rounded-2xl border transition-all duration-300 text-left ${
       disabled
         ? "border-white/5 bg-white/[0.02] opacity-60 cursor-not-allowed"
         : danger
         ? "border-red-500/15 bg-red-500/[0.04] hover:bg-red-500/10 hover:border-red-500/30"
         : "border-white/5 bg-white/[0.03] hover:bg-white/[0.06] hover:border-white/15"
-    }`}>
+    }`}
+  >
     <div
       className={`shrink-0 w-11 h-11 rounded-xl flex items-center justify-center border ${iconClass}`}
     >
@@ -108,58 +114,79 @@ const Settings = () => {
   const [lockEnabled, setLockEnabled] = useState(false);
   const [lockSupported, setLockSupported] = useState(false);
   const [lockBusy, setLockBusy] = useState(false);
+  const [showPinSetup, setShowPinSetup] = useState(false);
+  const [pinInput, setPinInput] = useState("");
   // Default to 1 minute (60s) — that's the minimum user-friendly idle window.
   const [lockTimeoutSec, setLockTimeoutSec] = useState(60);
   const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
+  const [showTimeoutSelect, setShowTimeoutSelect] = useState(false);
 
   const fetchLockState = useCallback(async () => {
     try {
       const enabled = await isAppLockEnabled();
+      const supported = await isAppLockSupported();
       const timeout = await getLockTimeout();
       setLockEnabled(enabled);
+      setLockSupported(supported);
       setLockTimeoutSec(timeout);
     } catch (err) {
       console.error("Failed to fetch lock state:", err);
     }
-    try {
-      setLockSupported(await isAppLockSupported());
-    } catch {
-      setLockSupported(false);
-    }
-  }, []);
+  }, [isAppLockEnabled, isAppLockSupported, getLockTimeout]);
+
+  useEffect(() => {
+    fetchAppLockState();
+    fetchLockState();
+  }, [fetchLockState, fetchAppLockState]);
 
   const handleLockTimeoutChange = async (seconds) => {
     setLockBusy(true);
     try {
       await setLockTimeout(seconds);
-      await fetchLockState(); // Refresh state from backend after timeout change
+      setLockTimeoutSec(seconds);
+      await fetchAppLockState();
       window.dispatchEvent(new Event("fairfare-applock-state"));
       toast.success(`Lock timeout updated to ${describeTimeout(seconds)}`);
     } catch (err) {
       toast.error("Failed to update lock timeout. Please try again.");
-      // Still try to refresh state
       await fetchLockState();
     } finally {
       setLockBusy(false);
     }
   };
 
-  useEffect(() => {
-    handleScrollTop();
-    fetchLockState();
-  }, [fetchLockState]);
+  const handlePinSetup = async () => {
+    if (!pinInput.match(/^\d{4}$/)) {
+      toast.error("PIN must be a 4-digit number");
+      return;
+    }
+    setLockBusy(true);
+    const hadPin = isPinSet();
+    try {
+      await registerPin(pinInput);
+      setShowPinSetup(false);
+      setPinInput("");
+      await fetchAppLockState();
+      window.dispatchEvent(new Event("fairfare-applock-state"));
+      toast.success(hadPin ? "PIN updated" : "PIN lock enabled");
+    } catch (err) {
+      toast.error("Failed to set up PIN. Please try again.");
+    } finally {
+      setLockBusy(false);
+    }
+  };
 
   const handleToggleAppLock = async () => {
     if (lockEnabled) {
       setLockBusy(true);
       try {
         await disableAppLock();
-        await fetchLockState(); // Refresh state from backend after disabling
+        setLockEnabled(false);
+        await fetchAppLockState();
         window.dispatchEvent(new Event("fairfare-applock-state"));
         toast.success("App lock is now off.");
       } catch (err) {
         toast.error("Failed to disable app lock. Please try again.");
-        // Still try to refresh state
         await fetchLockState();
       } finally {
         setLockBusy(false);
@@ -167,24 +194,33 @@ const Settings = () => {
       return;
     }
 
+    // Enable path: prompt for PIN first, then register fingerprint
+    const pin = prompt('Enter a 4-digit PIN for backup authentication (required when setting up app lock):');
+    if (!pin || !/^\d{4}$/.test(pin)) {
+      toast.error("Invalid PIN. Must be 4 digits. App lock cannot be enabled without a PIN.");
+      return;
+    }
+
     setLockBusy(true);
     try {
-      await registerAppLock();
-      // Refresh state from backend after enabling
-      await fetchLockState();
-      window.dispatchEvent(new Event("fairfare-applock-state"));
-      toast.success("Fingerprint lock enabled.");
-    } catch (err) {
-      if (err?.name === "NotSupportedError" || err?.name === "SecurityError") {
-        toast.error(
-          "Biometric hardware is not available on this device."
-        );
-      } else {
-        toast.error("Fingerprint lock was not set up. Try again.");
+      // Register PIN first (mandatory)
+      await registerPin(pin);
+      // Register fingerprint (optional / graceful)
+      try {
+        await registerAppLock();
+      } catch (biometricErr) {
+        console.warn("Biometric enrollment skipped or failed, PIN backup is active:", biometricErr);
       }
+      setLockEnabled(true);
+      await fetchAppLockState();
+      window.dispatchEvent(new Event("fairfare-applock-state"));
+      toast.success("App lock enabled with PIN backup");
+    } catch (err) {
+      console.error("Setup error:", err);
+      toast.error("Failed to set up app lock. Please try again.");
     } finally {
       setLockBusy(false);
-      await fetchLockState(); // Always refresh state from backend
+      await fetchLockState();
     }
   };
 
@@ -228,9 +264,8 @@ const Settings = () => {
       <div className="absolute inset-0 z-0 pointer-events-none">
         <div className="absolute top:[-10%] right:[20%] w:[500px] h:[500px] bg-indigo-900/10 rounded-full blur-[120px]"></div>
         <div className="absolute bottom:[-10%] left:[-10%] w:[400px] h:[400px] bg-fuchsia-900/10 rounded-full blur-[100px]"></div>
-        <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-[0.03]"></div>
+        <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-[0.03]"></div>
       </div>
-
       {/* --- BACK NAVIGATION --- */}
       <motion.button
         onClick={() => navigate(-1)}
@@ -337,37 +372,31 @@ const Settings = () => {
                   className={`shrink-0 w-11 h-11 rounded-xl flex items-center justify-center border ${
                     lockEnabled
                       ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-300"
-                      : "bg-amber-500/10 border-amber-500/20 text-amber-300"
+                      : "bg-indigo-500/10 border-indigo-500/20 text-indigo-300"
                   }`}
                 >
                   <Fingerprint className="w-5 h-5" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold text-white tracking-tight">
-                    Fingerprint App Lock
+                    App Lock (Fingerprint/PIN)
                   </p>
                   <p className="text-xs text-zinc-500 mt-0.5">
                     {lockEnabled
                       ? `Enabled — FairFare locks after ${describeTimeout(lockTimeoutSec)}`
-                      : lockSupported
-                      ? "Require a fingerprint to open FairFare"
-                      : "Not available on this device"}
+                      : "Require a fingerprint or PIN to open FairFare"}
                   </p>
                 </div>
-
                 {lockBusy ? (
                   <Loader2 className="w-5 h-5 animate-spin text-zinc-400 shrink-0" />
                 ) : (
                   <button
                     type="button"
                     onClick={handleToggleAppLock}
-                    disabled={!lockSupported && !lockEnabled}
                     aria-label={lockEnabled ? "Disable app lock" : "Enable app lock"}
                     className={`relative shrink-0 w-12 h-7 rounded-full transition-all duration-300 border ${
                       lockEnabled
                         ? "bg-emerald-500/80 border-emerald-400/50 shadow-[0_0_16px_rgba(16,185,129,0.4)]"
-                        : !lockSupported
-                        ? "bg-zinc-800 border-zinc-700 cursor-not-allowed"
                         : "bg-zinc-800 border-zinc-700 hover:border-zinc-500"
                     }`}
                   >
@@ -378,54 +407,150 @@ const Settings = () => {
                     />
                   </button>
                 )}
-
                 {lockEnabled && (
                   <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
                 )}
               </div>
 
+              {/* Timeout Selector - only shown when lock is enabled */}
+              {lockEnabled && (
+                <motion.div
+                  className="space-y-3"
+                  initial={{ opacity: 0, y: 15 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.55, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  <p className="text-xs font-bold text-zinc-500 uppercase tracking-widest ml-2">
+                    Lock Timeout
+                  </p>
+
+                  <SettingRow
+                    icon={Clock}
+                    iconClass="bg-cyan-500/10 border-cyan-500/20 text-cyan-300"
+                    title="Lock after"
+                    subtitle={describeTimeout(lockTimeoutSec)}
+                    onClick={() => setShowTimeoutSelect(true)}
+                    right={
+                      <div className="text-xs text-zinc-400 bg-white/5 px-2 py-0.5 rounded-md">
+                        {describeTimeout(lockTimeoutSec)}
+                      </div>
+                    }
+                  />
+                </motion.div>
+              )}
+
+              {/* Timeout Selection Modal */}
               <AnimatePresence>
-                {lockEnabled && (
+                {showTimeoutSelect && (
                   <motion.div
                     initial={{ opacity: 0, height: 0 }}
                     animate={{ opacity: 1, height: "auto" }}
                     exit={{ opacity: 0, height: 0 }}
-                    transition={{ duration: 0.25 }}
-                    className="overflow-hidden"
+                    className="overflow-hidden mt-3"
                   >
-                    <div className="px-4 py-2 pb-4">
-                      <p className="text-xs font-semibold text-zinc-400 mb-2.5">
-                        Lock FairFare when you step away for
+                    <div className="bg-zinc-900/40 backdrop-blur-2xl rounded-2xl border border-white/10 p-4">
+                      <p className="text-xs font-bold text-zinc-500 uppercase tracking-widest mb-3">
+                        Select lock timeout
                       </p>
-                      <div className="grid grid-cols-3 gap-2">
-                        {LOCK_TIMEOUT_OPTIONS.map((opt) => {
-                          const selected = lockTimeoutSec === opt.value;
-                          return (
-                            <button
-                              key={opt.value}
-                              type="button"
-                              onClick={() => handleLockTimeoutChange(opt.value)}
-                              className={`py-2.5 rounded-xl text-xs font-semibold border transition-all duration-200 ${
-                                selected
-                                  ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-300 shadow-[0_0_12px_rgba(16,185,129,0.25)]"
-                                  : "bg-white/[0.03] border-white/5 text-zinc-400 hover:bg-white/[0.06] hover:border-white/15"
-                              }`}
-                            >
-                              {opt.label}
-                            </button>
-                          );
-                        })}
+                      <div className="space-y-2">
+                        {LOCK_TIMEOUT_OPTIONS.map((option) => (
+                          <button
+                            key={option.value}
+                            onClick={() => {
+                              handleLockTimeoutChange(option.value);
+                              setShowTimeoutSelect(false);
+                            }}
+                            className="w-full text-left px-3 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-200 text-sm transition-colors flex items-center justify-between"
+                          >
+                            <span>{option.label}</span>
+                            {lockTimeoutSec === option.value && (
+                              <Check className="w-4 h-4 text-cyan-400" />
+                            )}
+                          </button>
+                        ))}
                       </div>
                     </div>
                   </motion.div>
                 )}
               </AnimatePresence>
 
-              {!lockSupported && !lockEnabled && (
+              {/* PIN Setup Section */}
+              {!showPinSetup && (
+                <SettingRow
+                  icon={KeyRound}
+                  iconClass="bg-amber-500/10 border-amber-500/20 text-amber-300"
+                  title={isPinSet() ? "Change 4-digit PIN" : "Set up 4-digit PIN"}
+                  subtitle={isPinSet() ? "Change your backup PIN" : "Set up PIN as backup authentication"}
+                  onClick={() => setShowPinSetup(true)}
+                  disabled={!lockEnabled}
+                />
+              )}
+
+              <AnimatePresence>
+                {showPinSetup && (
+                  <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={{ opacity: 0, height: 0 }}
+                    className="overflow-hidden"
+                  >
+                    <div className="p-4 rounded-xl bg-white/[0.05] border border-white/10 mt-2">
+                      <div className="flex gap-2 mb-3">
+                        {Array.from({ length: 4 }).map((_, i) => (
+                          <input
+                            key={i}
+                            ref={(el) => { if (el) el.dataset.index = i; }}
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={1}
+                            value={pinInput[i] || ""}
+                            onChange={(e) => {
+                              const digit = e.target.value.replace(/\D/g, "").slice(-1);
+                              const newPin = pinInput.split('');
+                              newPin[i] = digit;
+                              setPinInput(newPin.join(''));
+                              if (digit && i < 3) {
+                                const nextInput = e.target.parentElement?.querySelector(`input[data-index="${i + 1}"]`);
+                                nextInput?.focus();
+                              }
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === "Backspace" && !pinInput[i] && i > 0) {
+                                const prevInput = e.target.parentElement?.querySelector(`input[data-index="${i - 1}"]`);
+                                prevInput?.focus();
+                              } else if (e.key === "Enter" && pinInput.length === 4 && !lockBusy) {
+                                handlePinSetup();
+                              }
+                            }}
+                            onFocus={(e) => e.target.select()}
+                            className="w-12 h-12 text-center text-xl font-bold rounded-lg bg-zinc-800 border border-white/5 text-white focus:border-amber-500 focus:outline-none transition-colors"
+                          />
+                        ))}
+                      </div>
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => setShowPinSetup(false)}
+                          className="flex-1 py-2.5 rounded-lg bg-zinc-800 text-zinc-300 hover:bg-zinc-700 transition"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          onClick={handlePinSetup}
+                          disabled={pinInput.length !== 4 || lockBusy}
+                          className="flex-1 py-2.5 rounded-lg bg-amber-600/80 text-white hover:bg-amber-500 transition disabled:opacity-50"
+                        >
+                          {lockBusy ? (isPinSet() ? "Updating..." : "Setting up...") : (isPinSet() ? "Change PIN" : "Set PIN")}
+                        </button>
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              {!lockEnabled && (
                 <p className="text-xs text-zinc-600 ml-2 -mt-1">
-                  <XCircle className="inline w-3.5 mt-2 h-3.5 mr-1 -mt-0.5" />
-                  Fingerprint hardware is not detected on this device, so app
-                  lock is unavailable here.
+                  <ShieldOff className="inline w-3.5 mt-2 h-3.5 mr-1 -mt-0.5" />
+                  App lock requires setup before use. Enable it above to get started.
                 </p>
               )}
             </motion.div>

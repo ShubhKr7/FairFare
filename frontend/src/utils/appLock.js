@@ -1,4 +1,4 @@
-// Frontend-only app lock via WebAuthn (fingerprint / device biometric).
+// Frontend-only app lock via WebAuthn (fingerprint / device biometric) or PIN.
 // A platform credential is enrolled on this origin and stored in the backend.
 // The gate (AppLockGate) re-asserts the credential only when the session has
 // been idle long enough for the user's configured "lock after" timeout.
@@ -8,6 +8,7 @@ import api from "./api";
 
 export const ENABLED_KEY = "fairfare-applock-enabled";
 export const CREDENTIAL_KEY = "fairfare-applock-credential";
+export const PIN_KEY = "fairfare-applock-pin-enc";
 export const TIMEOUT_KEY = "fairfare-applock-timeout";
 export const LAST_ACTIVE_KEY = "fairfare-applock-last-active";
 
@@ -15,17 +16,86 @@ export const LAST_ACTIVE_KEY = "fairfare-applock-last-active";
 export const MIN_LOCK_TIMEOUT = 10;
 export const DEFAULT_LOCK_TIMEOUT = 60; // seconds
 
+/**
+ * Encrypt a PIN value using Web Crypto API
+ * Returns a base64url-encoded encrypted string
+ */
+const encryptPin = async (pin) => {
+  const encoder = new TextEncoder();
+  const data = encoder.encode(pin);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  // Derive a 128-bit key from the fixed string using SHA-256
+  const hashedKey = await crypto.subtle.digest("SHA-256", encoder.encode("fairfare-app-lock-pin-v1"));
+  const aesKey = await crypto.subtle.importKey(
+    "raw",
+    hashedKey.slice(0, 16), // Take first 128 bits (16 bytes) from SHA-256 hash
+    { name: "AES-GCM" },
+    false,
+    ["encrypt", "decrypt"]
+  );
+  const encrypted = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv },
+    aesKey,
+    data
+  );
+  // Combine IV and encrypted data
+  const combined = new Uint8Array(iv.length + encrypted.byteLength);
+  combined.set(iv, 0);
+  combined.set(new Uint8Array(encrypted), iv.length);
+  return bufferToBase64Url(combined);
+};
+
+/**
+ * Decrypt a PIN value using Web Crypto API
+ * Returns the decrypted PIN string
+ */
+const decryptPin = async (encryptedPinB64) => {
+  if (!encryptedPinB64 || typeof encryptedPinB64 !== "string") {
+    throw new Error("Invalid encrypted PIN data");
+  }
+  const encoder = new TextEncoder();
+  const combined = base64UrlToBuffer(encryptedPinB64);
+  // AES-GCM requires at least 12 bytes for IV + 16 bytes for authentication tag
+  if (combined.length < 28) {
+    throw new Error("Invalid encrypted PIN data: payload too short");
+  }
+  const iv = combined.slice(0, 12);
+  const encryptedData = combined.slice(12);
+  // Derive the same 128-bit key from the fixed string
+  const hashedKey = await crypto.subtle.digest("SHA-256", encoder.encode("fairfare-app-lock-pin-v1"));
+  const aesKey = await crypto.subtle.importKey(
+    "raw",
+    hashedKey.slice(0, 16), // Take first 128 bits (16 bytes) from SHA-256 hash
+    { name: "AES-GCM" },
+    false,
+    ["encrypt", "decrypt"]
+  );
+  const decrypted = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv },
+    aesKey,
+    encryptedData
+  );
+  const decoder = new TextDecoder();
+  return decoder.decode(decrypted);
+};
+
 const bufferToBase64Url = (buffer) => {
   const bytes = new Uint8Array(buffer);
   let binary = "";
   bytes.forEach((b) => {
     binary += String.fromCharCode(b);
   });
+  // Use standard Base64 encoding
   return btoa(binary);
 };
 
 const base64UrlToBuffer = (base64) => {
-  const binary = atob(base64);
+  // Support both standard Base64 and Base64URL
+  let normalized = base64.replace(/-/g, "+").replace(/_/g, "/");
+  while (normalized.length % 4 !== 0) {
+    normalized += "=";
+  }
+  const binary = atob(normalized);
   return Uint8Array.from(binary, (c) => c.charCodeAt(0));
 };
 
@@ -107,6 +177,15 @@ export const updateLastActive = async () => {
   } catch {
     // Backend sync failed, but localStorage was updated
   }
+  // Also sync encrypted PIN if it's set (for offline -> online sync)
+  try {
+    const encryptedPin = localStorage.getItem(PIN_KEY);
+    if (encryptedPin) {
+      await api.patch("/user/app-lock", { pin: encryptedPin });
+    }
+  } catch {
+    // PIN sync failure is non-critical for lock functionality
+  }
 };
 
 /**
@@ -153,6 +232,88 @@ export const getLastActive = () => {
   }
 };
 
+// Store encrypted PIN in localStorage
+export const storePin = async (pin) => {
+  try {
+    const encrypted = await encryptPin(pin);
+    localStorage.setItem(PIN_KEY, encrypted);
+    return true;
+  } catch (err) {
+    console.error("Failed to store PIN:", err);
+    return false;
+  }
+};
+
+export const retrievePin = async () => {
+  try {
+    const stored = localStorage.getItem(PIN_KEY);
+    if (!stored) return null;
+
+    // Migrate legacy unencrypted 4-digit PIN if present
+    if (/^\d{4}$/.test(stored)) {
+      try {
+        const encrypted = await encryptPin(stored);
+        localStorage.setItem(PIN_KEY, encrypted);
+        api.patch("/user/app-lock", { pin: encrypted }).catch(() => {});
+      } catch {
+        // Ignore migration errors and still return the valid PIN
+      }
+      return stored;
+    }
+
+    return await decryptPin(stored);
+  } catch (err) {
+    console.error("Failed to retrieve PIN:", err);
+    try {
+      localStorage.removeItem(PIN_KEY);
+    } catch {
+      // no-op
+    }
+    return null;
+  }
+};
+
+export const clearPin = () => {
+  try {
+    localStorage.removeItem(PIN_KEY);
+  } catch {
+    // no-op
+  }
+};
+
+export const isPinSet = () => {
+  try {
+    return localStorage.getItem(PIN_KEY) != null;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Register a 4-digit PIN and mark the lock as enabled with PIN auth
+ * The PIN is encrypted and stored in localStorage and backend
+ */
+export const registerPin = async (pin) => {
+  // Validate 4-digit PIN
+  if (!/^\d{4}$/.test(pin)) {
+    throw new Error("PIN must be a 4-digit number");
+  }
+  try {
+    // Encrypt the PIN
+    const encrypted = await encryptPin(pin);
+    // Store encrypted PIN in localStorage
+    localStorage.setItem(PIN_KEY, encrypted);
+    // Sync to backend - send the encrypted PIN
+    await api.patch("/user/app-lock", { pin: encrypted, enabled: true });
+    // Mark as enabled locally
+    localStorage.setItem(ENABLED_KEY, "1");
+    return true;
+  } catch (err) {
+    console.error("Failed to register PIN:", err);
+    throw err;
+  }
+};
+
 export const isAppLockEnabledSync = () => {
   try {
     return localStorage.getItem(ENABLED_KEY) === "1";
@@ -175,9 +336,35 @@ export const getLockTimeoutSync = () => {
   }
 };
 
+/**
+ * Whether the app lock has expired and the gate should be shown on a
+ * fresh page load. Uses the lastActive + timeout restored from the
+ * backend (by fetchAppLockState) or stored locally. Fails closed: an
+ * unknown activity timestamp means the lock is due.
+ */
+export const isAppLockExpired = () => {
+  try {
+    const last = parseLastActive(localStorage.getItem(LAST_ACTIVE_KEY));
+    if (last == null) return true;
+    return Date.now() - last >= getLockTimeoutSync() * 1000;
+  } catch {
+    return true;
+  }
+};
+
 export const shouldLockNowSync = () => {
   try {
     if (!isAppLockEnabledSync() || !Cookies.get("id")) return false;
+
+    // Check if we have a biometric credential or PIN stored
+    const hasCredential = localStorage.getItem(CREDENTIAL_KEY) != null;
+    const hasPin = isPinSet();
+
+    if (!hasCredential && !hasPin) {
+      // No auth method set up - restart the idle window
+      updateLastActive();
+      return false;
+    }
 
     const last = parseLastActive(localStorage.getItem(LAST_ACTIVE_KEY));
     if (last == null) {
@@ -194,11 +381,22 @@ export const shouldLockNowSync = () => {
 /**
  * Check if the app should lock now based on inactivity
  * This is a client-side check using localStorage for the timestamp
+ * Accepts either biometric credential OR PIN
  */
 export const shouldLockNow = async () => {
   try {
     const enabled = await isAppLockEnabled();
     if (!enabled || !Cookies.get("id")) return false;
+
+    // Check if we have a biometric credential or PIN stored
+    const hasCredential = localStorage.getItem(CREDENTIAL_KEY) != null;
+    const hasPin = isPinSet();
+
+    if (!hasCredential && !hasPin) {
+      // No auth method set up - restart the idle window
+      updateLastActive();
+      return false;
+    }
 
     const last = parseLastActive(localStorage.getItem(LAST_ACTIVE_KEY));
     if (last == null) {
@@ -213,21 +411,7 @@ export const shouldLockNow = async () => {
 };
 
 export const isAppLockSupported = async () => {
-  if (typeof window === "undefined") return false;
-  if (!("credentials" in navigator) || !("PublicKeyCredential" in window)) {
-    return false;
-  }
-  if (
-    typeof window.PublicKeyCredential?.isUserVerifyingPlatformAuthenticatorAvailable ===
-    "function"
-  ) {
-    try {
-      return await window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
-    } catch {
-      return false;
-    }
-  }
-  return true;
+  return true; // App lock via PIN and biometric is supported on all devices
 };
 
 /**
@@ -235,42 +419,47 @@ export const isAppLockSupported = async () => {
  * The browser shows the OS biometric prompt during enrollment
  */
 export const registerAppLock = async () => {
-  const challenge = crypto.getRandomValues(new Uint8Array(32));
-  const credential = await navigator.credentials.create({
-    publicKey: {
-      challenge,
-      rp: { name: "FairFare" },
-      user: {
-        id: crypto.getRandomValues(new Uint8Array(16)),
-        name: "fairfare-user",
-        displayName: "FairFare user",
+  let credentialId = null;
+  try {
+    const challenge = crypto.getRandomValues(new Uint8Array(32));
+    const credential = await navigator.credentials.create({
+      publicKey: {
+        challenge,
+        rp: { name: "FairFare" },
+        user: {
+          id: crypto.getRandomValues(new Uint8Array(16)),
+          name: "fairfare-user",
+          displayName: "FairFare user",
+        },
+        pubKeyCredParams: [
+          { type: "public-key", alg: -7 },   // ES256
+          { type: "public-key", alg: -257 }, // RS256
+        ],
+        authenticatorSelection: {
+          authenticatorAttachment: "platform",
+          userVerification: "required",
+        },
+        timeout: 60000,
       },
-      pubKeyCredParams: [{ type: "public-key", alg: -7 }],
-      authenticatorSelection: {
-        authenticatorAttachment: "platform",
-        userVerification: "required",
-      },
-      timeout: 60000,
-    },
-  });
+    });
+    if (credential) {
+      credentialId = bufferToBase64Url(credential.rawId);
+      localStorage.setItem(CREDENTIAL_KEY, credentialId);
+    }
+  } catch (err) {
+    console.warn("Biometric credential registration skipped or unsupported, enabling app lock with PIN:", err);
+  }
 
-  const id = bufferToBase64Url(credential.rawId);
   try {
     await api.patch("/user/app-lock", {
       enabled: true,
-      credentialId: id,
+      credentialId,
       timeout: DEFAULT_LOCK_TIMEOUT,
     });
   } catch (err) {
-    // The backend will sync state on the next authenticated request, so the
-    // credential is still stored locally - this keeps the gate fail-closed.
     console.error("Failed to save app lock to backend:", err);
-    if (err.response?.data) {
-      console.error("Backend response:", err.response.data);
-    }
   }
 
-  localStorage.setItem(CREDENTIAL_KEY, id);
   localStorage.setItem(ENABLED_KEY, "1");
   localStorage.setItem(TIMEOUT_KEY, String(DEFAULT_LOCK_TIMEOUT));
   await updateLastActive();
@@ -278,10 +467,46 @@ export const registerAppLock = async () => {
 };
 
 /**
- * Asserts the stored credential. Returns true when the biometric succeeds.
- * Tries localStorage first, then falls back to backend if needed.
+ * Whether a biometric credential is stored locally for this device.
+ * verifyAppLock restores a missing local credential from the backend, so
+ * after a failed fingerprint attempt this is false only when no
+ * credential data exists anywhere.
  */
-export const verifyAppLock = async () => {
+export const hasCredential = () => {
+  try {
+    return localStorage.getItem(CREDENTIAL_KEY) != null;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Check if user has PIN set up (biometric or PIN authentication available)
+ */
+export const hasPinSet = () => {
+  try {
+    return localStorage.getItem(PIN_KEY) != null;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Asserts the stored credential. Returns true when biometric succeeds.
+ * Tries localStorage first, then falls back to backend if needed.
+ * When PIN is set, tries PIN verification first (via verifyPin), then falls back to biometric.
+ * @param {string} pin - Optional PIN to verify (passed from UI when user types their PIN)
+ */
+export const verifyAppLock = async (pin = null) => {
+  // If a PIN was provided, verify it (syncing from backend if not yet in localStorage)
+  if (pin) {
+    if (!isPinSet()) {
+      await fetchAppLockState();
+    }
+    return await verifyPin(pin);
+  }
+
+  // Fall back to biometric credential
   let storedId = null;
   try {
     storedId = localStorage.getItem(CREDENTIAL_KEY);
@@ -325,6 +550,7 @@ export const disableAppLock = async () => {
     await api.patch("/user/app-lock", {
       enabled: false,
       credentialId: null,
+      pin: null,
       timeout: DEFAULT_LOCK_TIMEOUT,
     });
   } catch (err) {
@@ -339,7 +565,7 @@ export const disableAppLock = async () => {
 };
 
 /**
- * Fetch and restore full app lock state from backend (including credentialId)
+ * Fetch and restore full app lock state from backend (including credentialId and PIN)
  * On failure (e.g., network error, 401), returns null but does NOT clear localStorage.
  * This preserves the locally-stored lock state so page reloads don't bypass the lock.
  * The gate (AppLockGate) will respect localStorage state on backend fetch errors.
@@ -347,13 +573,17 @@ export const disableAppLock = async () => {
 export const fetchAppLockState = async () => {
   try {
     const response = await api.get("/user/app-lock-status");
-    const { appLockEnabled, appLockTimeout, appLockCredentialId, lastActive } = response.data;
+    const { appLockEnabled, appLockTimeout, appLockCredentialId, appLockPinEnc, lastActive } = response.data;
 
     if (appLockEnabled) {
       localStorage.setItem(ENABLED_KEY, "1");
       localStorage.setItem(TIMEOUT_KEY, String(appLockTimeout || DEFAULT_LOCK_TIMEOUT));
       if (appLockCredentialId) {
         localStorage.setItem(CREDENTIAL_KEY, appLockCredentialId);
+      }
+      // Restore encrypted PIN to localStorage for offline functionality
+      if (appLockPinEnc) {
+        localStorage.setItem(PIN_KEY, appLockPinEnc);
       }
       // Backend lastActive may be a Date, ISO string, or epoch milliseconds.
       const last = parseLastActive(lastActive);
@@ -363,7 +593,7 @@ export const fetchAppLockState = async () => {
     } else {
       clearAllAppLockKeys();
     }
-    return { appLockEnabled, appLockTimeout, appLockCredentialId };
+    return { appLockEnabled, appLockTimeout, appLockCredentialId, appLockPinEnc };
   } catch (err) {
     console.error("Failed to fetch app lock state:", err);
     // DO NOT clear localStorage on error - preserve local state so page reload
@@ -380,12 +610,30 @@ export const refreshAppLockState = async () => {
   return fetchAppLockState();
 };
 
-// Remove every app lock key from localStorage.
+/**
+ * Verify a PIN against the stored encrypted PIN
+ * @param {string} pin - The PIN to verify
+ * @returns {Promise<boolean>} - True if PIN matches
+ */
+export const verifyPin = async (pin) => {
+  if (!pin || !/^\d{4}$/.test(pin)) return false;
+  try {
+    const storedPin = await retrievePin();
+    return storedPin === pin;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Internal helper: clear all app lock keys from localStorage
+ */
 const clearAllAppLockKeys = () => {
   localStorage.removeItem(ENABLED_KEY);
   localStorage.removeItem(CREDENTIAL_KEY);
   localStorage.removeItem(TIMEOUT_KEY);
   localStorage.removeItem(LAST_ACTIVE_KEY);
+  localStorage.removeItem(PIN_KEY);
 };
 
 /**
@@ -393,4 +641,18 @@ const clearAllAppLockKeys = () => {
  */
 export const clearAppLock = () => {
   clearAllAppLockKeys();
+};
+
+/**
+ * Clear just the biometric credential (keep PIN and enabled status)
+ * Used when user has no PIN but wants to remove their fingerprint
+ */
+export const clearCredential = async () => {
+  try {
+    localStorage.removeItem(CREDENTIAL_KEY);
+    // Sync to backend
+    await api.patch("/user/app-lock", { credentialId: null });
+  } catch {
+    // no-op
+  }
 };

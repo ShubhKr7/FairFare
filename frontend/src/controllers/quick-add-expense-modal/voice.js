@@ -51,5 +51,5 @@ export const useVoice = ({
     recognition.start();
   };
 
-  return { startListening };
+  return { startListening, isListening };
 };

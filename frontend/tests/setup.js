@@ -72,6 +72,11 @@ vi.mock("lucide-react", async () => {
     BarChart2: () => React.createElement("svg", { "data-testid": "barchart2-icon" }),
     Plus: () => React.createElement("svg", { "data-testid": "plus-icon" }),
     Receipt: () => React.createElement("svg", { "data-testid": "receipt-icon" }),
+    Wallet: () => React.createElement("svg", { "data-testid": "wallet-icon" }),
+    Sparkles: () => React.createElement("svg", { "data-testid": "sparkles-icon" }),
+    ArrowLeft: () => React.createElement("svg", { "data-testid": "arrow-left-icon" }),
+    Loader2: () => React.createElement("svg", { "data-testid": "loader2-icon", role: "status" }),
+    ChevronRight: () => React.createElement("svg", { "data-testid": "chevron-right-icon" }),
   };
 });
 

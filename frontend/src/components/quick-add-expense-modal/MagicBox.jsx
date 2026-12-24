@@ -37,7 +37,7 @@ export const MagicBox = ({
                         <textarea
                             value={magicPrompt}
                             onChange={(e) => setMagicPrompt(e.target.value)}
-                            placeholder={isListening ? "I'm listening..." : mode === "friends" ? "Split 500 with Alice and Bob for Pizza..." : "Tell me what you spent on, e.g.\n'Coffee 150' or 'Groceries 500'"}
+                            placeholder={isListening ? "I'm listening..." : mode === "friends" ? "Split 500 with Alice and Bob for Pizza..." : magicPrompt ? "Tell me what you spent on, e.g.\n'Coffee 150' or 'Groceries 500'" : ""}
                             rows={2}
                             className="w-full bg-transparent border-none text-white text-base focus:outline-none placeholder:text-zinc-600 resize-none py-1 scrollbar-hide"
                             onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && (e.preventDefault(), handleMagicAdd())}
@@ -51,7 +51,7 @@ export const MagicBox = ({
                     <motion.button
                         type="button"
                         onClick={() => handleMagicAdd()}
-                        disabled={isMagicLoading || (!magicPrompt.trim() && !isListening)}
+                        disabled={isMagicLoading || (!magicPrompt?.trim() && !isListening)}
                         className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 disabled:opacity-30 text-white text-xs font-bold transition-all flex items-center gap-2"
                         whileTap={{ scale: 0.95 }}
                     >

@@ -88,7 +88,7 @@ vi.mock("../../../src/components/BottomNavbar", () => ({
   },
 }));
 
-vi.mock("../../../src/components/QuickAddExpenseModal", () => ({
+vi.mock("../../../src/pages/QuickAddExpenseModal", () => ({
   default: function QuickAddExpenseModalMock({
     isOpen,
     onClose,

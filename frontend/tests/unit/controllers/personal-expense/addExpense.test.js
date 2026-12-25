@@ -22,6 +22,7 @@ describe("useAddExpense controller", () => {
   };
 
   beforeEach(() => {
+    vi.useFakeTimers();
     vi.clearAllMocks();
   });
 
@@ -109,6 +110,9 @@ describe("useAddExpense controller", () => {
       await result.current.handleAddExpense();
     });
 
+    // Flush pending timers to cover setTimeout callback bodies
+    vi.runAllTimers();
+
     expect(mockApi.post).toHaveBeenCalledWith(
       expect.stringContaining("/expenses/personal"),
       expect.objectContaining({
@@ -127,6 +131,9 @@ describe("useAddExpense controller", () => {
     await act(async () => {
       await result.current.handleAddExpense();
     });
+
+    // Flush pending timers to cover setTimeout callback bodies
+    vi.runAllTimers();
 
     expect(toast.error).toHaveBeenCalledWith("Error adding expense");
   });
@@ -165,6 +172,9 @@ describe("useAddExpense controller", () => {
     await act(async () => {
       await result.current.handleAddExpense();
     });
+
+    // Flush pending timers to cover setTimeout callback bodies
+    vi.runAllTimers();
 
     // Transactions reducer appends the new expense at the bottom
     const txReducer = setTransactions.mock.calls[0][0];

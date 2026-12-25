@@ -283,7 +283,8 @@ describe("useUpdateProfile controller", () => {
       authFetch.mockResolvedValueOnce(okResponse(baseProfile));
       authFetch.mockResolvedValueOnce({
         ok: false,
-        json: vi.fn().mockResolvedValue({}),
+        status: 400,
+        json: vi.fn().mockResolvedValue({ message: "photo upload failed" }),
       });
 
       const { result } = setupHook(baseProfile, null, mockFile);
@@ -293,7 +294,8 @@ describe("useUpdateProfile controller", () => {
         out = await result.current.handleSubmit({ preventDefault: vi.fn() });
       });
 
-      // Outer response is ok, so updateState still runs with the original user
+      // Outer response (saveProfileFields) is ok, so updateState still runs with the original user
+      // Photo upload fails but is caught/handled, so the profile update succeeds
       expect(out).toEqual({
         ok: true,
         message: "Profile updated successfully!",
@@ -439,6 +441,111 @@ describe("useUpdateProfile controller", () => {
 
       expect(out).toEqual({ ok: false, error: "User not authenticated" });
       expect(authFetch).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("validation empty upiId", () => {
+    it("returns error when upiId is empty string", async () => {
+      const { result } = setupHook({ ...baseProfile, upiId: "" });
+
+      let validation;
+      await act(async () => {
+        validation = await result.current.handleSubmit({
+          preventDefault: vi.fn(),
+        });
+      });
+
+      expect(validation).toEqual({ ok: false, error: "UPI ID cannot be empty" });
+      expect(authFetch).not.toHaveBeenCalled();
+    });
+
+    it("returns error when upiId is undefined", async () => {
+      const { result } = setupHook({ ...baseProfile, upiId: undefined });
+
+      let validation;
+      await act(async () => {
+        validation = await result.current.handleSubmit({
+          preventDefault: vi.fn(),
+        });
+      });
+
+      expect(validation).toEqual({ ok: false, error: "UPI ID cannot be empty" });
+      expect(authFetch).not.toHaveBeenCalled();
+    });
+
+    it("returns error when upiId is null", async () => {
+      const { result } = setupHook({ ...baseProfile, upiId: null });
+
+      let validation;
+      await act(async () => {
+        validation = await result.current.handleSubmit({
+          preventDefault: vi.fn(),
+        });
+      });
+
+      expect(validation).toEqual({ ok: false, error: "UPI ID cannot be empty" });
+      expect(authFetch).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("saveProfileFields empty username edge case", () => {
+    it("rejects with 'Username cannot be empty' when username is empty string", async () => {
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      authFetch.mockResolvedValue(okResponse(baseProfile));
+      const { result } = setupHook({ ...baseProfile, username: "" });
+
+      let out;
+      await act(async () => {
+        out = await result.current.handleSubmit({ preventDefault: vi.fn() });
+      });
+
+      // saveProfileFields rejects empty username that slips past validateSubmit
+      expect(out).toEqual({
+        ok: false,
+        error: "Error updating profile. Please try again.",
+      });
+      expect(authFetch).not.toHaveBeenCalled();
+      errorSpy.mockRestore();
+    });
+  });
+
+  describe("uploadPhoto with file edge cases", () => {
+    it("returns null when file is undefined", async () => {
+      authFetch.mockResolvedValue(okResponse(baseProfile));
+
+      const { result } = setupHook(baseProfile, null, undefined);
+
+      await submit(result);
+
+      expect(authFetch).toHaveBeenCalledTimes(1);
+    });
+
+    it("uploadPhoto does not set uploading state when file is null", async () => {
+      // When file is null, uploadPhoto returns early without setting uploading state
+      const { result } = setupHook(baseProfile, null, null);
+
+      await submit(result);
+
+      // setUploading should not be called since uploadPhoto returns immediately
+      expect(setUploading).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("updateState with missing fields", () => {
+    it("handles undefined username in fetchedUser", async () => {
+      authFetch.mockResolvedValue(okResponse({}));
+
+      const { result } = setupHook();
+
+      await submit(result);
+
+      expect(setUsername).toHaveBeenCalledWith("");
+      expect(setProfile).toHaveBeenCalledWith({
+        username: "",
+        upiId: "",
+        email: "",
+        gender: "Do not disclose",
+      });
     });
   });
 });

@@ -290,4 +290,25 @@ describe("ExpenseFilters component", () => {
     // Month should be cleared
     expect(screen.getByTestId("monthpicker-input").value).toBe("");
   });
+
+  it("clears end date when start date is after end date", () => {
+    const { ref } = renderFilters();
+
+    act(() => {
+      ref.current.open();
+    });
+
+    // Set both start and end dates
+    fireEvent.change(screen.getByTestId("datepicker-input-from"), { target: { value: "2024-01-01" } });
+    fireEvent.change(screen.getByTestId("datepicker-input-to"), { target: { value: "2024-01-31" } });
+
+    expect(screen.getByTestId("datepicker-input-from").value).toBe("2024-01-01");
+    expect(screen.getByTestId("datepicker-input-to").value).toBe("2024-01-31");
+
+    // Now set start date after end date - should clear end date
+    fireEvent.change(screen.getByTestId("datepicker-input-from"), { target: { value: "2024-02-01" } });
+
+    expect(screen.getByTestId("datepicker-input-from").value).toBe("2024-02-01");
+    expect(screen.getByTestId("datepicker-input-to").value).toBe("");
+  });
 });

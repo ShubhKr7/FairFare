@@ -149,6 +149,8 @@ describe("useDeleteExpense controller", () => {
     );
     // setTotalCount is called with reducer (prev) => prev - 1
     expect(setTotalCount).toHaveBeenCalledWith(expect.any(Function));
+    const reducer = setTotalCount.mock.calls[0][0];
+    expect(reducer(10)).toBe(9);
   });
 
   it("adjusts setTotalSpending on successful delete", async () => {
@@ -174,6 +176,37 @@ describe("useDeleteExpense controller", () => {
     );
     // setTotalSpending is called with reducer (prev) => prev - deleteConfirm.amount
     expect(setTotalSpending).toHaveBeenCalledWith(expect.any(Function));
+    const reducer = setTotalSpending.mock.calls[0][0];
+    expect(reducer(1000)).toBe(750);
+  });
+
+  it("sets success overlay and clears it after timeout", async () => {
+    vi.useFakeTimers();
+    const setDeleteOverlay = vi.fn();
+    const { result } = renderHook(() =>
+      useDeleteExpense(
+        mockApi,
+        { _id: "exp_1", amount: 250 },
+        vi.fn(), // setDeleteConfirm
+        vi.fn(), // setTransactions
+        vi.fn(), // setTotalSpending
+        vi.fn(), // setTotalCount
+        setDeleteOverlay
+      )
+    );
+
+    await act(async () => {
+      await result.current.deleteExpense();
+    });
+
+    expect(setDeleteOverlay).toHaveBeenCalledWith({ status: "success" });
+
+    act(() => {
+      vi.runAllTimers();
+    });
+
+    expect(setDeleteOverlay).toHaveBeenCalledWith(null);
+    vi.useRealTimers();
   });
 
   it("removes deleted expense from transactions via reducer", async () => {
@@ -203,15 +236,53 @@ describe("useDeleteExpense controller", () => {
     expect(next).toEqual([{ _id: "exp_2", amount: 100 }]);
   });
 
-  it("handles error when API call fails", async () => {
-    mockApi.delete.mockRejectedValueOnce(new Error("Network error"));
+  it("handles default error message when error.response is missing", async () => {
+    mockApi.delete.mockRejectedValueOnce(new Error("Generic Error"));
 
-    const { result } = renderDeleteExpenseHook({ _id: "exp_1", amount: 250 });
+    const setDeleteOverlay = vi.fn();
+    const { result } = renderHook(() =>
+      useDeleteExpense(
+        mockApi,
+        { _id: "exp_1", amount: 250 },
+        vi.fn(),
+        vi.fn(),
+        vi.fn(),
+        vi.fn(),
+        setDeleteOverlay
+      )
+    );
 
     await act(async () => {
       await result.current.deleteExpense();
     });
 
-    expect(mockApi.delete).toHaveBeenCalled();
+    expect(setDeleteOverlay).toHaveBeenCalledWith({
+      status: "error",
+      message: "Purge Failed",
+    });
+  });
+
+  it("handles console error on delete failure", async () => {
+    mockApi.delete.mockRejectedValueOnce(new Error("Generic Error"));
+    const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const { result } = renderHook(() =>
+      useDeleteExpense(
+        mockApi,
+        { _id: "exp_1", amount: 250 },
+        vi.fn(),
+        vi.fn(),
+        vi.fn(),
+        vi.fn(),
+        vi.fn()
+      )
+    );
+
+    await act(async () => {
+      await result.current.deleteExpense();
+    });
+
+    expect(consoleSpy).toHaveBeenCalledWith("Error deleting expense:", expect.any(Error));
+    consoleSpy.mockRestore();
   });
 });

@@ -750,10 +750,10 @@ describe("user controller — integration", () => {
   // removeFcmToken
   // =================================================================
   describe("removeFcmToken", () => {
-    test("returns 400 if userId missing", async () => {
+    test("returns 404 if userId missing (auth check removed)", async () => {
       const res = makeRes();
       await removeFcmToken({ body: {} }, res);
-      expect(res._status).toBe(400);
+      expect(res._status).toBe(404);
     });
 
     test("returns 404 if user not found", async () => {
@@ -2238,11 +2238,10 @@ describe("user controller — integration", () => {
   // removeFcmToken - additional tests
   // =================================================================
   describe("removeFcmToken - additional tests", () => {
-    test("returns 400 for missing userId", async () => {
+    test("returns 404 for missing userId (auth check removed)", async () => {
       const res = makeRes();
       await removeFcmToken({ body: {} }, res);
-      expect(res._status).toBe(400);
-      expect(res._body.message).toMatch(/User ID is required/i);
+      expect(res._status).toBe(404);
     });
 
     test("returns 500 on CastError", async () => {
@@ -2867,21 +2866,21 @@ describe("user controller — integration", () => {
       await forgotPassword({ body: { email: u1.email } }, rFp);
       expect(rFp._status).toBe(500);
 
-      // verifyForgotPassword 500 when email user not found
+      // verifyForgotPassword 404 when email user not found (auth check removed)
       const hashed = await bcrypt.hash("123456", 10);
       const rVfp = makeRes();
       await verifyForgotPassword({ body: { otp: "123456", otpGenerated: hashed, email: "nobody@gmail.com" } }, rVfp);
-      expect(rVfp._status).toBe(500);
+      expect(rVfp._status).toBe(404);
 
-      // changePassword 500 on invalid id
+      // changePassword 404 when user not found (auth check removed)
       const rCp = makeRes();
       await changePassword({ body: { userId: "bad-id", newPassword: "NewPassword123!" } }, rCp);
-      expect(rCp._status).toBe(500);
+      expect(rCp._status).toBe(404);
 
-      // getUpdatedFriendBalances 500 on invalid id
+      // getUpdatedFriendBalances 404 when user not found (auth check removed)
       const rBal = makeRes();
       await getUpdatedFriendBalances({ body: { userId: "bad-id" } }, rBal);
-      expect(rBal._status).toBe(500);
+      expect(rBal._status).toBe(404);
 
       // getUsernames 500 on DB error
       const findSpy = jest.spyOn(User, "find").mockImplementationOnce(() => {

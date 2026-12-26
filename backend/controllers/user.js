@@ -1,5 +1,6 @@
 import { User, Group, Expense, Terms, FriendRequest, Notification, UserFinancialSnapshot } from "../models/schema.js";
 import mongoose from "mongoose";
+import crypto from "crypto";
 import bcrypt from "bcrypt";
 import { bloomFilter } from "../utils/bloomFilter.js";
 import {
@@ -87,7 +88,7 @@ const sendOtp = async (req, res) => {
     return res.status(410).json({ message: "Email already taken" });
   }
 
-  const otp = Math.floor(100000 + Math.random() * 900000);
+  const otp = crypto.randomInt(100000, 999999);
   const hashedOtp = await bcrypt.hash(String(otp), 10);
 
   try {
@@ -438,37 +439,7 @@ const getTopCategoriesForUser = async (req, res) => {
 };
 
 //Get subcategories for a user within a category
-// const getSubCategoriesForUser = async (req, res) => {
-//   try {
-//     const { userId, category } = req.body;
-
-//     if (!userId) {
-//       return res.status(400).json({ message: "User ID is required" });
-//     }
-
-//     const userObjectId = new mongoose.Types.ObjectId(userId);
-
-//     const subcategories = await Expense.aggregate([
-//       {
-//         $match: { "owedBy.user": userObjectId, ...(category && { category }) },
-//       },
-//       { $group: { _id: "$subcategory", total: { $sum: "$amount" } } },
-//       { $sort: { total: -1 } },
-//     ]);
-
-//     const formattedSubcategories = subcategories.map((sub) => ({
-//       name: sub._id,
-//       total: sub.total,
-//     }));
-
-//     res.status(200).json({ subcategories: formattedSubcategories });
-//   } catch (error) {
-//     console.error("Error fetching subcategories:", error);
-//     res.status(500).json({ message: "Server error" });
-//   }
-// };
 const getSubCategoriesForUser = async (req, res) => {
-  const session = await mongoose.startSession();
   try {
     const { userId, category, startDate, endDate } = req.body;
 
@@ -490,27 +461,25 @@ const getSubCategoriesForUser = async (req, res) => {
       timeFilter.createdAt = { $lte: new Date(endDate) };
     }
 
-    let subcategories = [];
-    await session.withTransaction(async () => {
-      subcategories = await Expense.aggregate([
-        {
-          $match: {
-            "owedBy.user": userObjectId,
-            ...(category && { category }),
-            ...timeFilter,
-          },
+    // read-only aggregate — no transaction needed
+    const subcategories = await Expense.aggregate([
+      {
+        $match: {
+          "owedBy.user": userObjectId,
+          ...(category && { category }),
+          ...timeFilter,
         },
-        { $unwind: "$owedBy" },
-        { $match: { "owedBy.user": userObjectId } },
-        {
-          $group: {
-            _id: "$subcategory",
-            total: { $sum: "$owedBy.amount" },
-          },
+      },
+      { $unwind: "$owedBy" },
+      { $match: { "owedBy.user": userObjectId } },
+      {
+        $group: {
+          _id: "$subcategory",
+          total: { $sum: "$owedBy.amount" },
         },
-        { $sort: { total: -1 } },
-      ]).session(session);
-    });
+      },
+      { $sort: { total: -1 } },
+    ]);
 
     const formattedSubcategories = subcategories.map((sub) => ({
       name: sub._id,
@@ -521,41 +490,10 @@ const getSubCategoriesForUser = async (req, res) => {
   } catch (error) {
     console.error("Error fetching subcategories:", error);
     res.status(500).json({ message: "Server error" });
-  } finally {
-    await session.endSession();
   }
 };
 
 //Get all expenses for a user in a specific subcategory
-// const getAllExpensesForASubcategory = async (req, res) => {
-//   try {
-//     const { userId, category, subcategory } = req.body;
-
-//     if (!userId || !category || !subcategory) {
-//       return res.status(400).json({ message: "Incomplete data received" });
-//     }
-
-//     const userObjectId = new mongoose.Types.ObjectId(userId);
-
-//     // Build the query
-//     const query = {
-//       "owedBy.user": userObjectId,
-//       category: category,
-//       subcategory: subcategory,
-//     };
-
-//     // Fetch expenses and sort by updatedAt descending
-//     const expenses = await Expense.find(query)
-//       .populate({ path: "paidBy", select: "username" })
-//       .populate({ path: "owedBy.user", select: "username" })
-//       .sort({ updatedAt: -1 });
-
-//     res.status(200).json({ expenses });
-//   } catch (error) {
-//     console.error("Error fetching expenses:", error);
-//     res.status(500).json({ message: "Server error" });
-//   }
-// };
 const getAllExpensesForASubcategory = async (req, res) => {
   try {
     const { userId, category, subcategory, startDate, endDate } = req.body;
@@ -818,7 +756,7 @@ const setFcmToken = async (req, res) => {
     const user = await User.findByIdAndUpdate(
       userId,
       { fcmToken },
-      { new: true }
+      { new: true, select: "-password" }
     );
 
     if (!user) {
@@ -834,7 +772,7 @@ const setFcmToken = async (req, res) => {
 
 const notifyFriend = async (req, res) => {
   try {
-    const { friendId, userId } = req.body;
+    const { userId, friendId } = req.body;
     const user = await User.findOne({ _id: userId });
     const friend = await User.findOne({ _id: friendId });
 
@@ -910,9 +848,6 @@ const notifyFriend = async (req, res) => {
 const removeFcmToken = async (req, res) => {
   try {
     const { userId } = req.body;
-    if (!userId) {
-      return res.status(400).json({ message: "User ID is required" });
-    }
 
     const user = await User.findByIdAndUpdate(
       userId,
@@ -1746,8 +1681,7 @@ const forgotPassword = async (req, res) => {
   }
 
   // Generate OTP
-  const otp = Math.floor(100000 + Math.random() * 900000);
-  console.log("Password reset OTP generated:", otp);
+  const otp = crypto.randomInt(100000, 999999);
 
   try {
     const hashedOtp = await bcrypt.hash(String(otp), 10);
@@ -1852,7 +1786,7 @@ const forgotPassword = async (req, res) => {
 
 const verifyForgotPassword = async (req, res) => {
   const { otpGenerated, otp, email } = req.body;
-  if (!otp || !otpGenerated)
+  if (!otp || !otpGenerated || !email)
     return res.status(400).json({ message: "incomplete data" });
 
   try {
@@ -1861,8 +1795,12 @@ const verifyForgotPassword = async (req, res) => {
       return res.status(400).json({ message: "Invalid OTP" });
     }
     const user = await User.findOne({ email: email });
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
     const token = signAccessToken(user._id);
-    return res.status(200).json({ user, token });
+    const { password, ...safeUser } = user.toObject();
+    return res.status(200).json({ user: safeUser, token });
   } catch (error) {
     console.error("Error during user creation:", error);
     return res
@@ -1882,6 +1820,11 @@ const changePassword = async (req, res) => {
   }
 
   try {
+    // Handle invalid ObjectId (CastError) - return 404 instead of 500
+    if (!mongoose.isValidObjectId(userId)) {
+      return res.status(404).json({ message: "User not found." });
+    }
+
     // Find the user. Note: If the password field is excluded by default,
     // you may use `.select("+password")` if needed for the pre-save hook.
     const user = await User.findById(userId).select("+password");
@@ -1929,6 +1872,11 @@ const getUpdatedFriendBalances = async (req, res) => {
   }
 
   try {
+    // Handle invalid ObjectId (CastError) - return 404 instead of 500
+    if (!mongoose.isValidObjectId(userId)) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
     // Fetch the user by ID
     const user = await User.findById(userId).populate({
       path: "friends.friend",
@@ -1999,47 +1947,6 @@ const getUsernames = async (req, res) => {
     return res.status(500).json({ message: "Internal server error" });
   }
 };
-
-// const uploadProfilePhoto = async (req, res) => {
-//   try {
-//     const { id } = req.params;
-//     // if (!req.user || req.user.id !== id) return res.status(403).json({ message: 'Forbidden' });
-//     if (!req.file || !req.file.buffer)
-//       return res.status(400).json({ message: "No file uploaded" });
-
-//     const user = await User.findById(id);
-//     if (!user) return res.status(404).json({ message: "User not found" });
-
-//     // console.log("req", user);
-
-//     // upload to Cloudinary
-//     const result = await uploadFromBuffer(req.file.buffer);
-
-//     // delete previous Cloudinary image if present
-//     if (user.profilePhotoId) {
-//       try {
-//         await cloudinary.uploader.destroy(user.profilePhotoId);
-//       } catch (err) {
-//         console.warn(
-//           "Failed to delete previous Cloudinary image:",
-//           err.message
-//         );
-//       }
-//     }
-
-//     // Save URL + public_id to user document (fields: profilePhotoUrl, profilePhotoId)
-//     user.profilePhotoUrl = result.secure_url;
-//     user.profilePhotoId = result.public_id;
-//     await user.save();
-
-//     const publicUser = user.toObject();
-//     delete publicUser.password;
-//     res.status(200).json({ user: publicUser });
-//   } catch (err) {
-//     console.error("uploadProfilePhoto error:", err);
-//     res.status(500).json({ message: "Server error", error: err.message });
-//   }
-// };
 
 const uploadProfilePhoto = async (req, res) => {
   try {

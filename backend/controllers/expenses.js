@@ -4,9 +4,8 @@ import cloudinary from "../config/cloudinary.js";
 import streamifier from "streamifier";
 import { sendMultipleNotifications } from "../controllers/Notifications.js";
 import { applyExpenseDelete } from "./snapshots.js";
-import { invalidateAICache } from "./ai.js";
+import { invalidateAICache, genAI } from "./ai.js";
 import { deleteCloudinaryImage } from "../utils/cloudinaryImage.js";
-import { GoogleGenerativeAI } from "@google/generative-ai";
 
 /**
  * AI-powered image parsing: send screenshot to Gemini Vision,
@@ -54,9 +53,6 @@ export const parseExpenseImage = async (req, res) => {
       return res.status(403).json({ amount: null, title: null, error: "Unauthorized: userId does not match authenticated user" });
     }
 
-    const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-
-    // Use a vision-capable model to parse the UPI screenshot
     const model = genAI.getGenerativeModel({
       model: "gemini-2.5-flash", // vision-capable, fast
     });
@@ -233,6 +229,10 @@ const createPersonalExpense = async (req, res) => {
     const parsedAmount = parseFloat(amount);
     if (parsedAmount > 500000) {
       return res.status(400).json({ message: "Amount cannot exceed 5,00,000" });
+    }
+    // parseFloat of ""/non-numeric is NaN, which slips past the > check — require a positive finite number
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+      return res.status(400).json({ message: "Amount must be a positive number" });
     }
 
     // Default to a body-provided URL (if any client still sends one);
@@ -573,6 +573,9 @@ const updatePersonalExpense = async (req, res) => {
       const parsedAmount = parseFloat(amount);
       if (parsedAmount > 500000) {
         return res.status(400).json({ message: "Amount cannot exceed 5,00,000" });
+      }
+      if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+        return res.status(400).json({ message: "Amount must be a positive number" });
       }
       expense.amount = parseFloat(Number(parsedAmount).toFixed(2));
     }

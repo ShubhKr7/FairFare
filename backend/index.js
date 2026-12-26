@@ -18,7 +18,10 @@ import session from "express-session";
 
 const app = express();
 
-const allowedOrigins = process.env.ORIGIN.split(",");
+const allowedOrigins = (process.env.ORIGIN)
+  .split(",")
+  .map((s) => s.trim())
+  .filter(Boolean);
 
 app.use(express.json({ extended: true }));
 app.use(
@@ -27,10 +30,17 @@ app.use(
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
     credentials: true // Allow credentials (cookies, authorization headers, etc.)
   }));
+const sessionSecret = process.env.SESSION_SECRET;
+if (!sessionSecret) {
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("SESSION_SECRET must be set in production");
+  }
+  console.warn("SESSION_SECRET not set — falling back to dev-only secret");
+}
 app.use(session({
-  secret: process.env.SESSION_SECRET || 'defaultsecret',
+  secret: sessionSecret || "dev-only-insecure-secret",
   resave: false,
-  saveUninitialized: true,
+  saveUninitialized: false,
   cookie: { maxAge: 10 * 60 * 1000 }
 }));
 
@@ -60,17 +70,20 @@ app.use("/ai", aiRoutes);
 // Activity/Notifications
 app.use("/activity", activityRoutes);
 
-// ✅ Self-ping function to prevent Render sleeping
+// ✅ Self-ping function to prevent Render sleeping (production only)
 function keepServerAwake() {
+  const pingUrl = process.env.PING_URL;
   setInterval(() => {
-    fetch("https://fairfare-0p7k.onrender.com/api/ping")
+    fetch(pingUrl)
       .then((res) => res.text())
       .then((data) => console.log("Self-ping successfully:", data))
       .catch((err) => console.log("Self-ping failed:", err.message));
   }, 5 * 60 * 1000); // every 5 minutes
 }
 
-keepServerAwake();
+if (process.env.NODE_ENV === "production") {
+  keepServerAwake();
+}
 
 connectDB().then(async () => {
   initExpenseCategorizer();

@@ -134,7 +134,7 @@ const AllFriendsPage = () => {
 
   const handleDeleteFriend = async (friendIdToDelete) => {
     try {
-      const res = await api.delete(`${API_BASE}/user/remove-friend`, {
+      const res = await api.post(`${API_BASE}/user/remove-friend`, {
         data: {
           userId: user?._id,
           friendId: friendIdToDelete,

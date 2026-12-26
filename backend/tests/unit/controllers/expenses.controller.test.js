@@ -96,9 +96,17 @@ await jest.unstable_mockModule("../../../controllers/snapshots.js", () => ({
   applyExpenseDelete: mockApplyExpenseDelete,
 }));
 
-await jest.unstable_mockModule("../../../controllers/ai.js", () => ({
-  invalidateAICache: mockInvalidateAICache,
-}));
+// Hermetic genAI mock for unit tests
+  // Module-scope mockGenerateContent above so per-test mockResolvedValueOnce configurations work
+  const mockGenAI = {
+    getGenerativeModel: jest.fn().mockReturnValue({
+      generateContent: mockGenerateContent,
+    })
+  };
+  await jest.unstable_mockModule("../../../controllers/ai.js", () => ({
+    invalidateAICache: mockInvalidateAICache,
+    genAI: mockGenAI,
+  }));
 
 await jest.unstable_mockModule("@google/generative-ai", () => ({
   GoogleGenerativeAI: class {

@@ -35,9 +35,20 @@ await jest.unstable_mockModule("../../../controllers/snapshots.js", () => ({
   buildFullSnapshot: jest.fn().mockResolvedValue(),
 }));
 
-await jest.unstable_mockModule("../../../controllers/ai.js", () => ({
-  invalidateAICache: jest.fn(),
-}));
+// Hermetic genAI mock: the real Google Generative AI client needs
+  // GOOGLE_APPLICATION_CREDENTIALS (missing in test env). Mock getGenerativeModel()
+  // to return a stubbed model that resolves generateContent safely.
+  const mockGenAI = {
+    getGenerativeModel: jest.fn().mockResolvedValue({
+      generateContent: jest.fn().mockResolvedValue({
+        response: { text: () => '{"amount": 100, "title": "Test"}' }
+      })
+    })
+  };
+  await jest.unstable_mockModule("../../../controllers/ai.js", () => ({
+    invalidateAICache: jest.fn(),
+    genAI: mockGenAI,
+  }));
 
 const cloudinaryUploader = {
   upload_stream: jest.fn().mockImplementation((_options, callback) => {

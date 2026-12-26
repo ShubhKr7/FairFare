@@ -214,7 +214,6 @@ describe("Settings page — App Lock", () => {
     mockAppLock.getLockTimeout.mockResolvedValue(60);
     mockAppLock.isAppLockSupported.mockResolvedValue(true);
     mockAppLock.disableAppLock.mockResolvedValue(true);
-    mockAppLock.fetchAppLockState.mockResolvedValue({});
 
     render(<Settings />);
 

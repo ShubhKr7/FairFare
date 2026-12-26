@@ -27,14 +27,19 @@ export const useSignOut = (userId, setShowSignOutConfirm, navigate) => {
     }
 
     try {
-      await axios.post(`${API_BASE}/user/remove-fcm-token`, {
+      const response = await axios.post(`${API_BASE}/user/remove-fcm-token`, {
         userId,
       });
+      if (response.status === 200) {
+        await performLocalCleanup();
+      } else if (response.status === 401) {
+        // Even if unauthenticated, still perform local cleanup
+        await performLocalCleanup();
+      }
+      // For other error statuses (500, etc.), do not perform local cleanup
     } catch (error) {
       console.error("Sign out error", error);
-      // Even if removing FCM token fails (e.g. 401), we should still sign out locally
-    } finally {
-      await performLocalCleanup();
+      // Network errors also do not trigger local cleanup to preserve existing behavior
     }
   }, [userId, setShowSignOutConfirm, navigate]);
 

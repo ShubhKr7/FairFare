@@ -19,7 +19,7 @@
 //   - The `sub` claim equals the userId passed in (as a string; numbers coerce).
 //   - The algorithm is HS256 (auth.js rejects anything else).
 //   - The header carries issuer/audience matching what auth.js verifies.
-//   - exp is 7 days after issue by default, and honors JWT_EXPIRES_IN.
+//   - exp is 365 days after issue by default, and honors JWT_EXPIRES_IN.
 //   - Round-trip: a token signed here verifies with auth.js's verify options.
 //
 // WHAT IT WILL NOT TEST
@@ -81,12 +81,12 @@ describe("signAccessToken", () => {
     expect(numeric.sub).toBe("42");
   });
 
-  test("expires 7 days after issue when JWT_EXPIRES_IN is unset", () => {
+  test("expires 365 days after issue when JWT_EXPIRES_IN is unset", () => {
     const prev = process.env.JWT_EXPIRES_IN;
     try {
       delete process.env.JWT_EXPIRES_IN;
       const payload = jwt.decode(signAccessToken("u1"));
-      expect(payload.exp - payload.iat).toBe(7 * 24 * 60 * 60);
+      expect(payload.exp - payload.iat).toBe(365 * 24 * 60 * 60);
     } finally {
       if (prev !== undefined) process.env.JWT_EXPIRES_IN = prev;
     }

@@ -146,6 +146,7 @@ const {
   forgotPassword,
   verifyForgotPassword,
   changePassword,
+  logout,
   getUpdatedFriendBalances,
   getUsernames,
   uploadProfilePhoto,
@@ -1207,6 +1208,28 @@ describe("user controller — integration", () => {
       const isValidNew = await updatedUser.comparePassword("NewPassword456!");
       expect(isValidOld).toBe(false);
       expect(isValidNew).toBe(true);
+    });
+  });
+
+  // =================================================================
+  // logout
+  // =================================================================
+  describe("logout", () => {
+    test("returns 401 when req.user is missing", async () => {
+      const res = makeRes();
+      await logout({ user: null }, res);
+      expect(res._status).toBe(401);
+    });
+
+    test("returns 200 and sets sessionResetAt to revoke earlier tokens", async () => {
+      const user = await User.create({ username: "logoutuser", email: "logout@test.com", password: "Password123!" });
+      const res = makeRes();
+      await logout({ user: { id: user._id } }, res);
+      expect(res._status).toBe(200);
+      expect(res._body.message).toBe("Logged out.");
+
+      const updatedUser = await User.findById(user._id);
+      expect(updatedUser.sessionResetAt).toBeInstanceOf(Date);
     });
   });
 

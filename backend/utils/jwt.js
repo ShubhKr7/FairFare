@@ -9,7 +9,7 @@ export const signAccessToken = (userId) => {
     process.env.JWT_SECRET,
     {
       algorithm: "HS256",
-      expiresIn: process.env.JWT_EXPIRES_IN || "7d",
+      expiresIn: process.env.JWT_EXPIRES_IN || "365d",
       issuer: process.env.JWT_ISSUER,
       audience: process.env.JWT_AUDIENCE,
     }

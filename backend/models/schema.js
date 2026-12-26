@@ -104,6 +104,7 @@ const userSchema = new mongoose.Schema(
     profilePhotoUrl: { type: String, default: null }, // secure_url from Cloudinary
     profilePhotoId: { type: String, default: null }, // public_id used for deletion
     lastActive: { type: Date, default: null },
+    sessionResetAt: { type: Date, default: null }, // set on logout/password change; tokens issued before this are revoked
     appLockEnabled: { type: Boolean, default: false },
     appLockCredentialId: { type: String, default: null },
     appLockPinEnc: { type: String, default: null }, // Encrypted PIN

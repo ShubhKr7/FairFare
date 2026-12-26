@@ -121,8 +121,8 @@ describe("useSignOut controller", () => {
     });
   });
 
-  describe("handleSignOut (FCM token removal fails)", () => {
-    it("returns an error when the endpoint responds non-200", async () => {
+  describe("handleSignOut (server calls fail — best-effort)", () => {
+    it("still signs out locally when the endpoints respond non-200", async () => {
       axios.post.mockResolvedValue({ status: 500 });
       const { result } = setupHook();
 
@@ -131,16 +131,18 @@ describe("useSignOut controller", () => {
         out = await result.current.handleSignOut();
       });
 
-      expect(out).toEqual({
-        ok: false,
-        error: "Error signing out. Please try again.",
-      });
-      // No auth cleanup happens when the token removal fails
-      expect(Cookies.remove).not.toHaveBeenCalled();
-      expect(navigate).not.toHaveBeenCalled();
+      // A server failure never blocks local sign out
+      expect(out).toEqual({ ok: true, message: "Signed out successfully" });
+      expect(axios.post).toHaveBeenCalledWith(
+        expect.stringContaining("/user/logout"),
+        {},
+        expect.anything()
+      );
+      expect(Cookies.remove).toHaveBeenCalledWith("id");
+      expect(navigate).toHaveBeenCalledWith("/");
     });
 
-    it("returns an error when the endpoint rejects", async () => {
+    it("still signs out locally when the endpoints reject", async () => {
       axios.post.mockRejectedValue(new Error("Network error"));
       const { result } = setupHook();
 
@@ -149,10 +151,9 @@ describe("useSignOut controller", () => {
         out = await result.current.handleSignOut();
       });
 
-      expect(out).toEqual({
-        ok: false,
-        error: "Error signing out. Please try again.",
-      });
+      expect(out).toEqual({ ok: true, message: "Signed out successfully" });
+      expect(Cookies.remove).toHaveBeenCalledWith("id");
+      expect(navigate).toHaveBeenCalledWith("/");
     });
   });
 
@@ -166,12 +167,13 @@ describe("useSignOut controller", () => {
       });
 
       expect(setShowSignOutConfirm).toHaveBeenCalledWith(false);
-      expect(axios.post).toHaveBeenCalledTimes(1);
+      // Two server calls: session revoke + FCM token removal
+      expect(axios.post).toHaveBeenCalledTimes(2);
       expect(navigate).toHaveBeenCalledWith("/");
       expect(out).toEqual({ ok: true, message: "Signed out successfully" });
     });
 
-    it("propagates the sign out error result", async () => {
+    it("signs out locally even when the server responds non-200", async () => {
       axios.post.mockResolvedValue({ status: 500 });
       const { result } = setupHook();
 
@@ -181,10 +183,7 @@ describe("useSignOut controller", () => {
       });
 
       expect(setShowSignOutConfirm).toHaveBeenCalledWith(false);
-      expect(out).toEqual({
-        ok: false,
-        error: "Error signing out. Please try again.",
-      });
+      expect(out).toEqual({ ok: true, message: "Signed out successfully" });
     });
   });
 

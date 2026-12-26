@@ -24,11 +24,15 @@
 //   - Invalid token (signature/alg/issuer)   -> 401 "Invalid token"
 //   - Malformed request (no req object)      -> 401 "Invalid token"
 //   - lastActive DB write fails              -> error swallowed, next() still called
+//   - sessionResetAt newer than token iat    -> 401 "Session expired..." (revoked)
+//   - sessionResetAt older than token iat    -> next() (re-login survived a signout)
+//   - session lookup DB write fails          -> fail-open, next() still called
 //
 // MOCKING STRATEGY
 //   - models/schema.js: User.findByIdAndUpdate is a fire-and-forget DB write
-//     on every authenticated request, so the model is mocked to keep the
-//     test fast and DB-free.
+//     on every authenticated request, and User.findById is a synchronous
+//     (awaited) session-revocation lookup. Both are mocked to keep the test
+//     fast and DB-free.
 //   - jsonwebtoken: verify is a jest.fn() each test controls, so expired /
 //     invalid / no-payload paths are deterministic without clock or signature
 //     fiddling. sign returns a stable fake token, so signAccessToken()
@@ -45,12 +49,23 @@ import { jest, expect, describe, test } from "@jest/globals";
 const signImpl = jest.fn((payload) => `fake-token-${payload?.sub ?? "anonymous"}`);
 const verifyImpl = jest.fn();
 
+// User mock: findByIdAndUpdate is the fire-and-forget lastActive write;
+// findById().select() is the awaited session-revocation lookup. `sessionDoc`
+// is what the revocation lookup resolves to; set it per test.
+let sessionDoc = null;
+const mockUser = {
+  findByIdAndUpdate: jest.fn().mockResolvedValue({}),
+  findById: jest.fn().mockReturnValue({
+    select: () => Promise.resolve(sessionDoc),
+  }),
+};
+
 await jest.unstable_mockModule("jsonwebtoken", () => ({
   default: { sign: signImpl, verify: verifyImpl },
 }));
 
 await jest.unstable_mockModule("../../../models/schema.js", () => ({
-  User: { findByIdAndUpdate: jest.fn().mockResolvedValue({}) },
+  User: mockUser,
 }));
 
 const { signAccessToken } = await import("../../../utils/jwt.js");
@@ -64,6 +79,7 @@ describe("auth middleware", () => {
 
   beforeEach(() => {
     next = jest.fn();
+    sessionDoc = null;
   });
 
   const buildReq = (headers = {}) => ({ headers: { id: "", ...headers } });
@@ -224,5 +240,54 @@ describe("auth middleware", () => {
       expect.any(Error)
     );
     consoleSpy.mockRestore();
+  });
+
+  // --- Session revocation (explicit signout / password change) ---------------
+
+  test("401 'Session expired' when the session was reset after the token issued", async () => {
+    // Token was issued at iat (seconds). sessionResetAt (ms) is LATER -> the
+    // user signed out / changed password after this token existed, so it is
+    // revoked and must be rejected.
+    verifyImpl.mockReturnValue({ sub: USER_ID, iat: 1000 });
+    sessionDoc = { sessionResetAt: new Date(5000000) };
+    const req = buildReq({ authorization: "Bearer stale", id: USER_ID });
+    const res = makeRes();
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    await auth(req, res, next);
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(res.json).toHaveBeenCalledWith({
+      message: "Session expired. Please log in again.",
+    });
+    expect(next).not.toHaveBeenCalled();
+    // A fresh login (iat AFTER the reset) must still be allowed.
+    verifyImpl.mockReturnValue({ sub: USER_ID, iat: 6000 });
+    sessionDoc = { sessionResetAt: new Date(5000000) };
+    const req2 = buildReq({ authorization: "Bearer fresh", id: USER_ID });
+    const res2 = makeRes();
+    await auth(req2, res2, next);
+    expect(next).toHaveBeenCalled();
+  });
+
+  test("allows the token when no session reset is recorded", async () => {
+    verifyImpl.mockReturnValue({ sub: USER_ID, iat: 1000 });
+    sessionDoc = { sessionResetAt: null };
+    const req = buildReq({ authorization: "Bearer valid", id: USER_ID });
+    const res = makeRes();
+    await auth(req, res, next);
+    expect(next).toHaveBeenCalled();
+  });
+
+  test("fails open (allows) when the session-revocation lookup errors", async () => {
+    verifyImpl.mockReturnValue({ sub: USER_ID, iat: 1000 });
+    // Mongo down -> the awaited revocation lookup rejects; auth must not 401
+    // everyone, so it treats the user as not-revoked.
+    User.findById.mockReturnValue({
+      select: () => Promise.reject(new Error("db down")),
+    });
+    const req = buildReq({ authorization: "Bearer valid", id: USER_ID });
+    const res = makeRes();
+    await auth(req, res, next);
+    expect(next).toHaveBeenCalled();
+    expect(res.status).not.toHaveBeenCalled();
   });
 });

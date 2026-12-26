@@ -24,10 +24,24 @@ export const useSignOut = (setShowSignOutConfirm, navigate) => {
   }, [navigate]);
 
   const removeFcmToken = useCallback(async (userId) => {
-    const response = await axios.post(`${API_BASE}/user/remove-fcm-token`, {
-      userId: userId,
-    });
-    return response.status === 200;
+    const response = await axios
+      .post(`${API_BASE}/user/remove-fcm-token`, { userId: userId })
+      .catch(() => null);
+    return response?.status === 200;
+  }, []);
+
+  // Explicit signout: server-side revoke the long-lived JWT so it stops
+  // working even if it outlives the local cookies. Best-effort — local
+  // cleanup always runs, so the user is never stuck.
+  const revokeSession = useCallback(async () => {
+    const token = Cookies.get("authToken");
+    const id = Cookies.get("id");
+    if (!token) return;
+    await axios
+      .post(`${API_BASE}/user/logout`, {}, {
+        headers: { Authorization: `Bearer ${token}`, id: String(id) },
+      })
+      .catch(() => {});
   }, []);
 
   const handleSignOut = useCallback(async () => {
@@ -40,16 +54,17 @@ export const useSignOut = (setShowSignOutConfirm, navigate) => {
     }
 
     try {
-      const success = await removeFcmToken(userId);
-      if (success) {
-        await clearAuth(userId);
-        return { ok: true, message: "Signed out successfully" };
-      }
+      await revokeSession();
+      await removeFcmToken(userId);
+      await clearAuth(userId);
+      return { ok: true, message: "Signed out successfully" };
     } catch (error) {
       console.error("Sign out error", error);
+      // Server call failed — still clear local state so the user can get out.
+      await clearAuth(userId);
+      return { ok: false, error: "Signed out locally; server session may remain." };
     }
-    return { ok: false, error: "Error signing out. Please try again." };
-  }, [clearAuth, removeFcmToken]);
+  }, [clearAuth, removeFcmToken, revokeSession]);
 
   const handleSignOutConfirm = useCallback(() => {
     setShowSignOutConfirm(false);

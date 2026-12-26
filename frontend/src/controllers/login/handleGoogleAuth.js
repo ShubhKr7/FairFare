@@ -13,10 +13,10 @@ const googleAuthErrorMessage = (error) =>
 // Persists the session cookies. Note: the secure flag is disabled in
 // development (HTTP) to allow cookies over localhost.
 const storeAuthCookies = (id, token) => {
-  if (id) Cookies.set("id", id, { expires: 7 });
+  if (id) Cookies.set("id", id, { expires: 365 });
   if (token) {
     Cookies.set("authToken", token, {
-      expires: 7,
+      expires: 365,
       secure: !import.meta.env.DEV,
       sameSite: "strict",
     });

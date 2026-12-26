@@ -117,6 +117,7 @@ const ChangePassword = () => {
       );
       if (response.status === 200) {
         Cookies.remove("id");
+        Cookies.remove("authToken");
         Cookies.remove("last4");
         // Don't clear localStorage completely - preserve app lock settings
         localStorage.removeItem("user");

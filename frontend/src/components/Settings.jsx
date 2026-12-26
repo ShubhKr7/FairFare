@@ -225,6 +225,18 @@ const Settings = () => {
   };
 
   const handleSignOut = async () => {
+    // Server-side revoke the long-lived JWT (best-effort; local cleanup
+    // below always runs so the user is never stuck).
+    const revoke = async () => {
+      const token = Cookies.get("authToken");
+      if (!token) return;
+      await axios
+        .post(`${API_BASE}/user/logout`, {}, {
+          headers: { Authorization: `Bearer ${token}`, id: String(Cookies.get("id")) },
+        })
+        .catch(() => {});
+    };
+
     if (!navigator.onLine) {
       await clearDashboardSnapshot(userId);
       Cookies.remove("id");
@@ -238,6 +250,7 @@ const Settings = () => {
       return;
     }
     try {
+      await revoke();
       const response = await axios.post(`${API_BASE}/user/remove-fcm-token`, {
         userId,
       });
@@ -254,7 +267,17 @@ const Settings = () => {
       }
     } catch (error) {
       console.error("Sign out error", error);
-      toast.error("Error signing out. Please try again.");
+      // Still clear local state so the user can sign out even if the server
+      // call (FCM removal) failed.
+      await clearDashboardSnapshot(userId);
+      Cookies.remove("id");
+      Cookies.remove("authToken");
+      Cookies.remove("last4");
+      clearAppLock();
+      localStorage.removeItem("user");
+      setShowSignOutConfirm(false);
+      navigate("/");
+      toast.success("Signed out locally; server session may remain.");
     }
   };
 

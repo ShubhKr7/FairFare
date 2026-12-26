@@ -221,6 +221,9 @@ const AppLockGate = ({ children }) => {
     setAttempting(true);
     setError("");
     try {
+      // Server-side revoke the long-lived JWT (best-effort — local cleanup
+      // below always runs so the user is never stuck).
+      await api.post("/user/logout").catch(() => {});
       // Clear app lock state
       await disableAppLock();
       clearAppLock();

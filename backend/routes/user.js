@@ -12,6 +12,7 @@ import {
   updateFriendBalance,
   getUpdatedFriendBalances,
   changePassword,
+  logout,
   setFcmToken,
   getUsernames,
   sendFriendRequest,
@@ -55,6 +56,7 @@ router.post("/friend-requests/send", auth, sendFriendRequest);
 router.post("/friend-requests/respond", auth, respondToFriendRequest);
 router.post("/update-friend-balance", auth, updateFriendBalance);
 router.post("/change-password", changePassword);
+router.post("/logout", auth, logout);
 router.post("/get-updated-friend-balances", auth, getUpdatedFriendBalances);
 router.post("/set-fcm-token", setFcmToken);
 router.post('/remove-fcm-token', removeFcmToken);

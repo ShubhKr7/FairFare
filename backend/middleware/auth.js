@@ -1,6 +1,12 @@
 import jwt from "jsonwebtoken";
 import { User } from "../models/schema.js";
 
+// A token is revoked once its user has an explicit signout / password change
+// recorded after the token was issued. `user` may be null (DB down or unknown
+// id) -> treat as not revoked so a Mongo outage never locks everyone out.
+const isSessionRevoked = (user, tokenIat) =>
+  Boolean(user?.sessionResetAt) && new Date(user.sessionResetAt).getTime() > tokenIat * 1000;
+
 export const auth = async (req, res, next) => {
   try {
     const authHeader = req.headers.authorization || "";
@@ -28,6 +34,17 @@ export const auth = async (req, res, next) => {
     req.user = {
       id: payload.sub,
     };
+
+    // Reject tokens issued before an explicit signout / password change.
+    // DB failure is swallowed (fail-open) so a Mongo outage keeps the app up.
+    const user = await User.findById(payload.sub)
+      .select("sessionResetAt")
+      .catch(() => null);
+    if (isSessionRevoked(user, payload.iat)) {
+      return res
+        .status(401)
+        .json({ message: "Session expired. Please log in again." });
+    }
 
     // Update lastActive timestamp (fire and forget)
     User.findByIdAndUpdate(payload.sub, { lastActive: new Date() }).catch((err) =>

@@ -151,13 +151,13 @@ describe("useHandleLoginSubmit", () => {
         { email: "user@example.com", password: "secret" }
       );
       expect(cookieSetMock).toHaveBeenCalledWith("id", "user_123", {
-        expires: 7,
+        expires: 365,
       });
       expect(cookieSetMock).toHaveBeenCalledWith(
         "authToken",
         "jwt-token",
         expect.objectContaining({
-          expires: 7,
+          expires: 365,
           secure: expect.any(Boolean),
           sameSite: "strict",
         })
@@ -189,7 +189,7 @@ describe("useHandleLoginSubmit", () => {
 
       expect(cookieSetMock).toHaveBeenCalledTimes(1);
       expect(cookieSetMock).toHaveBeenCalledWith("id", "user_123", {
-        expires: 7,
+        expires: 365,
       });
       expect(navigate).toHaveBeenCalledWith("/dash");
     });

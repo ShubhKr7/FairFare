@@ -61,12 +61,12 @@ const ForgotPassword = () => {
         const { user, token } = response.data;
         if (token) {
           Cookies.set("authToken", token, {
-            expires: 7,
+            expires: 365,
             secure: true,
             sameSite: "strict",
           });
         }
-        Cookies.set("id", user._id, { expires: 7 });
+        Cookies.set("id", user._id, { expires: 365 });
         localStorage.setItem("user", JSON.stringify({ user: user }));
         // Redirect to profile page
         navigate("/profile");

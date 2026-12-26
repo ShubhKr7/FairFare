@@ -31,10 +31,10 @@ export const useHandleLoginSubmit = (
   // Persists the session cookies. Note: the secure flag is disabled in
   // development (HTTP) to allow cookies over localhost.
   const storeSessionCookies = (user, token) => {
-    Cookies.set("id", user._id, { expires: 7 });
+    Cookies.set("id", user._id, { expires: 365 });
     if (token) {
       Cookies.set("authToken", token, {
-        expires: 7,
+        expires: 365,
         secure: !import.meta.env.DEV,
         sameSite: "strict",
       });

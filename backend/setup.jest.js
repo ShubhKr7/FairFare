@@ -50,7 +50,7 @@ process.env.MONGO_URI =
 process.env.JWT_SECRET = process.env.JWT_SECRET || "fairfare-test-secret-do-not-commit";
 process.env.JWT_ISSUER = process.env.JWT_ISSUER || "fairfare-test";
 process.env.JWT_AUDIENCE = process.env.JWT_AUDIENCE || "fairfare-test-app";
-process.env.JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "7d";
+process.env.JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "365d";
 
 // firebaseAdmin.js does JSON.parse(this) at import AND calls
 // admin.credential.cert(...), which validates the shape. An empty object

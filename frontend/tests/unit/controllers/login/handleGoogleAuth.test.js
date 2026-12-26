@@ -143,13 +143,13 @@ describe("useHandleGoogleAuth", () => {
         idToken: "firebase-id-token",
       });
       expect(cookieSetMock).toHaveBeenCalledWith("id", "user_123", {
-        expires: 7,
+        expires: 365,
       });
       expect(cookieSetMock).toHaveBeenCalledWith(
         "authToken",
         "jwt-token",
         expect.objectContaining({
-          expires: 7,
+          expires: 365,
           secure: expect.any(Boolean),
           sameSite: "strict",
         })
@@ -179,7 +179,7 @@ describe("useHandleGoogleAuth", () => {
       expect(cookieSetMock).toHaveBeenCalledWith(
         "authToken",
         "jwt-token",
-        expect.objectContaining({ expires: 7 })
+        expect.objectContaining({ expires: 365 })
       );
       expect(navigate).toHaveBeenCalledWith("/dash");
     });
@@ -199,7 +199,7 @@ describe("useHandleGoogleAuth", () => {
 
       expect(cookieSetMock).toHaveBeenCalledTimes(1);
       expect(cookieSetMock).toHaveBeenCalledWith("id", "user_123", {
-        expires: 7,
+        expires: 365,
       });
       expect(navigate).toHaveBeenCalledWith("/dash");
     });

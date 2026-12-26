@@ -1904,6 +1904,11 @@ const changePassword = async (req, res) => {
     // Set the new password. The pre-save middleware in your schema will hash it.
     user.password = newPassword;
 
+    // Revocation: every token issued before now is invalidated. The client
+    // (changePassword.jsx) clears its local cookies too; this kills other
+    // devices/tabs holding the same long-lived JWT.
+    user.sessionResetAt = new Date();
+
     // Save the updated user document
     await user.save();
 
@@ -2494,6 +2499,27 @@ const updateAppLockSettings = async (req, res) => {
   }
 };
 
+/**
+ * Explicit signout: mark the user's current session revoked so any
+ * long-lived JWT they still hold (this device or others) stops working.
+ * The client clears its cookies locally; this kills the token server-side.
+ */
+const logout = async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    await User.findByIdAndUpdate(userId, { sessionResetAt: new Date() });
+
+    return res.status(200).json({ message: "Logged out." });
+  } catch (error) {
+    console.error("Error logging out:", error);
+    return res.status(500).json({ message: "Server error" });
+  }
+};
+
 export {
   sendOtp,
   userLogin,
@@ -2506,6 +2532,7 @@ export {
   userDetails,
   updateFriendBalance,
   changePassword,
+  logout,
   getUpdatedFriendBalances,
   setFcmToken,
   getUsernames,

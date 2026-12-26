@@ -301,12 +301,12 @@ const SignUp = () => {
         const { id, token } = response.data; // ✅ token expected from backend
 
         // existing behaviour: keep this
-        Cookies.set("id", id, { expires: 7 });
+        Cookies.set("id", id, { expires: 365 });
 
         // ✅ NEW: store JWT in a secure cookie (frontend-readable)
         if (token) {
           Cookies.set("authToken", token, {
-            expires: 7,
+            expires: 365,
             secure: true,
             sameSite: "strict",
           });
@@ -334,10 +334,10 @@ const SignUp = () => {
         const { id, token } = response.data;
 
         // Set cookies
-        if (id) Cookies.set("id", id, { expires: 7 });
+        if (id) Cookies.set("id", id, { expires: 365 });
         if (token) {
           Cookies.set("authToken", token, {
-            expires: 7,
+            expires: 365,
             secure: true,
             sameSite: "strict",
           });

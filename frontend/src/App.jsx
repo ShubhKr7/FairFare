@@ -33,7 +33,7 @@ import SetupProfile from "./components/SetupProfile";
 import PersonalExpense from "./pages/PersonalExpense";
 import EditPersonalTransaction from "./pages/EditPersonalTransaction";
 import ActivityPage from "./components/ActivityPage";
-import Settings from "./components/Settings";
+import Settings from "./pages/Settings";
 import ShareTarget from "./ShareTarget";
 
 const router = createBrowserRouter([

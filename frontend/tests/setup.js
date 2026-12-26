@@ -101,6 +101,8 @@ const SUPPRESSED_LOG_SIGNATURES = [
   "scrollTo",
   "Sign out",
   "Failed to sync user data",
+  "Error logging in",
+  "Google Auth Error",
 ];
 
 const isSuppressed = (msg) =>

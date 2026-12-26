@@ -55,16 +55,16 @@ router.post("/remove-friend", auth, removeFriend);
 router.post("/friend-requests/send", auth, sendFriendRequest);
 router.post("/friend-requests/respond", auth, respondToFriendRequest);
 router.post("/update-friend-balance", auth, updateFriendBalance);
-router.post("/change-password", changePassword);
+router.post("/change-password", auth, changePassword);
 router.post("/logout", auth, logout);
 router.post("/get-updated-friend-balances", auth, getUpdatedFriendBalances);
-router.post("/set-fcm-token", setFcmToken);
-router.post('/remove-fcm-token', removeFcmToken);
+router.post("/set-fcm-token", auth, setFcmToken);
+router.post('/remove-fcm-token', auth, removeFcmToken);
 router.post("/all-expenses", auth, getAllExpensesForUser);
 router.post("/top-categories", auth, getTopCategoriesForUser);
 router.post("/subcategories", auth, getSubCategoriesForUser);
 router.post("/expenses-by-subcategory", auth, getAllExpensesForASubcategory);
-router.post("/notify", notifyFriend);
+router.post("/notify", auth, notifyFriend);
 router.post("/ai", auth, askFairFareAI);
 
 //PUT routes
@@ -90,6 +90,6 @@ router.patch("/app-lock", auth, updateAppLockSettings);
 router.get("/:id", auth, userDetails);
 
 //DELETE routes
-router.delete("/remove-friend", auth, removeFriend);
+// (remove-friend is POST /remove-friend above; the duplicate DELETE route was removed)
 
 export default router;

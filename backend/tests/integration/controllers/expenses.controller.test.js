@@ -32,9 +32,18 @@ await jest.unstable_mockModule("../../../controllers/Notifications.js", () => ({
 await jest.unstable_mockModule("../../../controllers/snapshots.js", () => ({
   applyExpenseDelete: jest.fn().mockResolvedValue(undefined),
 }));
-await jest.unstable_mockModule("../../../controllers/ai.js", () => ({
-  invalidateAICache: jest.fn(),
-}));
+// Hermetic genAI mock: the real Google Generative AI client needs
+  // GOOGLE_APPLICATION_CREDENTIALS (missing in test env). Mock getGenerativeModel()
+  // to return a stubbed model that resolves generateContent safely.
+  const mockGenAI = {
+    getGenerativeModel: jest.fn().mockImplementation(() => ({
+      generateContent: mockGenerateContent,
+    }))
+  };
+  await jest.unstable_mockModule("../../../controllers/ai.js", () => ({
+    invalidateAICache: jest.fn(),
+    genAI: mockGenAI,
+  }));
 // Hermetic Cloudinary mock: the real uploader needs CLOUDINARY_* credentials
 // (missing in the test env → "Must supply api_key"). Stub upload_stream to
 // resolve a fake secure URL instead of making a network call.

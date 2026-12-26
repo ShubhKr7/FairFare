@@ -1,6 +1,37 @@
 import jwt from "jsonwebtoken";
 import { User } from "../models/schema.js";
 
+// Throttle "last seen" writes to at most one per user every 30s.
+// The UI buckets last-seen to a few seconds anyway, so a write on the first
+// request after an idle gap is enough for a friend to flip to "Active"
+// within ~30s of them coming online — without a users write per API call.
+const LAST_ACTIVE_THROTTLE_MS = 30_000;
+export const lastActiveWrites = new Map(); // userId -> last write time (ms)
+
+// Async: throttles writes and logs DB errors without blocking the request.
+export const touchLastActive = async (userId) => {
+  const now = Date.now();
+  if (now - (lastActiveWrites.get(userId) || 0) < LAST_ACTIVE_THROTTLE_MS) return;
+  lastActiveWrites.set(userId, now);
+  // keep the map bounded: drop stale entries when it gets big
+  if (lastActiveWrites.size > 5000) {
+    for (const [id, t] of lastActiveWrites) {
+      if (now - t > 60_000) lastActiveWrites.delete(id);
+    }
+  }
+  // timestamps:false — updatedAt drives the sync/last-seen fallback;
+  // this write must not touch it
+  try {
+    await User.findByIdAndUpdate(
+      userId,
+      { $set: { lastActive: new Date(now) } },
+      { timestamps: false }
+    );
+  } catch (err) {
+    console.error("Error updating lastActive:", err);
+  }
+};
+
 // A token is revoked once its user has an explicit signout / password change
 // recorded after the token was issued. `user` may be null (DB down or unknown
 // id) -> treat as not revoked so a Mongo outage never locks everyone out.
@@ -10,7 +41,6 @@ const isSessionRevoked = (user, tokenIat) =>
 export const auth = async (req, res, next) => {
   try {
     const authHeader = req.headers.authorization || "";
-    const id = req?.headers.id;
 
     if (!authHeader.startsWith("Bearer ")) {
       return res.status(401).json({ message: "Authentication required" });
@@ -28,7 +58,7 @@ export const auth = async (req, res, next) => {
       audience: process.env.JWT_AUDIENCE,
       clockTolerance: 5, // small leeway in seconds
     });
-    if(String(id) !== String(payload?.sub)) return res.status(401).json({message: "Unauthorised"});
+    // token sub is the authoritative identity; no client-supplied id check
 
     // minimal info attached to request
     req.user = {
@@ -46,10 +76,8 @@ export const auth = async (req, res, next) => {
         .json({ message: "Session expired. Please log in again." });
     }
 
-    // Update lastActive timestamp (fire and forget)
-    User.findByIdAndUpdate(payload.sub, { lastActive: new Date() }).catch((err) =>
-      console.error("Error updating lastActive:", err)
-    );
+    // throttled "last seen" stamp (max one write per user per 30s)
+    await touchLastActive(payload.sub);
 
     return next();
   } catch (err) {

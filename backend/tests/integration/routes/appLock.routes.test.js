@@ -16,9 +16,10 @@
 //   Uses helpers/testApp.js so index.js (DB connect, port binding) is never
 //   imported. Models run against the in-memory replica set from helpers/db.js.
 //
-//   Auth: routes/user.js wires the `auth` middleware, which requires BOTH a
-//   Bearer token AND a matching `id` header. signAccessToken + the header,
-//   exactly like the rest of this test suite.
+//   Auth: routes/user.js wires the `auth` middleware, which verifies the
+//   Bearer token; the token sub is the identity (a client-supplied `id`
+//   header is ignored). signAccessToken + the header, like the rest of the
+//   test suite.
 // =============================================================================
 
 import { jest, expect, describe, test, beforeAll, afterAll, beforeEach } from "@jest/globals";
@@ -78,7 +79,7 @@ describe("app lock routes — integration (routes/user.js)", () => {
       expect(res.status).toBe(401);
     });
 
-    test("returns 401 when the id header does not match the token", async () => {
+    test("a mismatched id header is ignored — the token sub is the identity", async () => {
       const other = await User.create({
         username: "someoneelse",
         email: "other@itest.com",
@@ -86,9 +87,10 @@ describe("app lock routes — integration (routes/user.js)", () => {
       });
       const res = await request
         .get("/user/app-lock-status")
-        .set("Authorization", `Bearer ${signAccessToken(other._id.toString())}`)
-        .set("id", user._id.toString());
-      expect(res.status).toBe(401);
+        .set("Authorization", `Bearer ${signAccessToken(user._id.toString())}`)
+        .set("id", other._id.toString());
+      // the id header no longer participates in auth — the token decides
+      expect(res.status).toBe(200);
     });
 
     test("returns schema defaults for a fresh user", async () => {

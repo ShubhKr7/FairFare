@@ -30,7 +30,7 @@ const FriendsSection = ({ user }) => {
   const handleDeleteFriend = async (friendIdToDelete) => {
     if (!guardOfflineAction()) return;
     try {
-      const res = await api.delete(`${API_BASE}/user/remove-friend`, {
+      const res = await api.post(`${API_BASE}/user/remove-friend`, {
         data: {
           userId: user?._id,
           friendId: friendIdToDelete,

@@ -10,7 +10,7 @@ const HeaderSection = ({ user }) => (
     transition={{ delay: 0.25, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
   >
     <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-tr from-white/10 to-transparent border border-white/10 mb-4 shadow-lg">
-      <ShieldOff className="w-6 h-6 text-indigo-300" />
+      <ShieldOff data-testid="shield-icon" className="w-6 h-6 text-indigo-300" />
     </div>
     <h2 className="text-2xl md:text-3xl font-bold text-white tracking-tight">
       Settings

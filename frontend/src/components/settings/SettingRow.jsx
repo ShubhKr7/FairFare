@@ -39,11 +39,13 @@ const SettingRow = ({
       {subtitle && <p className="text-xs text-zinc-500 mt-0.5 truncate">{subtitle}</p>}
     </div>
     {right}
-    <ChevronRight
-      className={`w-4 h-4 shrink-0 transition-all duration-300 group-hover:translate-x-1 ${
-        danger ? "text-red-400/50 group-hover:text-red-300" : "text-zinc-600 group-hover:text-zinc-300"
-      }`}
-    />
+    {!right && (
+      <ChevronRight
+        className={`w-4 h-4 shrink-0 transition-all duration-300 group-hover:translate-x-1 ${
+          danger ? "text-red-400/50 group-hover:text-red-300" : "text-zinc-600 group-hover:text-zinc-300"
+        }`}
+      />
+    )}
   </button>
 );
 

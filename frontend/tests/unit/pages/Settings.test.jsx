@@ -1,7 +1,7 @@
 // =============================================================================
-// frontend/tests/unit/components/Settings.test.jsx
+// frontend/tests/unit/pages/Settings.test.jsx
 // -----------------------------------------------------------------------------
-// UNIT / INTEGRATION tests for frontend/src/components/Settings.jsx
+// UNIT / INTEGRATION tests for frontend/src/pages/Settings.jsx
 // Exercises the app-lock settings section (enable/disable toggle, timeout selector).
 // =============================================================================
 
@@ -74,7 +74,7 @@ vi.mock("lucide-react", () => ({
 // state must be created inside vi.hoisted to be visible to both the factory
 // and the test bodies.
 
-const { cookies, mockNavigate, mockAppLock, mockApi, mockToast } = vi.hoisted(() => {
+const { cookies, mockNavigate, mockAppLock, mockToast } = vi.hoisted(() => {
   const cookies = {};
   const mockNavigate = vi.fn();
   const mockAppLock = {
@@ -90,16 +90,11 @@ const { cookies, mockNavigate, mockAppLock, mockApi, mockToast } = vi.hoisted(()
     isPinSet: vi.fn(),
     fetchAppLockState: vi.fn(),
   };
-  const mockApi = {
-    get: vi.fn(),
-    post: vi.fn(),
-    patch: vi.fn(),
-  };
   const mockToast = {
     success: vi.fn(),
     error: vi.fn(),
   };
-  return { cookies, mockNavigate, mockAppLock, mockApi, mockToast };
+  return { cookies, mockNavigate, mockAppLock, mockToast };
 });
 
 vi.mock("js-cookie", () => ({
@@ -115,20 +110,19 @@ vi.mock("react-router-dom", () => ({
 }));
 
 vi.mock("../../../src/utils/appLock", () => mockAppLock);
-vi.mock("../../../src/utils/api", () => ({ default: mockApi }));
 vi.mock("react-hot-toast", () => ({ default: mockToast }));
 vi.mock("../../../src/utils/dashboardCache", () => ({
   clearDashboardSnapshot: vi.fn(),
 }));
 
-import Settings from "../../../src/components/Settings";
+import Settings from "../../../src/pages/Settings";
 
 function setCookies(obj) {
   for (const k of Object.keys(cookies)) delete cookies[k];
   Object.assign(cookies, obj);
 }
 
-describe("Settings component — App Lock", () => {
+describe("Settings page — App Lock", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     setCookies({ id: "user_123", authToken: "jwt_123" });

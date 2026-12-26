@@ -1,0 +1,82 @@
+import { useNavigate, useLocation } from "react-router-dom";
+
+import { useLoginStates, useLoginRedirectState } from "../hooks/login/useLoginStates";
+import {
+  useHandleScrollTop,
+  useLoginMount,
+  useHandleLoginSubmit,
+  useHandleGoogleAuth,
+} from "../controllers/login";
+import {
+  AuroraBackground,
+  BackButton,
+  LoginCard,
+} from "../components/login";
+
+/**
+ * Login page — wiring only.
+ * All state lives in hooks/login, all behaviour in controllers/login,
+ * all UI in components/login.
+ */
+const Login = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const {
+    email,
+    setEmail,
+    password,
+    setPassword,
+    showPassword,
+    toggleShowPassword,
+    loading,
+    setLoading,
+  } = useLoginStates();
+
+  const { redirectPath } = useLoginRedirectState(location);
+
+  const { handleScrollTop } = useHandleScrollTop();
+
+  useLoginMount(navigate, handleScrollTop);
+
+  const { handleSubmit } = useHandleLoginSubmit(
+    email,
+    password,
+    navigate,
+    redirectPath,
+    setLoading
+  );
+
+  const { handleGoogleAuth } = useHandleGoogleAuth(
+    navigate,
+    redirectPath,
+    setLoading
+  );
+
+  return (
+    <div className="relative min-h-screen w-full bg-[#0a0a0a] overflow-hidden flex items-center justify-center selection:bg-purple-500/30 selection:text-purple-200">
+      {/* --- BACKGROUND: The Digital Aurora --- */}
+      <AuroraBackground />
+
+      {/* --- NAVIGATION: Floating Home Button --- */}
+      <BackButton />
+
+      {/* --- MAIN CARD: The Portal --- */}
+      <LoginCard
+        formProps={{
+          onSubmit: handleSubmit,
+          email,
+          setEmail,
+          password,
+          setPassword,
+          showPassword,
+          onToggleShowPassword: toggleShowPassword,
+          loading,
+          onGoogleAuth: handleGoogleAuth,
+        }}
+      />
+    </div>
+  );
+};
+
+export default Login;

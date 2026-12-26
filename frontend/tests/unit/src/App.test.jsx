@@ -18,7 +18,7 @@ import React from "react";
 // ── Mock every module App.jsx wires into the router ─────────────────────────
 vi.mock("../../../src/components/DashBoard", () => ({ default: () => null }));
 vi.mock("../../../src/components/home", () => ({ default: () => null }));
-vi.mock("../../../src/components/login", () => ({ default: () => null }));
+vi.mock("../../../src/pages/Login", () => ({ default: () => null }));
 vi.mock("../../../src/components/signup", () => ({ default: () => null }));
 vi.mock("../../../src/components/referralSignUp", () => ({ default: () => null }));
 vi.mock("../../../src/components/features", () => ({ default: () => null }));

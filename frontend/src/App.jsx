@@ -1,7 +1,7 @@
 import { createBrowserRouter } from "react-router-dom";
 import Dashboard from "./components/DashBoard";
 import LandingPage from "./components/home";
-import LogIn from "./components/login";
+import Login from "./pages/Login";
 import SignUp from "./components/signup";
 import ReferralSignUp from "./components/referralSignUp";
 import Features from "./components/features";
@@ -251,7 +251,7 @@ path: "personal-expenses",
       },
       {
         path: "login",
-        element: <LogIn />,
+        element: <Login />,
       },
       {
         path: "",

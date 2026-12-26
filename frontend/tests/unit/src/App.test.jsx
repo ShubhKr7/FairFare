@@ -48,7 +48,7 @@ vi.mock("../../../src/components/SetupProfile", () => ({ default: () => null }))
 vi.mock("../../../src/components/PersonalExpense", () => ({ default: () => null }));
 vi.mock("../../../src/components/EditPersonalTransaction", () => ({ default: () => null }));
 vi.mock("../../../src/components/ActivityPage", () => ({ default: () => null }));
-vi.mock("../../../src/components/Settings", () => ({ default: () => null }));
+vi.mock("../../../src/pages/Settings", () => ({ default: () => null }));
 vi.mock("../../../src/AppLayout", () => ({ default: () => null }));
 vi.mock("../../../src/NotFound", () => ({ default: () => null }));
 vi.mock("../../../src/ShareTarget", () => ({ default: () => null }));

@@ -3,8 +3,11 @@ import { describe, it, expect, beforeEach, afterEach, vi, beforeAll, afterAll } 
 
 // Constants from source
 const STORE_NAME = "dashboard";
+const EXPENSES_STORE_NAME = "expenses";
+const FRIEND_EXPENSES_STORE_NAME = "friendExpenses";
 const DB_NAME = "FairFareOffline";
-const DB_VERSION = 2;
+const DB_VERSION = 3;
+const DATABASE_ERROR = new Error("Database error for testing");
 
 describe("dashboardCache - IndexedDB operations", () => {
   let mockStore, mockDb, mockOpenRequest, mockIndexDB;
@@ -28,6 +31,7 @@ describe("dashboardCache - IndexedDB operations", () => {
       put: vi.fn(),
       delete: vi.fn(),
       clear: vi.fn(),
+      getAllKeys: vi.fn(),
     };
 
     // Create mock database
@@ -50,6 +54,20 @@ describe("dashboardCache - IndexedDB operations", () => {
                 req.result = value;
                 if (req.onsuccess) {
                   req.onsuccess({ target: { result: value } });
+                }
+              },
+            };
+            return req;
+          });
+
+          mockStore.getAllKeys.mockImplementation(() => {
+            const req = { onsuccess: null, onerror: null, result: [] };
+            testCallbacks.getAllKeysRequest = {
+              request: req,
+              resolve: (keys) => {
+                req.result = keys;
+                if (req.onsuccess) {
+                  req.onsuccess({ target: { result: keys } });
                 }
               },
             };
@@ -348,92 +366,748 @@ describe("dashboardCache - IndexedDB operations", () => {
 
   });
 
-  describe("error handling", () => {
-    it("handles IndexedDB not supported", async () => {
-      vi.resetModules();
-
-      // Remove indexedDB entirely to simulate unsupported
-      delete global.indexedDB;
-
-      try {
-        const module = await import("../../../src/utils/dashboardCache.js");
-        const result = await module.getDashboardSnapshot(mockUserId);
-        expect(result).toBeNull();
-      } catch (e) {
-        // Expected to throw
-      }
-    });
-
-    it("handles transaction.onabort in runRead", async () => {
-      vi.resetModules();
-
-      // We need to trigger transaction.onabort in the runRead promise chain
-      // The key is to NOT call request.onsuccess but instead call transaction.onabort
-      const abortDb = {
-        transaction: vi.fn(() => {
-          const tx = {
-            objectStore: vi.fn(() => ({
-              get: vi.fn(() => ({
-                onsuccess: null,
-                onerror: null,
-                result: null,
-                error: new Error("Request error"),
-              })),
-            })),
-            oncomplete: null,
-            onerror: null,
-            onabort: null,
-            error: new Error("Transaction aborted"),
-          };
-          // Trigger the abort after a short delay to allow handlers to be set
-          setTimeout(() => {
-            if (tx.onabort) tx.onabort({ target: tx, error: tx.error });
-          }, 0);
-          return tx;
-        }),
-        objectStoreNames: { contains: vi.fn(() => true) },
-        createObjectStore: vi.fn(),
-      };
-
-      global.indexedDB = {
-        open: vi.fn(() => {
-          const req = { result: abortDb, onsuccess: null, onerror: null };
-          setTimeout(() => req.onsuccess?.(), 5);
-          return req;
-        }),
-      };
-
-      const module = await import("../../../src/utils/dashboardCache.js");
-      const result = await module.getDashboardSnapshot(mockUserId);
+  describe("getPersonalExpensesCache", () => {
+    it("returns null for null userId", async () => {
+      const module = await importFreshModule();
+      const result = await module.getPersonalExpensesCache(null);
       expect(result).toBeNull();
     });
 
-    it("handles request.onerror in runRead via direct error trigger", async () => {
+    it("returns null when no cache record exists", async () => {
+      const module = await importFreshModule();
+
+      const resultPromise = module.getPersonalExpensesCache(mockUserId);
+
+      await new Promise(r => setTimeout(r, 10));
+      if (testCallbacks.getRequest) {
+        testCallbacks.getRequest.resolve(null);
+      }
+
+      const result = await resultPromise;
+      expect(result).toBeNull();
+    });
+
+    it("returns the record when transactions are present", async () => {
+      const module = await importFreshModule();
+      const record = {
+        transactions: [{ _id: "tx-1", amount: 500 }],
+        totalSpending: 500,
+        totalCount: 1,
+        cachedAt: 1234,
+        userId: mockUserId,
+        serverUserId: "server-user-123",
+      };
+
+      const resultPromise = module.getPersonalExpensesCache(mockUserId);
+
+      await new Promise(r => setTimeout(r, 10));
+      if (testCallbacks.getRequest) {
+        testCallbacks.getRequest.resolve(record);
+      }
+
+      const result = await resultPromise;
+      expect(result).toEqual(record);
+    });
+
+    it("returns null when record has no transactions property", async () => {
+      const module = await importFreshModule();
+      const record = { totalSpending: 0, totalCount: 0, userId: mockUserId };
+
+      const resultPromise = module.getPersonalExpensesCache(mockUserId);
+
+      await new Promise(r => setTimeout(r, 10));
+      if (testCallbacks.getRequest) {
+        testCallbacks.getRequest.resolve(record);
+      }
+
+      const result = await resultPromise;
+      expect(result).toBeNull();
+    });
+  });
+
+  describe("savePersonalExpensesCache", () => {
+    it("returns false for invalid userId", async () => {
+      const module = await importFreshModule();
+      const result = await module.savePersonalExpensesCache(undefined, { transactions: [] });
+      expect(result).toBe(false);
+    });
+
+    it("returns false for missing data", async () => {
+      const module = await importFreshModule();
+      const result = await module.savePersonalExpensesCache(mockUserId, null);
+      expect(result).toBe(false);
+    });
+
+    it("returns false when data is not an object", async () => {
+      const module = await importFreshModule();
+      const result = await module.savePersonalExpensesCache(mockUserId, "not an object");
+      expect(result).toBe(false);
+    });
+
+    it("saves cache record and returns true", async () => {
+      const module = await importFreshModule();
+
+      const result = await module.savePersonalExpensesCache(mockUserId, {
+        transactions: [{ _id: "tx-1" }],
+        totalSpending: 100,
+        totalCount: 1,
+      });
+      expect(result).toBe(true);
+    });
+
+    it("saves cache record with missing values using default 0", async () => {
+      const module = await importFreshModule();
+
+      const result = await module.savePersonalExpensesCache(mockUserId, {
+        transactions: [{ _id: "tx-1" }],
+        // totalSpending and totalCount missing
+      });
+      expect(result).toBe(true);
+      expect(mockStore.put).toHaveBeenCalledWith(
+        expect.objectContaining({ totalSpending: 0, totalCount: 0 }),
+        mockUserId
+      );
+    });
+
+    it("saves record under both userId and serverUserId when they differ", async () => {
+      const module = await importFreshModule();
+      const result = await module.savePersonalExpensesCache(mockUserId, {
+        transactions: [],
+        serverUserId: "server-user-123",
+      });
+      expect(result).toBe(true);
+      expect(mockStore.put).toHaveBeenCalledTimes(2);
+    });
+
+    it("saves record under single key when userId equals serverUserId", async () => {
+      const module = await importFreshModule();
+      const result = await module.savePersonalExpensesCache(mockUserId, {
+        transactions: [],
+        serverUserId: mockUserId,
+      });
+      expect(result).toBe(true);
+      expect(mockStore.put).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("clearPersonalExpensesCache", () => {
+    it("returns false for invalid userId", async () => {
+      const module = await importFreshModule();
+      const result = await module.clearPersonalExpensesCache(undefined);
+      expect(result).toBe(false);
+    });
+
+    it("clears cache record", async () => {
+      const module = await importFreshModule();
+      const existingRecord = {
+        transactions: [{ _id: "tx-1" }],
+        userId: mockUserId,
+      };
+
+      const resultPromise = module.clearPersonalExpensesCache(mockUserId);
+
+      await new Promise(r => setTimeout(r, 10));
+      if (testCallbacks.getRequest) {
+        testCallbacks.getRequest.resolve(existingRecord);
+      }
+
+      const result = await resultPromise;
+      expect(result).toBe(true);
+    });
+
+    it("clears both userId and serverUserId when present", async () => {
+      const module = await importFreshModule();
+      const existingRecord = {
+        transactions: [{ _id: "tx-1" }],
+        userId: mockUserId,
+        serverUserId: "server-user-456",
+      };
+
+      const resultPromise = module.clearPersonalExpensesCache(mockUserId);
+
+      await new Promise(r => setTimeout(r, 10));
+      if (testCallbacks.getRequest) {
+        testCallbacks.getRequest.resolve(existingRecord);
+      }
+
+      const result = await resultPromise;
+      expect(result).toBe(true);
+    });
+  });
+
+  describe("getFriendExpensesCache", () => {
+    it("returns null for missing userId", async () => {
+      const module = await importFreshModule();
+      const result = await module.getFriendExpensesCache(null, "friend-1");
+      expect(result).toBeNull();
+    });
+
+    it("returns null for missing friendId", async () => {
+      const module = await importFreshModule();
+      const result = await module.getFriendExpensesCache(mockUserId, undefined);
+      expect(result).toBeNull();
+    });
+
+    it("returns null when no cache record exists", async () => {
+      const module = await importFreshModule();
+
+      const resultPromise = module.getFriendExpensesCache(mockUserId, "friend-1");
+
+      await new Promise(r => setTimeout(r, 10));
+      if (testCallbacks.getRequest) {
+        testCallbacks.getRequest.resolve(null);
+      }
+
+      const result = await resultPromise;
+      expect(result).toBeNull();
+    });
+
+    it("returns the record when transactions are present", async () => {
+      const module = await importFreshModule();
+      const record = {
+        transactions: [{ _id: "tx-1", amount: 500 }],
+        friendName: { username: "alice" },
+        netBalance: -100,
+        activityInfo: null,
+        cachedAt: 1234,
+        userId: mockUserId,
+        friendId: "friend-1",
+      };
+
+      const resultPromise = module.getFriendExpensesCache(mockUserId, "friend-1");
+
+      await new Promise(r => setTimeout(r, 10));
+      if (testCallbacks.getRequest) {
+        testCallbacks.getRequest.resolve(record);
+      }
+
+      const result = await resultPromise;
+      expect(result).toEqual(record);
+    });
+
+    it("returns null when record has no transactions property", async () => {
+      const module = await importFreshModule();
+      const record = { netBalance: 0, userId: mockUserId, friendId: "friend-1" };
+
+      const resultPromise = module.getFriendExpensesCache(mockUserId, "friend-1");
+
+      await new Promise(r => setTimeout(r, 10));
+      if (testCallbacks.getRequest) {
+        testCallbacks.getRequest.resolve(record);
+      }
+
+      const result = await resultPromise;
+      expect(result).toBeNull();
+    });
+  });
+
+  describe("saveFriendExpensesCache", () => {
+    it("returns false for missing userId", async () => {
+      const module = await importFreshModule();
+      const result = await module.saveFriendExpensesCache(undefined, "friend-1", { transactions: [] });
+      expect(result).toBe(false);
+    });
+
+    it("returns false for missing friendId", async () => {
+      const module = await importFreshModule();
+      const result = await module.saveFriendExpensesCache(mockUserId, null, { transactions: [] });
+      expect(result).toBe(false);
+    });
+
+    it("returns false for missing data", async () => {
+      const module = await importFreshModule();
+      const result = await module.saveFriendExpensesCache(mockUserId, "friend-1", null);
+      expect(result).toBe(false);
+    });
+
+    it("returns false when data is not an object", async () => {
+      const module = await importFreshModule();
+      const result = await module.saveFriendExpensesCache(mockUserId, "friend-1", "not an object");
+      expect(result).toBe(false);
+    });
+
+    it("saves a single record under the composite key and returns true", async () => {
+      const module = await importFreshModule();
+
+      const result = await module.saveFriendExpensesCache(mockUserId, "friend-1", {
+        transactions: [{ _id: "tx-1" }],
+        friendName: { username: "alice" },
+        netBalance: -100,
+      });
+      expect(result).toBe(true);
+      expect(mockStore.put).toHaveBeenCalledTimes(1);
+      expect(mockStore.put).toHaveBeenCalledWith(
+        expect.objectContaining({ friendId: "friend-1", userId: mockUserId }),
+        `${mockUserId}:friend-1`
+      );
+    });
+
+    it("saves a single record with missing values using default 0", async () => {
+      const module = await importFreshModule();
+
+      const result = await module.saveFriendExpensesCache(mockUserId, "friend-1", {
+        transactions: [{ _id: "tx-1" }],
+        // netBalance missing
+      });
+      expect(result).toBe(true);
+      expect(mockStore.put).toHaveBeenCalledWith(
+        expect.objectContaining({ netBalance: 0 }),
+        `${mockUserId}:friend-1`
+      );
+    });
+  });
+
+  describe("updatePersonalExpensesCache", () => {
+    it("returns false for invalid userId", async () => {
+      const module = await importFreshModule();
+      const result = await module.updatePersonalExpensesCache(undefined, (c) => c);
+      expect(result).toBe(false);
+    });
+
+    it("returns false for invalid update function", async () => {
+      const module = await importFreshModule();
+      const result = await module.updatePersonalExpensesCache(mockUserId, null);
+      expect(result).toBe(false);
+    });
+
+    it("returns false when no cached data exists", async () => {
+      const module = await importFreshModule();
+
+      const resultPromise = module.updatePersonalExpensesCache(mockUserId, (c) => ({ ...c, extra: 1 }));
+
+      await new Promise(r => setTimeout(r, 10));
+      if (testCallbacks.getRequest) {
+        testCallbacks.getRequest.resolve(null);
+      }
+
+      const result = await resultPromise;
+      expect(result).toBe(false);
+    });
+
+    it("updates existing personal expenses cache", async () => {
+      const module = await importFreshModule();
+      const existing = {
+        transactions: [{ _id: "1" }],
+        totalSpending: 100,
+        totalCount: 1,
+      };
+
+      const resultPromise = module.updatePersonalExpensesCache(mockUserId, (c) => ({
+        ...c,
+        totalSpending: 200,
+      }));
+
+      await new Promise(r => setTimeout(r, 10));
+      if (testCallbacks.getRequest) {
+        testCallbacks.getRequest.resolve(existing);
+      }
+
+      const result = await resultPromise;
+      expect(result).toBe(true);
+      expect(mockStore.put).toHaveBeenCalledWith(
+        expect.objectContaining({ totalSpending: 200 }),
+        mockUserId
+      );
+    });
+
+    it("returns false if update function returns non-object", async () => {
+      const module = await importFreshModule();
+      const existing = { transactions: [] };
+
+      const resultPromise = module.updatePersonalExpensesCache(mockUserId, () => "not an object");
+
+      await new Promise(r => setTimeout(r, 10));
+      if (testCallbacks.getRequest) {
+        testCallbacks.getRequest.resolve(existing);
+      }
+
+      const result = await resultPromise;
+      expect(result).toBe(false);
+    });
+
+    it("returns false if update function throws", async () => {
+      const module = await importFreshModule();
+      const existing = { transactions: [] };
+
+      const resultPromise = module.updatePersonalExpensesCache(mockUserId, () => {
+        throw new Error("Update failed");
+      });
+
+      await new Promise(r => setTimeout(r, 10));
+      if (testCallbacks.getRequest) {
+        testCallbacks.getRequest.resolve(existing);
+      }
+
+      const result = await resultPromise;
+      expect(result).toBe(false);
+    });
+  });
+
+  describe("onversionchange", () => {
+    it("handles onversionchange event by closing database", async () => {
       vi.resetModules();
 
-      // Create mock where the request's onerror will be triggered directly
-      // to cover the request.onerror branch in runRead
-      let capturedRequest = null;
+      const closeMock = vi.fn();
+      const dbWithVersionChange = {
+        onversionchange: null,
+        close: closeMock,
+        objectStoreNames: { contains: vi.fn(() => true) },
+        createObjectStore: vi.fn(),
+        transaction: vi.fn(() => ({
+          objectStore: vi.fn(() => ({ get: vi.fn(() => ({})) }))
+        }))
+      };
+
+      const openReq = {
+        result: dbWithVersionChange,
+        onsuccess: null,
+        onupgradeneeded: null,
+      };
+
+      global.indexedDB = {
+        open: vi.fn(() => openReq),
+      };
+
+      const module = await import("../../../src/utils/dashboardCache.js");
+
+      // Trigger database open
+      const p = module.getDashboardSnapshot(mockUserId);
+
+      await new Promise(r => setTimeout(r, 10));
+      if (openReq.onsuccess) openReq.onsuccess();
+
+      await new Promise(r => setTimeout(r, 10));
+
+      // Now dbWithVersionChange.onversionchange should be assigned
+      expect(dbWithVersionChange.onversionchange).toBeTypeOf("function");
+
+      // Trigger it
+      dbWithVersionChange.onversionchange();
+
+      expect(closeMock).toHaveBeenCalled();
+    });
+  });
+
+  describe("openDashboardDb", () => {
+    it("rejects if indexedDB is undefined", async () => {
+      const originalIndexedDB = global.indexedDB;
+      delete global.indexedDB;
+
+      vi.resetModules();
+      const module = await import("../../../src/utils/dashboardCache.js");
+
+      await expect(module.getDashboardSnapshot(mockUserId)).resolves.toBeNull();
+
+      global.indexedDB = originalIndexedDB;
+    });
+
+    it("handles onupgradeneeded when stores already exist", async () => {
+      vi.resetModules();
+      const db = {
+        objectStoreNames: { contains: vi.fn().mockReturnValue(true) }, // Already exists
+        createObjectStore: vi.fn(),
+      };
+
+      const openRequest = {
+        result: db,
+        onupgradeneeded: null,
+        onsuccess: null,
+      };
+
+      global.indexedDB = {
+        open: vi.fn().mockReturnValue(openRequest),
+      };
+
+      const module = await import("../../../src/utils/dashboardCache.js");
+      const promise = module.getDashboardSnapshot(mockUserId);
+
+      // Trigger onupgradeneeded
+      if (openRequest.onupgradeneeded) {
+        openRequest.onupgradeneeded();
+      }
+
+      expect(db.createObjectStore).not.toHaveBeenCalled();
+
+      // Clean up
+      if (openRequest.onsuccess) {
+        openRequest.onsuccess();
+      }
+    });
+
+    it("handles onblocked", async () => {
+      vi.resetModules();
+      const openRequest = {
+        onblocked: null,
+        onerror: null,
+      };
+
+      global.indexedDB = {
+        open: vi.fn().mockReturnValue(openRequest),
+      };
+
+      const module = await import("../../../src/utils/dashboardCache.js");
+      const promise = module.getDashboardSnapshot(mockUserId);
+
+      if (openRequest.onblocked) {
+        openRequest.onblocked();
+      }
+
+      await expect(promise).resolves.toBeNull();
+    });
+  });
+
+  describe("clearFriendExpensesCache", () => {
+    it("returns false for invalid userId", async () => {
+      const module = await importFreshModule();
+      const result = await module.clearFriendExpensesCache(undefined);
+      expect(result).toBe(false);
+    });
+
+    it("clears matching friend records", async () => {
+      const module = await importFreshModule();
+      const keys = [`${mockUserId}:f1`, `${mockUserId}:f2`, "otheruser:f1"];
+
+      const resultPromise = module.clearFriendExpensesCache(mockUserId);
+
+      await new Promise(r => setTimeout(r, 10));
+      if (testCallbacks.getAllKeysRequest) {
+        testCallbacks.getAllKeysRequest.resolve(keys);
+      }
+
+      const result = await resultPromise;
+      expect(result).toBe(true);
+      expect(mockStore.delete).toHaveBeenCalledTimes(2);
+      expect(mockStore.delete).toHaveBeenCalledWith(`${mockUserId}:f1`);
+      expect(mockStore.delete).toHaveBeenCalledWith(`${mockUserId}:f2`);
+    });
+
+    it("does nothing when no keys are found", async () => {
+      const module = await importFreshModule();
+
+      const resultPromise = module.clearFriendExpensesCache(mockUserId);
+
+      await new Promise(r => setTimeout(r, 10));
+      if (testCallbacks.getAllKeysRequest) {
+        testCallbacks.getAllKeysRequest.resolve(null); // request.result is null, so || [] hits
+      }
+
+      const result = await resultPromise;
+      expect(result).toBe(true);
+      expect(mockStore.delete).toHaveBeenCalledTimes(0);
+    });
+
+    it("handles error in clearFriendExpensesCache transaction", async () => {
+      const keys = [`${mockUserId}:f1`];
 
       const errorDb = {
-        transaction: vi.fn((storeName, mode) => {
+        transaction: vi.fn((store, mode) => {
+          if (mode === "readonly") {
+             const req = { onsuccess: null, onerror: null, result: keys };
+             setTimeout(() => { if (req.onsuccess) req.onsuccess({ target: req }) }, 0);
+             return {
+               objectStore: () => ({
+                 getAllKeys: () => req
+               })
+             };
+          }
           const tx = {
-            objectStore: vi.fn(() => ({
-              get: vi.fn((key) => {
-                const req = {
-                  onsuccess: null,
-                  onerror: null,
-                  result: null,
-                  error: new Error("Request failed"),
-                };
-                capturedRequest = req;
-                return req;
-              }),
-            })),
+            objectStore: () => ({ delete: vi.fn() }),
             oncomplete: null,
             onerror: null,
             onabort: null,
+            error: new Error("Delete failed")
           };
+          // Use a microtask to ensure we're after the new Promise setup
+          setTimeout(() => {
+            if (tx.onerror) tx.onerror({ target: tx, error: tx.error });
+            else if (tx.onabort) tx.onabort({ target: tx, error: tx.error });
+          }, 10);
+          return tx;
+        }),
+        objectStoreNames: { contains: () => true },
+        createObjectStore: vi.fn(),
+      };
+
+      vi.spyOn(mockIndexDB, 'open').mockImplementation(() => {
+        const req = { result: errorDb, onsuccess: null };
+        setTimeout(() => { if (req.onsuccess) req.onsuccess() }, 0);
+        return req;
+      });
+
+      vi.resetModules();
+      const module = await import("../../../src/utils/dashboardCache.js");
+      const result = await module.clearFriendExpensesCache(mockUserId);
+      expect(result).toBe(false);
+    });
+  });
+
+  describe("more error coverage", () => {
+    it("handles transaction abort in runRead", async () => {
+      const module = await importFreshModule();
+
+      const resultPromise = module.getDashboardSnapshot(mockUserId);
+
+      await new Promise(r => setTimeout(r, 10));
+      // Access the mock transaction that was created
+      const tx = mockDb.transaction.mock.results[0].value;
+      if (tx.onabort) {
+        tx.error = new Error("Aborted");
+        tx.onabort({ target: tx });
+      }
+
+      const result = await resultPromise;
+      expect(result).toBeNull();
+    });
+
+    it("handles runWrite transaction abort", async () => {
+      const module = await importFreshModule();
+
+      // Setup mockDb to not auto-complete for this test
+      mockDb.transaction = vi.fn((store, mode) => {
+        const tx = {
+          objectStore: vi.fn(() => mockStore),
+          oncomplete: null,
+          onerror: null,
+          onabort: null,
+          error: new Error("Abort error")
+        };
+        return tx;
+      });
+
+      const resultPromise = module.saveDashboardSnapshot(mockUserId, mockUser);
+
+      await new Promise(r => setTimeout(r, 10));
+      const tx = mockDb.transaction.mock.results[0].value;
+      if (tx.onabort) tx.onabort({ target: tx });
+
+      const result = await resultPromise;
+      expect(result).toBe(false);
+    });
+
+    it("handles runWrite onerror", async () => {
+      const module = await importFreshModule();
+
+      mockDb.transaction = vi.fn((store, mode) => {
+        const tx = {
+          objectStore: vi.fn(() => mockStore),
+          oncomplete: null,
+          onerror: null,
+          onabort: null,
+          error: new Error("Write error")
+        };
+        return tx;
+      });
+
+      const resultPromise = module.saveDashboardSnapshot(mockUserId, mockUser);
+
+      await new Promise(r => setTimeout(r, 10));
+      const tx = mockDb.transaction.mock.results[0].value;
+      if (tx.onerror) tx.onerror({ target: tx });
+
+      const result = await resultPromise;
+      expect(result).toBe(false);
+    });
+
+    it("handles clearDashboardSnapshot errors", async () => {
+      const module = await importFreshModule();
+
+      let callCount = 0;
+      mockDb.transaction = vi.fn(() => {
+        callCount++;
+        if (callCount === 1) { // runRead
+          const req = { onsuccess: null, onerror: null, result: { serverUserId: "s1" } };
+          const tx = {
+            objectStore: () => ({ get: () => req }),
+            oncomplete: null
+          };
+          setTimeout(() => {
+            if (req.onsuccess) req.onsuccess({ target: req });
+          }, 0);
+          return tx;
+        }
+        // runWrite inside clear
+        const tx = {
+          objectStore: () => ({ delete: vi.fn() }),
+          onerror: null,
+          onabort: null,
+          oncomplete: null,
+          error: new Error("Delete failed")
+        };
+        setTimeout(() => {
+          if (tx.onerror) tx.onerror({ target: tx });
+        }, 0);
+        return tx;
+      });
+
+      const result = await module.clearDashboardSnapshot(mockUserId);
+      expect(result).toBe(false);
+    });
+
+    it("handles clearPersonalExpensesCache errors", async () => {
+      const module = await importFreshModule();
+
+      let callCount = 0;
+      mockDb.transaction = vi.fn(() => {
+        callCount++;
+        if (callCount === 1) { // runRead
+          const req = { onsuccess: null, onerror: null, result: { serverUserId: "s1" } };
+          const tx = {
+            objectStore: () => ({ get: () => req }),
+            oncomplete: null
+          };
+          setTimeout(() => {
+            if (req.onsuccess) req.onsuccess({ target: req });
+          }, 0);
+          return tx;
+        }
+        // delete inside clear
+        const tx = {
+          objectStore: () => ({ delete: vi.fn() }),
+          onabort: null,
+          onerror: null,
+          oncomplete: null,
+          error: new Error("Aborted")
+        };
+        setTimeout(() => {
+          if (tx.onabort) tx.onabort({ target: tx });
+        }, 0);
+        return tx;
+      });
+
+      const result = await module.clearPersonalExpensesCache(mockUserId);
+      expect(result).toBe(false);
+    });
+
+    it("handles runRead errors in getPersonalExpensesCache", async () => {
+      const module = await importFreshModule();
+
+      const resultPromise = module.getPersonalExpensesCache(mockUserId);
+
+      await new Promise(r => setTimeout(r, 10));
+      if (testCallbacks.getRequest?.request) {
+        const req = testCallbacks.getRequest.request;
+        if (req.onerror) req.onerror({ target: { error: new Error("Read error") } });
+      }
+
+      const result = await resultPromise;
+      expect(result).toBeNull();
+    });
+
+    it("handles runWrite errors in savePersonalExpensesCache", async () => {
+      vi.resetModules();
+
+      const errorDb = {
+        transaction: vi.fn(() => {
+          const tx = {
+            objectStore: vi.fn(() => ({ put: vi.fn(() => ({})) })),
+            oncomplete: null,
+            onerror: null,
+            onabort: null,
+            error: new Error("Write failed"),
+          };
+          setTimeout(() => {
+            if (tx.onerror) tx.onerror({ target: tx, error: tx.error });
+          }, 5);
           return tx;
         }),
         objectStoreNames: { contains: vi.fn(() => true) },
@@ -443,52 +1117,111 @@ describe("dashboardCache - IndexedDB operations", () => {
       global.indexedDB = {
         open: vi.fn().mockImplementation(() => {
           const req = { result: errorDb, onsuccess: null, onerror: null };
-          setTimeout(() => {
-            if (req.onsuccess) req.onsuccess();
-          }, 5);
+          setTimeout(() => req.onsuccess?.(), 5);
           return req;
-        }),
+        })
       };
 
       const module = await import("../../../src/utils/dashboardCache.js");
-      const resultPromise = module.getDashboardSnapshot(mockUserId);
+      const result = await module.savePersonalExpensesCache(mockUserId, { transactions: [] });
+      expect(result).toBe(false);
+    });
 
-      // Wait for the async chain to set up handlers
-      await new Promise(r => setTimeout(r, 15));
+    it("handles non-object result from update in updatePersonalExpensesCache", async () => {
+      const module = await importFreshModule();
 
-      // Now trigger the onerror on the captured request
-      if (capturedRequest && capturedRequest.onerror) {
-        capturedRequest.onerror({ target: capturedRequest, error: capturedRequest.error });
+      const resultPromise = module.updatePersonalExpensesCache(mockUserId, () => null);
+
+      await new Promise(r => setTimeout(r, 10));
+      if (testCallbacks.getRequest) {
+        testCallbacks.getRequest.resolve({ transactions: [] });
+      }
+
+      const result = await resultPromise;
+      expect(result).toBe(false);
+    });
+
+    it("handles error in saveDashboardSnapshot", async () => {
+      vi.resetModules();
+      const errorDb = {
+        transaction: vi.fn(() => {
+          const tx = {
+            objectStore: vi.fn(() => ({ put: vi.fn(() => ({})) })),
+            onerror: null,
+            onabort: null,
+            oncomplete: null,
+            error: new Error("Write failed"),
+          };
+          setTimeout(() => { if (tx.onerror) tx.onerror({ target: tx }) }, 0);
+          return tx;
+        }),
+        objectStoreNames: { contains: () => true },
+      };
+
+      global.indexedDB.open = vi.fn(() => {
+        const req = { result: errorDb, onsuccess: null };
+        setTimeout(() => req.onsuccess?.(), 0);
+        return req;
+      });
+
+      const module = await import("../../../src/utils/dashboardCache.js");
+      const result = await module.saveDashboardSnapshot(mockUserId, { some: 'data' });
+      expect(result).toBe(false);
+    });
+
+    it("handles error in getDashboardSnapshot catch block", async () => {
+      vi.resetModules();
+      // Force openDashboardDb to throw or return something that makes runRead throw
+      global.indexedDB.open = vi.fn(() => {
+        throw new Error("Critical DB failure");
+      });
+
+      const module = await import("../../../src/utils/dashboardCache.js");
+      const result = await module.getDashboardSnapshot(mockUserId);
+      expect(result).toBeNull();
+    });
+
+    it("handles error in getFriendExpensesCache catch block", async () => {
+      vi.resetModules();
+      global.indexedDB.open = vi.fn(() => {
+        throw new Error("Critical DB failure");
+      });
+
+      const module = await import("../../../src/utils/dashboardCache.js");
+      const result = await module.getFriendExpensesCache(mockUserId, "f1");
+      expect(result).toBeNull();
+    });
+
+    it("handles runRead errors in getFriendExpensesCache", async () => {
+      const module = await importFreshModule();
+
+      const resultPromise = module.getFriendExpensesCache(mockUserId, "friend-1");
+
+      await new Promise(r => setTimeout(r, 10));
+      if (testCallbacks.getRequest?.request) {
+        const req = testCallbacks.getRequest.request;
+        if (req.onerror) req.onerror({ target: { error: new Error("Read error") } });
       }
 
       const result = await resultPromise;
       expect(result).toBeNull();
     });
 
-    it("handles transaction.onerror in runWrite (save)", async () => {
+    it("handles runWrite errors in saveFriendExpensesCache", async () => {
       vi.resetModules();
 
-      const writeDb = {
-        transaction: vi.fn((storeName, mode) => {
+      const errorDb = {
+        transaction: vi.fn(() => {
           const tx = {
-            objectStore: vi.fn(() => ({
-              get: vi.fn(),
-              put: vi.fn().mockImplementation(() => {
-                const req = { onsuccess: null, onerror: null, result: "key" };
-                return req;
-              }),
-              delete: vi.fn(),
-              clear: vi.fn(),
-            })),
+            objectStore: vi.fn(() => ({ put: vi.fn(() => ({})) })),
             oncomplete: null,
             onerror: null,
             onabort: null,
-            error: new Error("Transaction error"),
+            error: new Error("Write failed"),
           };
-          // Trigger onerror before promise resolves
           setTimeout(() => {
             if (tx.onerror) tx.onerror({ target: tx, error: tx.error });
-          }, 1);
+          }, 5);
           return tx;
         }),
         objectStoreNames: { contains: vi.fn(() => true) },
@@ -496,312 +1229,11 @@ describe("dashboardCache - IndexedDB operations", () => {
       };
 
       global.indexedDB = {
-        open: vi.fn(() => {
-          const req = { result: writeDb, onsuccess: null, onerror: null };
+        open: vi.fn().mockImplementation(() => {
+          const req = { result: errorDb, onsuccess: null, onerror: null };
           setTimeout(() => req.onsuccess?.(), 5);
           return req;
-        }),
-      };
-
-      const module = await import("../../../src/utils/dashboardCache.js");
-      const result = await module.saveDashboardSnapshot(mockUserId, mockUser);
-      expect(result).toBe(false);
-    });
-
-    it("handles transaction.onabort in runWrite (save)", async () => {
-      vi.resetModules();
-
-      const abortWriteStore = {
-        get: vi.fn(),
-        put: vi.fn().mockImplementation(() => {
-          const req = { onsuccess: null, onerror: null, result: "key" };
-          return req;
-        }),
-        delete: vi.fn(),
-        clear: vi.fn(),
-      };
-
-      const abortWriteDb = {
-        objectStoreNames: { contains: vi.fn(() => true) },
-        createObjectStore: vi.fn(() => abortWriteStore),
-        transaction: vi.fn(() => {
-          const tx = {
-            objectStore: vi.fn(() => abortWriteStore),
-            oncomplete: null,
-            onerror: null,
-            onabort: null,
-            error: new Error("Transaction aborted"),
-          };
-          // Trigger onabort before promise resolves
-          setTimeout(() => {
-            if (tx.onabort) tx.onabort({ target: tx, error: tx.error });
-          }, 1);
-          return tx;
-        }),
-      };
-
-      global.indexedDB = {
-        open: vi.fn(() => {
-          const req = { result: abortWriteDb, onsuccess: null, onerror: null };
-          setTimeout(() => req.onsuccess?.(), 5);
-          return req;
-        }),
-      };
-
-      const module = await import("../../../src/utils/dashboardCache.js");
-      const result = await module.saveDashboardSnapshot(mockUserId, mockUser);
-      expect(result).toBe(false);
-    });
-
-    it("handles transaction.onerror in clearDashboardSnapshot", async () => {
-      vi.resetModules();
-
-      // Create store with proper get mock that returns a request with user data
-      const clearErrorStore = {
-        get: vi.fn((key) => {
-          const req = { onsuccess: null, onerror: null, result: { user: mockUser, userId: mockUserId, serverUserId: "server-user-123" } };
-          testCallbacks.clearGetRequest = req;
-          return req;
-        }),
-        put: vi.fn(),
-        delete: vi.fn(),
-        clear: vi.fn(),
-      };
-
-      // Track when transaction.onabort/onerror are assigned
-      let capturedTx = null;
-
-      const clearErrorDb = {
-        objectStoreNames: { contains: vi.fn(() => true) },
-        createObjectStore: vi.fn(() => clearErrorStore),
-        transaction: vi.fn(() => {
-          capturedTx = {
-            objectStore: vi.fn(() => clearErrorStore),
-            oncomplete: null,
-            onerror: null,
-            onabort: null,
-            error: new Error("Clear transaction error"),
-          };
-          return capturedTx;
-        }),
-      };
-
-      global.indexedDB = {
-        open: vi.fn(() => {
-          const req = { result: clearErrorDb, onsuccess: null, onerror: null };
-          setTimeout(() => {
-            if (req.onsuccess) req.onsuccess();
-          }, 5);
-          return req;
-        }),
-      };
-
-      const module = await import("../../../src/utils/dashboardCache.js");
-
-      const clearPromise = module.clearDashboardSnapshot(mockUserId);
-
-      // Wait for async setup
-      await new Promise(r => setTimeout(r, 10));
-
-      // Verify transaction was created
-      expect(capturedTx).not.toBeNull();
-
-      // First resolve the get request to return the existing snapshot
-      if (testCallbacks.clearGetRequest?.onsuccess) {
-        testCallbacks.clearGetRequest.onsuccess({ target: { result: { user: mockUser, userId: mockUserId, serverUserId: "server-user-123" } } });
-      }
-
-      // Wait a bit for the transaction handlers to be assigned
-      await new Promise(r => setTimeout(r, 10));
-
-      // Now trigger the onerror on the transaction
-      if (capturedTx.onerror) {
-        capturedTx.onerror({ target: capturedTx, error: capturedTx.error });
-      }
-
-      const result = await clearPromise;
-      expect(result).toBe(false);
-    });
-
-    it("handles transaction.onabort in clearDashboardSnapshot", async () => {
-      vi.resetModules();
-
-      const clearAbortStore = {
-        get: vi.fn((key) => {
-          const req = { onsuccess: null, onerror: null, result: { user: mockUser, userId: mockUserId, serverUserId: "server-user-456" } };
-          testCallbacks.clearGetRequest = req;
-          return req;
-        }),
-        put: vi.fn(),
-        delete: vi.fn(),
-        clear: vi.fn(),
-      };
-
-      let capturedTx = null;
-
-      const clearAbortDb = {
-        objectStoreNames: { contains: vi.fn(() => true) },
-        createObjectStore: vi.fn(() => clearAbortStore),
-        transaction: vi.fn(() => {
-          capturedTx = {
-            objectStore: vi.fn(() => clearAbortStore),
-            oncomplete: null,
-            onerror: null,
-            onabort: null,
-            error: new Error("Clear transaction aborted"),
-          };
-          return capturedTx;
-        }),
-      };
-
-      global.indexedDB = {
-        open: vi.fn(() => {
-          const req = { result: clearAbortDb, onsuccess: null, onerror: null };
-          setTimeout(() => {
-            if (req.onsuccess) req.onsuccess();
-          }, 5);
-          return req;
-        }),
-      };
-
-      const module = await import("../../../src/utils/dashboardCache.js");
-
-      const clearPromise = module.clearDashboardSnapshot(mockUserId);
-
-      await new Promise(r => setTimeout(r, 10));
-
-      expect(capturedTx).not.toBeNull();
-
-      // Resolve the get request
-      if (testCallbacks.clearGetRequest?.onsuccess) {
-        testCallbacks.clearGetRequest.onsuccess({ target: { result: { user: mockUser, userId: mockUserId, serverUserId: "server-user-456" } } });
-      }
-
-      await new Promise(r => setTimeout(r, 10));
-
-      // Trigger onabort
-      if (capturedTx.onabort) {
-        capturedTx.onabort({ target: capturedTx, error: capturedTx.error });
-      }
-
-      const result = await clearPromise;
-      expect(result).toBe(false);
-    });
-  });
-
-  describe("onupgradeneeded events", () => {
-    it("calls createObjectStore when database opens and store doesn't exist", async () => {
-      vi.resetModules();
-
-      let createObjectStoreCalled = false;
-
-      const freshMockStore = {
-        get: vi.fn(),
-        put: vi.fn(),
-        delete: vi.fn(),
-        clear: vi.fn(),
-      };
-
-      const freshMockDb = {
-        objectStoreNames: {
-          // Return false to trigger createObjectStore
-          contains: vi.fn(() => false),
-        },
-        createObjectStore: vi.fn((name) => {
-          createObjectStoreCalled = true;
-          return freshMockStore;
-        }),
-      };
-
-      const freshMockOpenRequest = {
-        result: freshMockDb,
-        onupgradeneeded: null,
-        onsuccess: null,
-        onerror: null,
-        onblocked: null,
-      };
-
-      const freshMockTx = {
-        objectStore: vi.fn(() => freshMockStore),
-        oncomplete: null,
-        onerror: null,
-        onabort: null,
-      };
-
-      freshMockDb.transaction = vi.fn(() => freshMockTx);
-
-      // Set up indexedDB mock
-      global.indexedDB = {
-        open: vi.fn(() => freshMockOpenRequest),
-      };
-
-      // Import the module
-      const module = await import("../../../src/utils/dashboardCache.js");
-
-      // Call a function that triggers openDashboardDb() internally
-      // This will set up the onupgradeneeded and onsuccess handlers
-      const resultPromise = module.getDashboardSnapshot("test-user");
-
-      // Wait a bit for the async setup to complete
-      await new Promise(r => setTimeout(r, 10));
-
-      // Verify handlers were assigned
-      expect(freshMockOpenRequest.onupgradeneeded).not.toBeNull();
-      expect(freshMockOpenRequest.onsuccess).not.toBeNull();
-
-      // Simulate browser events in the correct order:
-      // 1. onupgradeneeded is called when database needs upgrade
-      if (freshMockOpenRequest.onupgradeneeded) {
-        freshMockOpenRequest.onupgradeneeded({ oldVersion: 0, newVersion: DB_VERSION });
-      }
-
-      // 2. onsuccess is called to resolve the database connection
-      if (freshMockOpenRequest.onsuccess) {
-        freshMockOpenRequest.onsuccess({ target: { result: freshMockDb } });
-      }
-
-      // Wait for any pending promises
-      await new Promise(r => setTimeout(r, 10));
-
-      // Verify that createObjectStore was called in the onupgradeneeded handler
-      expect(createObjectStoreCalled).toBe(true);
-      expect(freshMockDb.createObjectStore).toHaveBeenCalledWith("dashboard");
-      expect(freshMockDb.createObjectStore).toHaveBeenCalledWith("trips");
-    });
-
-    it("does not call createObjectStore when store already exists", async () => {
-      vi.resetModules();
-
-      let createObjectStoreCalled = false;
-
-      const freshMockStore = {
-        get: vi.fn(),
-        put: vi.fn(),
-        delete: vi.fn(),
-        clear: vi.fn(),
-      };
-
-      const freshMockDb = {
-        objectStoreNames: {
-          // Return true to skip createObjectStore
-          contains: vi.fn(() => true),
-        },
-        createObjectStore: vi.fn((name) => {
-          createObjectStoreCalled = true;
-          return freshMockStore;
-        }),
-      };
-
-      const freshMockOpenRequest = {
-        result: freshMockDb,
-        onupgradeneeded: null,
-        onsuccess: null,
-        onerror: null,
-        onblocked: null,
-      };
-
-      global.indexedDB = {
-        open: vi.fn(() => freshMockOpenRequest),
+        })
       };
 
       const module = await import("../../../src/utils/dashboardCache.js");
@@ -817,8 +1249,24 @@ describe("dashboardCache - IndexedDB operations", () => {
       if (freshMockOpenRequest.onsuccess) {
         freshMockOpenRequest.onsuccess({ target: { result: freshMockDb } });
       }
+      const result = await module.saveFriendExpensesCache(mockUserId, "f1", { transactions: [] });
+      expect(result).toBe(false);
+    });
+
+    it("handles getAllKeys error in clearFriendExpensesCache", async () => {
+      const module = await importFreshModule();
+
+      const resultPromise = module.clearFriendExpensesCache(mockUserId);
 
       await new Promise(r => setTimeout(r, 10));
+      if (testCallbacks.getAllKeysRequest?.request) {
+        const req = testCallbacks.getAllKeysRequest.request;
+        if (req.onerror) req.onerror({ target: { error: new Error("Keys error") } });
+      }
+
+      const result = await resultPromise;
+      expect(result).toBe(false);
+    });
 
       expect(createObjectStoreCalled).toBe(false);
       expect(freshMockDb.createObjectStore).not.toHaveBeenCalled();

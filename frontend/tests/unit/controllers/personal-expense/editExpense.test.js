@@ -3,6 +3,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import { useSaveEditExpense, useOpenEdit } from "../../../../src/controllers/personal-expense/editExpense";
+import { guardOfflineAction } from "../../../../src/utils/offlineGuard";
+import { updatePersonalExpensesCache } from "../../../../src/utils/dashboardCache";
 
 vi.mock("react-hot-toast", () => {
   const toast = {
@@ -13,6 +15,14 @@ vi.mock("react-hot-toast", () => {
   };
   return { __esModule: true, default: toast, toast };
 });
+
+vi.mock("../../../../src/utils/offlineGuard", () => ({
+  guardOfflineAction: vi.fn().mockReturnValue(true),
+}));
+
+vi.mock("../../../../src/utils/dashboardCache", () => ({
+  updatePersonalExpensesCache: vi.fn().mockResolvedValue(true),
+}));
 
 import { toast } from "react-hot-toast";
 
@@ -127,7 +137,7 @@ describe("useSaveEditExpense controller", () => {
     };
 
     act(() => {
-      result.current.openEdit(expense);
+      result.current.openEdit(undefined, expense);
     });
 
     expect(setEditExpense).toHaveBeenCalledWith(expense);
@@ -314,5 +324,80 @@ describe("useSaveEditExpense controller", () => {
         amount: expect.any(Number),
       })
     );
+  });
+
+  it("blocks openEdit in offline mode", () => {
+    vi.mocked(guardOfflineAction).mockReturnValueOnce(false);
+    const setEditExpense = vi.fn();
+    const setEditForm = vi.fn();
+
+    const { result } = renderHook(() =>
+      useOpenEdit(setEditExpense, setEditForm)
+    );
+
+    act(() => {
+      result.current.openEdit(undefined, { _id: "exp_1" });
+    });
+
+    expect(setEditExpense).not.toHaveBeenCalled();
+  });
+
+  it("updates personal expenses cache on edit success", async () => {
+    const updatedTx = { _id: "exp_1", amount: 300, date: "2024-01-15T12:00:00Z" };
+    mockApi.put.mockResolvedValueOnce({ data: updatedTx });
+
+    const { result } = renderSaveEditHook();
+
+    await act(async () => {
+      await result.current.saveEditExpense();
+    });
+
+    expect(updatePersonalExpensesCache).toHaveBeenCalled();
+    const cacheUpdater = vi.mocked(updatePersonalExpensesCache).mock.calls[0][1];
+    const initialCache = {
+      transactions: [
+        { _id: "exp_1", amount: 250, date: "2024-01-15T12:00:00Z" },
+        { _id: "exp_2", amount: 100, date: "2024-01-14T12:00:00Z" },
+      ],
+      totalSpending: 350,
+      totalCount: 2,
+    };
+
+    const nextCache = cacheUpdater(initialCache);
+    expect(nextCache.transactions).toHaveLength(2);
+    expect(nextCache.transactions.find(t => t._id === "exp_1").amount).toBe(300);
+    expect(nextCache.totalSpending).toBe(400); // 350 + (300 - 250)
+  });
+
+  it("falls back to expense.description when title is missing in openEdit", () => {
+    const setEditExpense = vi.fn();
+    const setEditForm = vi.fn();
+
+    const { result } = renderHook(() =>
+      useOpenEdit(setEditExpense, setEditForm)
+    );
+
+    // Expense with no title, but has description
+    const expense = {
+      _id: "exp_2",
+      description: "Coffee at Starbucks",
+      amount: 15,
+      date: "2024-02-10T09:30:00Z",
+    };
+
+    act(() => {
+      result.current.openEdit(undefined, expense);
+    });
+
+    const d = new Date(expense.date);
+    expect(setEditForm).toHaveBeenCalledWith({
+      description: "Coffee at Starbucks",
+      amount: "15",
+      date: d.toLocaleDateString("en-CA"),
+      time: d.toLocaleTimeString("en-GB", {
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+    });
   });
 });

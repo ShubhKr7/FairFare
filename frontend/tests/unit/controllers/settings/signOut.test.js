@@ -23,6 +23,8 @@ vi.mock("js-cookie", () => ({
 
 vi.mock("../../../../src/utils/dashboardCache", () => ({
   clearDashboardSnapshot: vi.fn().mockResolvedValue(true),
+  clearPersonalExpensesCache: vi.fn().mockResolvedValue(true),
+  clearFriendExpensesCache: vi.fn().mockResolvedValue(true),
 }));
 
 vi.mock("../../../../src/utils/appLock", () => ({
@@ -31,7 +33,7 @@ vi.mock("../../../../src/utils/appLock", () => ({
 
 const axios = (await import("axios")).default;
 const Cookies = (await import("js-cookie")).default;
-const { clearDashboardSnapshot } = await import("../../../../src/utils/dashboardCache");
+const { clearDashboardSnapshot, clearFriendExpensesCache } = await import("../../../../src/utils/dashboardCache");
 const { clearAppLock } = await import("../../../../src/utils/appLock");
 const { useSignOut } = await import("../../../../src/controllers/settings/signOut");
 
@@ -88,6 +90,7 @@ describe("useSignOut controller (settings)", () => {
       });
 
       expect(clearDashboardSnapshot).toHaveBeenCalledWith("user_123");
+      expect(clearFriendExpensesCache).toHaveBeenCalledWith("user_123");
       expect(Cookies.remove).toHaveBeenCalledWith("id");
       expect(Cookies.remove).toHaveBeenCalledWith("authToken");
       expect(Cookies.remove).toHaveBeenCalledWith("last4");

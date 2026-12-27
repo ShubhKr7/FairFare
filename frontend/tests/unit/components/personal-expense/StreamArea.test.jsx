@@ -175,10 +175,10 @@ describe("StreamArea component (personal-expense)", () => {
     expect(setViewTx).toHaveBeenCalledWith(withImageTx);
 
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
-    expect(openEdit).toHaveBeenCalledWith(withImageTx);
+    expect(openEdit).toHaveBeenCalledWith(expect.anything(), withImageTx);
 
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
-    expect(confirmDelete).toHaveBeenCalledWith(withImageTx);
+    expect(confirmDelete).toHaveBeenCalledWith(expect.anything(), withImageTx);
   });
 
   it("hides View Screenshot for a tx without an image, and falls back the menu label to 'Expense'", () => {

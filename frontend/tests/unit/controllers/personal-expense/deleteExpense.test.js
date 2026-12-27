@@ -3,6 +3,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import { useDeleteExpense, useConfirmDelete } from "../../../../src/controllers/personal-expense/deleteExpense";
+import { guardOfflineAction } from "../../../../src/utils/offlineGuard";
+import { updatePersonalExpensesCache } from "../../../../src/utils/dashboardCache";
 
 vi.mock("react-hot-toast", () => {
   const toast = {
@@ -13,6 +15,14 @@ vi.mock("react-hot-toast", () => {
   };
   return { __esModule: true, default: toast, toast };
 });
+
+vi.mock("../../../../src/utils/offlineGuard", () => ({
+  guardOfflineAction: vi.fn().mockReturnValue(true),
+}));
+
+vi.mock("../../../../src/utils/dashboardCache", () => ({
+  updatePersonalExpensesCache: vi.fn().mockResolvedValue(true),
+}));
 
 import { toast } from "react-hot-toast";
 
@@ -45,7 +55,7 @@ describe("useDeleteExpense controller", () => {
     expect(typeof result.current.confirmDelete).toBe("function");
 
     act(() => {
-      result.current.confirmDelete({ _id: "exp_1" });
+      result.current.confirmDelete(undefined, { _id: "exp_1" });
     });
     expect(setDeleteConfirm).toHaveBeenCalledWith({ _id: "exp_1" });
   });
@@ -284,5 +294,45 @@ describe("useDeleteExpense controller", () => {
 
     expect(consoleSpy).toHaveBeenCalledWith("Error deleting expense:", expect.any(Error));
     consoleSpy.mockRestore();
+  });
+
+  it("blocks confirmDelete in offline mode", () => {
+    vi.mocked(guardOfflineAction).mockReturnValueOnce(false);
+    const setDeleteConfirm = vi.fn();
+    const { result } = renderHook(() => useConfirmDelete(setDeleteConfirm));
+
+    act(() => {
+      result.current.confirmDelete(undefined, { _id: "exp_1" });
+    });
+
+    expect(setDeleteConfirm).not.toHaveBeenCalled();
+  });
+
+  it("updates personal expenses cache on delete success", async () => {
+    mockApi.delete.mockResolvedValueOnce(undefined);
+    const deletedExpense = { _id: "exp_1", amount: 250 };
+
+    const { result } = renderDeleteExpenseHook(deletedExpense);
+
+    await act(async () => {
+      await result.current.deleteExpense();
+    });
+
+    expect(updatePersonalExpensesCache).toHaveBeenCalled();
+    const cacheUpdater = vi.mocked(updatePersonalExpensesCache).mock.calls[0][1];
+    const initialCache = {
+      transactions: [
+        { _id: "exp_1", amount: 250 },
+        { _id: "exp_2", amount: 100 },
+      ],
+      totalSpending: 350,
+      totalCount: 2,
+    };
+
+    const nextCache = cacheUpdater(initialCache);
+    expect(nextCache.transactions).toHaveLength(1);
+    expect(nextCache.transactions[0]._id).toBe("exp_2");
+    expect(nextCache.totalSpending).toBe(100);
+    expect(nextCache.totalCount).toBe(1);
   });
 });

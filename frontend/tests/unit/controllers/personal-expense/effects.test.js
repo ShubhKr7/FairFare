@@ -122,4 +122,28 @@ describe("usePersonalExpenseEffects controller", () => {
     expect(handleScroll).toHaveBeenCalled();
     expect(() => unmount()).not.toThrow();
   });
+
+  it("triggers silent fetchData when online event fires", () => {
+    renderHook(() =>
+      usePersonalExpenseEffects(
+        fetchData,
+        [],
+        false,
+        chatContainerRef,
+        handleScroll,
+        scrollToBottom,
+        handleScrollTop
+      )
+    );
+
+    expect(fetchData).toHaveBeenCalledTimes(1);
+
+    // Dispatch online event
+    act(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+
+    expect(fetchData).toHaveBeenCalledTimes(2);
+    expect(fetchData).toHaveBeenCalledWith(true);
+  });
 });

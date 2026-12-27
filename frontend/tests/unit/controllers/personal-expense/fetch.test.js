@@ -4,6 +4,11 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import { useFetchData, useLoadMoreTransactions } from "../../../../src/controllers/personal-expense/fetch";
 import Cookies from "js-cookie";
+import {
+  savePersonalExpensesCache,
+  getPersonalExpensesCache,
+} from "../../../../src/utils/dashboardCache";
+import { guardOfflineAction, isAppOffline } from "../../../../src/utils/offlineGuard";
 
 vi.mock("js-cookie", async () => ({
   __esModule: true,
@@ -11,6 +16,16 @@ vi.mock("js-cookie", async () => ({
     get: vi.fn(() => "user_123"),
     set: vi.fn(),
   },
+}));
+
+vi.mock("../../../../src/utils/dashboardCache", () => ({
+  savePersonalExpensesCache: vi.fn().mockResolvedValue(true),
+  getPersonalExpensesCache: vi.fn(),
+}));
+
+vi.mock("../../../../src/utils/offlineGuard", () => ({
+  guardOfflineAction: vi.fn().mockReturnValue(true),
+  isAppOffline: vi.fn().mockReturnValue(false),
 }));
 
 vi.mock("react-hot-toast", () => {
@@ -39,6 +54,7 @@ const mockApi = {
 describe("useFetchData controller", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(Cookies.get).mockImplementation(() => "user_123"); // default session
   });
 
   it("fetches user data and expenses on initial load", async () => {
@@ -240,6 +256,65 @@ describe("useFetchData controller", () => {
     expect(setLoading).toHaveBeenCalled();
   });
 
+  it("calls API with limit and gets expenses on initial fetch", async () => {
+    mockApi.get
+      .mockResolvedValueOnce({
+        status: 200,
+        data: {
+          user: { id: "user_123", name: "Test User" },
+        },
+      })
+      .mockResolvedValueOnce({
+        status: 200,
+        data: {
+          expenses: [
+            { _id: "exp_1", amount: 100, description: "Lunch", date: "2024-01-15", title: "Lunch" },
+          ],
+          hasMore: false,
+          nextCursor: null,
+          totalSpending: 100,
+          totalCount: 1,
+        },
+      });
+
+    const setTransactions = vi.fn();
+    const setHasMore = vi.fn();
+    const setNextCursor = vi.fn();
+    const setTotalSpending = vi.fn();
+    const setTotalCount = vi.fn();
+    const setLoading = vi.fn();
+    const setTxLoading = vi.fn();
+
+    const { result } = renderHook(() =>
+      useFetchData(
+        mockApi,
+        vi.fn(), // navigate
+        vi.fn(), // setStoredUser
+        setTransactions, // setTransactions
+        setHasMore, // setHasMore
+        setNextCursor, // setNextCursor
+        setTotalSpending, // setTotalSpending
+        setTotalCount, // setTotalCount
+        setLoading, // setLoading
+        setTxLoading  // setTxLoading
+      )
+    );
+
+    await act(async () => {
+      await result.current.fetchData();
+    });
+
+    expect(setTransactions).toHaveBeenCalledWith(
+      expect.arrayContaining([
+        expect.objectContaining({ _id: "exp_1", title: "Lunch" }),
+      ])
+    );
+    expect(setHasMore).toHaveBeenCalledWith(false);
+    expect(setNextCursor).toHaveBeenCalledWith(null);
+    expect(setTotalSpending).toHaveBeenCalledWith(100);
+    expect(setTotalCount).toHaveBeenCalledWith(1);
+  });
+
   it("handles expired user session - toasts error and navigation", async () => {
     // Override js-cookie get to return null for expired session
     vi.spyOn(Cookies, "get").mockReturnValue(null);
@@ -402,6 +477,116 @@ describe("useFetchData controller", () => {
     expect(setTxLoading).not.toHaveBeenCalledWith(true);
     expect(setTxLoading).toHaveBeenLastCalledWith(false);
   });
+
+  it("handles offline state - seeds state from cache", async () => {
+    const currentUserId = "user_123";
+    const cachedData = {
+      transactions: [{ _id: "cached_1", amount: 10, date: "2024-01-01" }],
+      totalSpending: 10,
+      totalCount: 1,
+    };
+
+    mockApi.get.mockRejectedValueOnce({ isOffline: true });
+    vi.mocked(isAppOffline).mockReturnValueOnce(true);
+    vi.mocked(getPersonalExpensesCache).mockResolvedValueOnce(cachedData);
+
+    const setTransactions = vi.fn();
+    const setHasMore = vi.fn();
+    const setNextCursor = vi.fn();
+    const setTotalSpending = vi.fn();
+    const setTotalCount = vi.fn();
+
+    const { result } = renderHook(() =>
+      useFetchData(
+        mockApi,
+        vi.fn(),
+        vi.fn(),
+        setTransactions,
+        setHasMore,
+        setNextCursor,
+        setTotalSpending,
+        setTotalCount,
+        vi.fn(),
+        vi.fn()
+      )
+    );
+
+    await act(async () => {
+      await result.current.fetchData();
+    });
+
+    expect(getPersonalExpensesCache).toHaveBeenCalledWith(currentUserId);
+    expect(setTransactions).toHaveBeenCalledWith(cachedData.transactions);
+    expect(setTotalSpending).toHaveBeenCalledWith(cachedData.totalSpending);
+    expect(setTotalCount).toHaveBeenCalledWith(cachedData.totalCount);
+    expect(setHasMore).toHaveBeenCalledWith(false);
+    expect(setNextCursor).toHaveBeenCalledWith(null);
+    expect(toast.error).toHaveBeenCalledWith(
+      "You're offline — showing your last saved data.",
+      expect.objectContaining({ id: "offline-action" })
+    );
+  });
+
+  it("handles offline state where no cache exists", async () => {
+    mockApi.get.mockRejectedValueOnce(new Error("Network Error"));
+    vi.mocked(isAppOffline).mockReturnValueOnce(true);
+    vi.mocked(getPersonalExpensesCache).mockResolvedValueOnce(null);
+
+    const setTransactions = vi.fn();
+    const { result } = renderHook(() =>
+      useFetchData(
+        mockApi,
+        vi.fn(),
+        vi.fn(),
+        setTransactions,
+        vi.fn(),
+        vi.fn(),
+        vi.fn(),
+        vi.fn(),
+        vi.fn(),
+        vi.fn()
+      )
+    );
+
+    await act(async () => {
+      await result.current.fetchData();
+    });
+
+    expect(getPersonalExpensesCache).toHaveBeenCalled();
+    expect(setTransactions).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith("Error fetching data!");
+  });
+
+  it("logs error when cache fails to save", async () => {
+    const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockApi.get
+      .mockResolvedValueOnce({ status: 200, data: { user: {} } })
+      .mockResolvedValueOnce({ data: { expenses: [] } });
+
+    vi.mocked(savePersonalExpensesCache).mockResolvedValueOnce(false);
+
+    const { result } = renderHook(() =>
+      useFetchData(
+        mockApi,
+        vi.fn(),
+        vi.fn(),
+        vi.fn(),
+        vi.fn(),
+        vi.fn(),
+        vi.fn(),
+        vi.fn(),
+        vi.fn(),
+        vi.fn()
+      )
+    );
+
+    await act(async () => {
+      await result.current.fetchData();
+    });
+
+    expect(consoleSpy).toHaveBeenCalledWith("Personal expenses were fetched but not cached.");
+    consoleSpy.mockRestore();
+  });
 });
 
 describe("useLoadMoreTransactions controller", () => {
@@ -542,5 +727,18 @@ describe("useLoadMoreTransactions controller", () => {
     });
 
     expect(setTransactions).toHaveBeenCalled();
+  });
+
+  it("blocks load more in offline mode", async () => {
+    vi.mocked(guardOfflineAction).mockReturnValueOnce(false);
+
+    const { result, setLoadingMore } = renderLoadMoreHook();
+
+    await act(async () => {
+      await result.current.loadMoreTransactions();
+    });
+
+    expect(setLoadingMore).not.toHaveBeenCalled();
+    expect(mockApi.get).not.toHaveBeenCalled();
   });
 });

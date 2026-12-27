@@ -32,7 +32,22 @@ vi.mock("react-hot-toast", () => {
   };
 });
 
+vi.mock("../../../../src/utils/offlineGuard", () => ({
+  guardOfflineAction: vi.fn(() => true),
+  isAppOffline: vi.fn(() => false),
+}));
+
+vi.mock("../../../../src/utils/dashboardCache", () => ({
+  getFriendExpensesCache: vi.fn().mockResolvedValue(null),
+  saveFriendExpensesCache: vi.fn().mockResolvedValue(true),
+}));
+
 import { toast } from "react-hot-toast";
+import { guardOfflineAction, isAppOffline } from "../../../../src/utils/offlineGuard";
+import {
+  getFriendExpensesCache,
+  saveFriendExpensesCache,
+} from "../../../../src/utils/dashboardCache";
 
 // Mock window.scrollTo for requestAnimationFrame
 const originalRaf = window.requestAnimationFrame;
@@ -61,6 +76,13 @@ describe("useFetchData", () => {
     vi.useFakeTimers();
     setters = createMockSetters();
     window.location.hash = "";
+    // resetAllMocks() strips the factory implementations of the module
+    // mocks above — re-establish the online/default behaviour each test
+    // depends on.
+    guardOfflineAction.mockReturnValue(true);
+    isAppOffline.mockReturnValue(false);
+    getFriendExpensesCache.mockResolvedValue(null);
+    saveFriendExpensesCache.mockResolvedValue(true);
   });
 
   afterEach(() => {
@@ -876,6 +898,140 @@ describe("useFetchData", () => {
     // User fetch failed (status 500), setStoredUser should not be called
     expect(setters.setStoredUser).not.toHaveBeenCalled();
   });
+
+  // ---------------------------------------------------------------------------
+  // Offline cache (friendExpenses store) behaviour
+  // ---------------------------------------------------------------------------
+
+  it("saves the first page of transactions to the friend expenses cache on success", async () => {
+    const userResponse = {
+      status: 200,
+      data: {
+        user: {
+          _id: "user_123",
+          friends: [{ friend: { _id: "friend_123", username: "alice" }, balance: -100 }],
+          updatedAt: "2024-01-01T00:00:00Z",
+        },
+      },
+    };
+    const expensesResponse = {
+      data: {
+        expenses: [
+          { _id: "1", title: "Lunch", amount: 250, createdAt: "2024-01-15T12:00:00Z" },
+          { _id: "2", title: "Dinner", amount: 500, createdAt: "2024-01-16T18:00:00Z" },
+        ],
+        hasMore: true,
+        nextCursor: "2024-01-14T00:00:00Z",
+        lastActive: "2024-01-16T18:00:00Z",
+      },
+    };
+
+    mockApi.get
+      .mockResolvedValueOnce(userResponse)
+      .mockResolvedValueOnce(expensesResponse);
+
+    const { result } = renderFetchHook();
+
+    await act(async () => {
+      await result.current.fetchData(null, false);
+    });
+
+    expect(saveFriendExpensesCache).toHaveBeenCalledWith(
+      "user_123",
+      "friend_123",
+      expect.objectContaining({
+        transactions: expect.arrayContaining([
+          expect.objectContaining({ _id: "1" }),
+          expect.objectContaining({ _id: "2" }),
+        ]),
+        friendName: { _id: "friend_123", username: "alice" },
+        netBalance: -100,
+        activityInfo: { lastActive: "2024-01-16T18:00:00Z" },
+      })
+    );
+  });
+
+  it("seeds state from the cached copy when the fetch fails offline", async () => {
+    const initialUser = {
+      _id: "user_123",
+      friends: [{ friend: { _id: "friend_123", username: "alice" }, balance: -100 }],
+      updatedAt: "2024-01-01T00:00:00Z",
+    };
+    const offlineError = new Error("Network error");
+    offlineError.isOffline = true;
+    mockApi.get.mockRejectedValue(offlineError);
+
+    const cachedRecord = {
+      transactions: [
+        { _id: "1", title: "Lunch", createdAt: "2024-01-15T12:00:00Z" },
+        { _id: "2", title: "Dinner", createdAt: "2024-01-16T18:00:00Z" },
+      ],
+      friendName: { _id: "friend_123", username: "alice" },
+      netBalance: -100,
+      activityInfo: { lastActive: "2024-01-16T18:00:00Z" },
+    };
+    getFriendExpensesCache.mockResolvedValueOnce(cachedRecord);
+
+    const { result } = renderFetchHook();
+
+    await act(async () => {
+      await result.current.fetchData(initialUser, false);
+    });
+
+    expect(getFriendExpensesCache).toHaveBeenCalledWith("user_123", "friend_123");
+    expect(setters.setTransactions).toHaveBeenCalledWith(cachedRecord.transactions);
+    expect(setters.setNetBalance).toHaveBeenCalledWith(-100);
+    expect(setters.setActivityInfo).toHaveBeenCalledWith(cachedRecord.activityInfo);
+    expect(toast.error).toHaveBeenCalledWith(
+      "You're offline — showing your last saved data.",
+      expect.objectContaining({ id: "offline-action" })
+    );
+  });
+
+  it("falls back to the generic error toast when offline and no cache exists", async () => {
+    const initialUser = {
+      _id: "user_123",
+      friends: [{ friend: { _id: "friend_123", username: "alice" }, balance: -100 }],
+      updatedAt: "2024-01-01T00:00:00Z",
+    };
+    const offlineError = new Error("Network error");
+    offlineError.isOffline = true;
+    mockApi.get.mockRejectedValue(offlineError);
+
+    const { result } = renderFetchHook();
+
+    await act(async () => {
+      await result.current.fetchData(initialUser, false);
+    });
+
+    expect(getFriendExpensesCache).toHaveBeenCalledWith("user_123", "friend_123");
+    expect(toast.error).toHaveBeenCalledWith("Error fetching data!");
+    expect(toast.error).not.toHaveBeenCalledWith(expect.stringContaining("offline"));
+  });
+
+  it("does not seed from the cache when online and the fetch fails", async () => {
+    const initialUser = {
+      _id: "user_123",
+      friends: [{ friend: { _id: "friend_123", username: "alice" }, balance: -100 }],
+      updatedAt: "2024-01-01T00:00:00Z",
+    };
+    mockApi.get.mockRejectedValue(new Error("Network error"));
+    getFriendExpensesCache.mockResolvedValueOnce({
+      transactions: [{ _id: "1", title: "Lunch", createdAt: "2024-01-15T12:00:00Z" }],
+      friendName: { _id: "friend_123", username: "alice" },
+      netBalance: -100,
+      activityInfo: null,
+    });
+
+    const { result } = renderFetchHook();
+
+    await act(async () => {
+      await result.current.fetchData(initialUser, false);
+    });
+
+    expect(getFriendExpensesCache).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith("Error fetching data!");
+  });
 });
 
 describe("useLoadMoreTransactions", () => {
@@ -898,6 +1054,9 @@ describe("useLoadMoreTransactions", () => {
     vi.useFakeTimers();
     setters = createMockSetters();
     window.scrollTo = vi.fn();
+    // The earlier describe's resetAllMocks() stripped the factory
+    // implementations — re-establish the online default.
+    guardOfflineAction.mockReturnValue(true);
   });
 
   afterEach(() => {
@@ -969,6 +1128,23 @@ describe("useLoadMoreTransactions", () => {
     });
 
     expect(mockApi.get).not.toHaveBeenCalled();
+  });
+
+  it("blocks the load-more fetch when the app is offline", async () => {
+    guardOfflineAction.mockReturnValue(false);
+    setupSetTransactionsMock([]);
+    // No mockApi.get expectation: the guard blocks before any fetch, and
+    // queueing an unconsumed once-value would skew later tests.
+
+    const { result } = renderLoadMoreHook();
+
+    await act(async () => {
+      await result.current.loadMoreTransactions();
+    });
+
+    // Guard fires before the in-flight lock, so no request and no state change
+    expect(mockApi.get).not.toHaveBeenCalled();
+    expect(setters.setLoadingMore).not.toHaveBeenCalled();
   });
 
   it("fetches older transactions and prepends them", async () => {

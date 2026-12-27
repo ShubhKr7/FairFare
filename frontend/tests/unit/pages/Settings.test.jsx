@@ -113,6 +113,8 @@ vi.mock("../../../src/utils/appLock", () => mockAppLock);
 vi.mock("react-hot-toast", () => ({ default: mockToast }));
 vi.mock("../../../src/utils/dashboardCache", () => ({
   clearDashboardSnapshot: vi.fn(),
+  clearPersonalExpensesCache: vi.fn(),
+  clearFriendExpensesCache: vi.fn(),
 }));
 
 import Settings from "../../../src/pages/Settings";

@@ -3,6 +3,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import { useAddExpense } from "../../../../src/controllers/personal-expense/addExpense";
+import { guardOfflineAction } from "../../../../src/utils/offlineGuard";
+import { updatePersonalExpensesCache } from "../../../../src/utils/dashboardCache";
 
 vi.mock("react-hot-toast", () => {
   const toast = {
@@ -13,6 +15,14 @@ vi.mock("react-hot-toast", () => {
   };
   return { __esModule: true, default: toast, toast };
 });
+
+vi.mock("../../../../src/utils/offlineGuard", () => ({
+  guardOfflineAction: vi.fn().mockReturnValue(true),
+}));
+
+vi.mock("../../../../src/utils/dashboardCache", () => ({
+  updatePersonalExpensesCache: vi.fn().mockResolvedValue(true),
+}));
 
 import { toast } from "react-hot-toast";
 
@@ -191,5 +201,72 @@ describe("useAddExpense controller", () => {
     // Total count reducer increments by 1
     const countReducer = setTotalCount.mock.calls[0][0];
     expect(countReducer(5)).toBe(6);
+  });
+
+  it("blocks add expense in offline mode", async () => {
+    vi.mocked(guardOfflineAction).mockReturnValueOnce(false);
+
+    const { result } = renderAddExpenseHook();
+
+    await act(async () => {
+      await result.current.handleAddExpense();
+    });
+
+    expect(mockApi.post).not.toHaveBeenCalled();
+  });
+
+  it("updates personal expenses cache on success", async () => {
+    const newTx = { _id: "new_1", amount: 500, date: "2024-01-15T18:00:00Z" };
+    mockApi.post.mockResolvedValueOnce({ data: newTx });
+
+    const { result } = renderAddExpenseHook("500", "Dinner");
+
+    await act(async () => {
+      await result.current.handleAddExpense();
+    });
+
+    expect(updatePersonalExpensesCache).toHaveBeenCalled();
+    const cacheUpdater = vi.mocked(updatePersonalExpensesCache).mock.calls[0][1];
+    const initialCache = {
+      transactions: [{ _id: "old_1", amount: 100, date: "2024-01-14T12:00:00Z" }],
+      totalSpending: 100,
+      totalCount: 1,
+    };
+
+    const nextCache = cacheUpdater(initialCache);
+    expect(nextCache.transactions).toHaveLength(2);
+    expect(nextCache.totalSpending).toBe(600);
+    expect(nextCache.totalCount).toBe(2);
+    // Verify sorting (oldest first)
+    expect(nextCache.transactions[0]._id).toBe("old_1");
+    expect(nextCache.transactions[1]._id).toBe("new_1");
+  });
+
+  it("slices transactions to last 20 in cache update", async () => {
+    const newTx = { _id: "new_1", amount: 10, date: "2024-01-21T12:00:00Z" };
+    mockApi.post.mockResolvedValueOnce({ data: newTx });
+
+    const { result } = renderAddExpenseHook("10", "Test");
+
+    await act(async () => {
+      await result.current.handleAddExpense();
+    });
+
+    const cacheUpdater = vi.mocked(updatePersonalExpensesCache).mock.calls[0][1];
+    const manyTransactions = Array.from({ length: 25 }, (_, i) => ({
+      _id: `tx_${i}`,
+      amount: 1,
+      date: `2024-01-${10 + i}T12:00:00Z`,
+    }));
+
+    const nextCache = cacheUpdater({
+      transactions: manyTransactions,
+      totalSpending: 25,
+      totalCount: 25,
+    });
+
+    expect(nextCache.transactions).toHaveLength(20);
+    // Should be the latest 20
+    expect(nextCache.transactions[19]._id).toBe("new_1");
   });
 });

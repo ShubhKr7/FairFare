@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import { useVoice } from "../../../../src/controllers/personal-expense/voice";
+import { guardOfflineAction } from "../../../../src/utils/offlineGuard";
 
 // Mock js-cookie
 vi.mock("js-cookie", async () => ({
@@ -20,23 +21,34 @@ vi.mock("react-hot-toast", () => {
   toast.error = vi.fn();
   toast.warning = vi.fn();
   toast.info = vi.fn();
+  // Make the toast function callable as default export and named export
+  toast.mockImplementation((message) => message);
   return { __esModule: true, default: toast, toast };
 });
 
-import { toast } from "react-hot-toast";
+vi.mock("../../../../src/utils/offlineGuard", () => ({
+  guardOfflineAction: vi.fn().mockReturnValue(true),
+}));
 
-// Mock global.SpeechRecognition BEFORE importing useVoice
-global.SpeechRecognition = vi.fn();
-global.webkitSpeechRecognition = vi.fn();
+import { toast } from "react-hot-toast";
 
 const mockApi = {
   post: vi.fn(),
 };
 
 describe("useVoice controller", () => {
+  let mockSpeechRecognition;
+  let mockWebkitSpeechRecognition;
+
   beforeEach(() => {
+    // Re-establish SpeechRecognition mocks (vi.resetAllMocks strips these)
+    mockSpeechRecognition = vi.fn();
+    mockWebkitSpeechRecognition = vi.fn();
+    global.SpeechRecognition = mockSpeechRecognition;
+    global.webkitSpeechRecognition = mockWebkitSpeechRecognition;
+
     vi.clearAllMocks();
-    vi.resetAllMocks();
+    vi.mocked(guardOfflineAction).mockReturnValue(true);
   });
 
   afterEach(() => {
@@ -216,10 +228,6 @@ describe("useVoice controller", () => {
     });
 
     expect(toast.error).toHaveBeenCalledWith("Voice recognition not supported in this browser.");
-
-    // Restore for other tests
-    global.SpeechRecognition = vi.fn();
-    global.webkitSpeechRecognition = vi.fn();
   });
 
   it("fires safety timeout when AI request hangs past 15s", async () => {
@@ -240,7 +248,7 @@ describe("useVoice controller", () => {
         )
       );
 
-      const promise = result.current.processVoiceExpense("hang");
+      result.current.processVoiceExpense("hang");
 
       // The 15s safety timeout fires
       await act(async () => {
@@ -285,18 +293,25 @@ describe("useVoice controller", () => {
     expect(mockStop).toHaveBeenCalled();
   });
 
-  it("handles recognition events (onstart, onend, onresult, onerror)", () => {
-    let capturedRecognition;
+  it("handles recognition events (onstart, onend, onresult, onerror)", async () => {
+    // Create mock functions for the recognition instance
     const mockStart = vi.fn();
-    global.SpeechRecognition = function () {
+    let capturedRecognition = null;
+
+    // Override SpeechRecognition after beforeEach setup
+    global.SpeechRecognition = vi.fn(function () {
       capturedRecognition = {
         start: mockStart,
         lang: "",
         interimResults: false,
         maxAlternatives: 1,
+        onstart: null,
+        onend: null,
+        onresult: null,
+        onerror: null,
       };
       return capturedRecognition;
-    };
+    });
 
     const setIsListening = vi.fn();
     const setIsProcessingVoice = vi.fn();
@@ -359,5 +374,39 @@ describe("useVoice controller", () => {
       "Error capturing voice. Try again.",
       expect.any(Object)
     );
+  });
+
+  it("handles missing amount or title in voice AI response", async () => {
+    const spySetAmount = vi.fn();
+    const spySetText = vi.fn();
+    const { result } = renderHook(() =>
+      useVoice(
+        mockApi,
+        { current: null },
+        vi.fn(),
+        vi.fn(),
+        spySetAmount,
+        spySetText
+      )
+    );
+
+    // Response with only title, missing amount
+    mockApi.post.mockResolvedValueOnce({ data: { title: "Dinner" } });
+    await act(async () => {
+      await result.current.processVoiceExpense("Dinner");
+    });
+    expect(spySetAmount).not.toHaveBeenCalled();
+    expect(spySetText).toHaveBeenCalledWith("Dinner");
+
+    spySetAmount.mockClear();
+    spySetText.mockClear();
+
+    // Response with only amount, missing title
+    mockApi.post.mockResolvedValueOnce({ data: { amount: 100 } });
+    await act(async () => {
+      await result.current.processVoiceExpense("100");
+    });
+    expect(spySetAmount).toHaveBeenCalledWith(100);
+    expect(spySetText).not.toHaveBeenCalled();
   });
 });

@@ -25,8 +25,8 @@ const openDashboardDb = () => {
     console.log(`[IDB] Opening database ${DB_NAME} v${DB_VERSION}`);
     const request = indexedDB.open(DB_NAME, DB_VERSION);
 
-    request.onupgradeneeded = (e) => {
-      const oldVersion = e.oldVersion;
+    request.onupgradeneeded = (e = {}) => {
+      const oldVersion = e.oldVersion ?? 0;
       const newVersion = e.newVersion || DB_VERSION;
       console.log(`[IDB] Upgrading database from ${oldVersion} to ${newVersion}`);
       const db = request.result;
@@ -71,10 +71,10 @@ const openDashboardDb = () => {
       reject(request.error);
     };
     request.onblocked = () => {
-      // A blocked upgrade may still finish after older app tabs close. Keep the
-      // request alive and let onsuccess resolve it; the timeout handles tabs
-      // that remain open indefinitely.
       console.warn("[IDB] Database upgrade is waiting for other tabs to close.");
+      clearTimeout(timeout);
+      databasePromise = null;
+      reject(new Error("IndexedDB upgrade is blocked"));
     };
   });
 

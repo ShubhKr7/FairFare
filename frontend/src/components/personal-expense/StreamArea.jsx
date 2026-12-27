@@ -1,4 +1,5 @@
 import { MoreVertical, Pencil, Trash2, Image as ImageIcon } from "lucide-react";
+import { guardOfflineAction } from "../../utils/offlineGuard";
 
 /**
  * The main scrollable stream of the personal expense ledger.
@@ -154,7 +155,9 @@ const ExpenseBubble = ({
               {tx.imageUrl && (
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={(e) => {
+                    // Screenshot loads from the remote CDN — blocked offline
+                    if (!guardOfflineAction(e)) return;
                     closeTxMenu();
                     setViewTx(tx);
                   }}
@@ -166,9 +169,9 @@ const ExpenseBubble = ({
               )}
               <button
                 type="button"
-                onClick={() => {
+                onClick={(e) => {
                   closeTxMenu();
-                  openEdit(tx);
+                  openEdit(e, tx);
                 }}
                 className="w-full flex items-center gap-2 px-2.5 py-2 text-xs font-medium text-zinc-200 hover:text-white hover:bg-white/5 rounded-lg transition-colors text-left"
               >
@@ -177,9 +180,9 @@ const ExpenseBubble = ({
               </button>
               <button
                 type="button"
-                onClick={() => {
+                onClick={(e) => {
                   closeTxMenu();
-                  confirmDelete(tx);
+                  confirmDelete(e, tx);
                 }}
                 className="w-full flex items-center gap-2 px-2.5 py-2 text-xs font-medium text-zinc-200 hover:text-white hover:bg-white/5 rounded-lg transition-colors text-left"
               >

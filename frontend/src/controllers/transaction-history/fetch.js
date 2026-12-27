@@ -1,6 +1,11 @@
 import { useCallback, useRef, useEffect } from "react";
 import Cookies from "js-cookie";
 import toast from "react-hot-toast";
+import { guardOfflineAction, isAppOffline } from "../../utils/offlineGuard";
+import {
+  getFriendExpensesCache,
+  saveFriendExpensesCache,
+} from "../../utils/dashboardCache";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
 const PAGE_SIZE = 20;
@@ -38,8 +43,8 @@ export const useFetchData = (
 ) => {
   const fetchData = useCallback(
     async (initialUser, silent = false) => {
+      const currentUserId = Cookies.get("id");
       try {
-        const currentUserId = Cookies.get("id");
         if (!currentUserId) {
           toast.error("User session expired. Please log in again.");
           navigate("/login");
@@ -91,7 +96,8 @@ export const useFetchData = (
           return;
         }
 
-        setFriendName(friend?.friend || { username: "Unknown" });
+        const resolvedFriend = friend?.friend || { username: "Unknown" };
+        setFriendName(resolvedFriend);
         setNetBalance(friend?.balance || 0);
 
         // Fetch remote data
@@ -131,16 +137,46 @@ export const useFetchData = (
         }
 
         // Extract activity info
+        let activity;
         if (txRes.data.lastActive) {
-          setActivityInfo({ lastActive: txRes.data.lastActive });
+          activity = { lastActive: txRes.data.lastActive };
         } else if (txRes.data.updatedAt) {
-          setActivityInfo({ updatedAt: txRes.data.updatedAt });
-        } else {
-          setActivityInfo(null);
+          activity = { updatedAt: txRes.data.updatedAt };
+        }
+        setActivityInfo(activity || null);
+
+        // Persist the first page so the page can render offline (read-only).
+        const cacheSaved = await saveFriendExpensesCache(currentUserId, friendId, {
+          transactions: sortedTransactions,
+          friendName: resolvedFriend,
+          netBalance: friend?.balance || 0,
+          activityInfo: activity || null,
+        });
+        if (!cacheSaved) {
+          console.error("Friend transactions were fetched but not cached.");
         }
       } catch (err) {
-        toast.error("Error fetching data!");
         console.error(err);
+        if ((err?.isOffline || isAppOffline()) && !silent) {
+          const cached = await getFriendExpensesCache(
+            currentUserId,
+            friendId
+          );
+          if (cached) {
+            setTransactions(cached.transactions || []);
+            setHasMore(false);
+            setNextCursor(null);
+            if (cached.friendName) setFriendName(cached.friendName);
+            setNetBalance(cached.netBalance || 0);
+            setActivityInfo(cached.activityInfo || null);
+            toast.error("You're offline — showing your last saved data.", {
+              id: "offline-action",
+              duration: 2000,
+            });
+            return;
+          }
+        }
+        toast.error("Error fetching data!");
       } finally {
         setLoading(false);
       }
@@ -185,6 +221,8 @@ export const useLoadMoreTransactions = (
   const loadMoreTransactions = useCallback(
     async () => {
       if (!hasMore || loadingMore || inflightRef.current || !nextCursor) return;
+      // Loading older pages is a network fetch — blocked in offline mode.
+      if (!guardOfflineAction()) return;
       inflightRef.current = true;
       setLoadingMore(true);
       try {

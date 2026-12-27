@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import Cookies from "js-cookie";
 import toast from "react-hot-toast";
+import { guardOfflineAction } from "../../utils/offlineGuard";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
@@ -62,8 +63,11 @@ export const useVoice = (
     }
   }, [recognitionRef]);
 
-  const handleVoiceInput = useCallback(() => {
-    const SpeechRecognition =
+  const handleVoiceInput = useCallback(
+    (event) => {
+      // Voice add is a write path — blocked in offline mode
+      if (!guardOfflineAction(event)) return;
+      const SpeechRecognition =
       window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
       toast.error("Voice recognition not supported in this browser.");

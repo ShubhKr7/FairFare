@@ -1,5 +1,8 @@
 import { useCallback, useState } from "react";
 import toast from "react-hot-toast";
+import Cookies from "js-cookie";
+import { guardOfflineAction } from "../../utils/offlineGuard";
+import { updatePersonalExpensesCache } from "../../utils/dashboardCache";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
@@ -20,7 +23,9 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL;
 export const useOpenEdit = (setEditExpense, setEditForm) => {
   const [editForm, setEditFormState] = useState({});
   const openEdit = useCallback(
-    (expense) => {
+    (event, expense) => {
+      // Edit is a write path — blocked in offline mode
+      if (!guardOfflineAction(event)) return;
       const d = new Date(expense.date);
       setEditExpense(expense);
       setEditForm({
@@ -84,6 +89,15 @@ export const useSaveEditExpense = (
       // Recalculate total spending
       const amountDiff = data.amount - editExpense.amount;
       setTotalSpending((prev) => prev + amountDiff);
+      const userId = Cookies.get("id");
+      await updatePersonalExpensesCache(userId, (cached) => ({
+        ...cached,
+        transactions: cached.transactions
+          .map((expense) => (expense._id === data._id ? data : expense))
+          .sort((a, b) => new Date(a.date) - new Date(b.date))
+          .slice(-20),
+        totalSpending: cached.totalSpending + amountDiff,
+      }));
 
       setSuccessOverlay({
         amount: data.amount,

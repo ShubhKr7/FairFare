@@ -14,7 +14,12 @@ import { motion } from "framer-motion";
 // Code split below-fold components
 const FriendsSectionLazy = lazy(() => import("./friendsSection"));
 const RecentExpensesLazy = lazy(() => import("./RecentExpenses"));
-import { getDashboardSnapshot, saveDashboardSnapshot, updateTripSnapshot } from "../utils/dashboardCache";
+import {
+  getDashboardSnapshot,
+  saveDashboardSnapshot, updateTripSnapshot,
+  savePersonalExpensesCache,
+  saveFriendExpensesCache,
+} from "../utils/dashboardCache";
 import { guardOfflineAction } from "../utils/offlineGuard";
 import { getPendingSharedImage, clearPendingSharedImage } from "../utils/sharedScreenshot";
 
@@ -246,6 +251,53 @@ const Dashboard = () => {
       saveDashboardSnapshot(userId, dashboardData.user);
     }
   }, [dashboardData?.user]);
+
+  // Warm personal and per-friend offline caches after dashboard data loads.
+  useEffect(() => {
+    const userId = Cookies.get("id");
+    if (!userId || !dashboardData?.user || !navigator.onLine) return;
+
+    let cancelled = false;
+    Promise.allSettled([
+      api.get(`${API_BASE}/expenses/personal?limit=20`),
+      api.get(`${API_BASE}/expenses/friends/recent`),
+    ])
+      .then(async ([personalResult, friendsResult]) => {
+        if (cancelled) return;
+
+        if (personalResult.status === "fulfilled") {
+          const personalData = personalResult.value.data;
+          const personalTransactions = [...(personalData.expenses || [])].sort(
+            (a, b) => new Date(a.date) - new Date(b.date)
+          );
+          const personalSaved = await savePersonalExpensesCache(userId, {
+            transactions: personalTransactions,
+            totalSpending: personalData.totalSpending || 0,
+            totalCount: personalData.totalCount || 0,
+            serverUserId: dashboardData.user._id,
+          });
+          if (!personalSaved) {
+            console.error("Dashboard loaded personal expenses but did not cache them.");
+          }
+        } else {
+          console.error("Failed to load personal expenses for offline cache:", personalResult.reason);
+        }
+
+        if (friendsResult.status === "fulfilled") {
+          await Promise.all(
+            (friendsResult.value.data.friends || []).map((friend) =>
+              saveFriendExpensesCache(userId, friend.friendId, friend)
+            )
+          );
+        } else {
+          console.error("Failed to load friend transactions for offline cache:", friendsResult.reason);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [dashboardData?.user?._id, API_BASE]);
 
   // Sync FCM token without making an extra GET /user/:id request
   useEffect(() => {

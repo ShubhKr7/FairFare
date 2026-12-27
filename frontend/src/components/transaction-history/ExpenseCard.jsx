@@ -1,5 +1,6 @@
 import { MoreVertical as MoreVerticalIcon, Pencil, Image as ImageIcon, Trash2, Forward } from "lucide-react";
 import { motion } from "framer-motion";
+import { guardOfflineAction } from "../../utils/offlineGuard";
 
 export const ExpenseCard = ({
   tx,
@@ -64,7 +65,8 @@ export const ExpenseCard = ({
               {tx.imageUrl && (
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={(e) => {
+                    if (!guardOfflineAction(e)) return;
                     setOpenMenuTxId(null);
                     setViewTx(tx);
                   }}
@@ -131,7 +133,8 @@ export const ExpenseCard = ({
               {tx.imageUrl && (
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={(e) => {
+                    if (!guardOfflineAction(e)) return;
                     setOpenMenuTxId(null);
                     setViewTx(tx);
                   }}
@@ -264,7 +267,8 @@ export const ExpenseCard = ({
               {tx.imageUrl && (
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={(e) => {
+                    if (!guardOfflineAction(e)) return;
                     setOpenMenuTxId(null);
                     setViewTx(tx);
                   }}
@@ -331,7 +335,8 @@ export const ExpenseCard = ({
               {tx.imageUrl && (
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={(e) => {
+                    if (!guardOfflineAction(e)) return;
                     setOpenMenuTxId(null);
                     setViewTx(tx);
                   }}

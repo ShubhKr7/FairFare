@@ -119,7 +119,6 @@ const FriendCard = ({
   };
 
   const TransactionHistoryPage = async () => {
-    if (!guardOfflineAction()) return;
     navigate(`/transaction-history/${friend._id}`);
   };
 

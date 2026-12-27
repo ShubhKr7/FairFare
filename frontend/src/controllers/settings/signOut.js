@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import Cookies from "js-cookie";
 import toast from "react-hot-toast";
 import axios from "axios";
-import { clearDashboardSnapshot } from "../../utils/dashboardCache";
+import { clearDashboardSnapshot, clearPersonalExpensesCache, clearFriendExpensesCache } from "../../utils/dashboardCache";
 import { clearAppLock } from "../../utils/appLock";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
@@ -11,6 +11,8 @@ export const useSignOut = (userId, setShowSignOutConfirm, navigate) => {
   const handleSignOut = useCallback(async () => {
     const performLocalCleanup = async () => {
       await clearDashboardSnapshot(userId);
+      await clearPersonalExpensesCache(userId);
+      await clearFriendExpensesCache(userId);
       Cookies.remove("id");
       Cookies.remove("authToken");
       Cookies.remove("last4");

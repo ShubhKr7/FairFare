@@ -33,6 +33,15 @@ export const usePersonalExpenseEffects = (
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Refresh silently when the connection returns (e.g. the page was opened
+  // offline and was showing the cached copy)
+  useEffect(() => {
+    const handleOnline = () => fetchData(true);
+    window.addEventListener("online", handleOnline);
+    return () => window.removeEventListener("online", handleOnline);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // After transactions are loaded, jump to the newest entry
   useEffect(() => {
     if (!transactions || transactions.length === 0) return;

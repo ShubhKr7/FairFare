@@ -11,6 +11,11 @@ import Cookies from "js-cookie";
 import toast from "react-hot-toast";
 import api from "../utils/api";
 import { formatDateForPicker } from "../utils/dateUtils";
+import { guardOfflineAction, isAppOffline } from "../utils/offlineGuard";
+import {
+  getTripSnapshot,
+  updateTripSnapshot,
+} from "../utils/dashboardCache";
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
 const handleScrollTop = () => {
@@ -106,6 +111,7 @@ const TripDetails = () => {
   };
 
   const startEditing = () => {
+    if (!guardOfflineAction()) return;
     setEditName(tripDetails?.name || "");
     setEditDescription(tripDetails?.description || "");
     setEditFrom(formatDateForPicker(tripDetails?.from));
@@ -118,6 +124,7 @@ const TripDetails = () => {
   };
 
   const saveEditing = async () => {
+    if (!guardOfflineAction()) return;
     if (!editName.trim()) {
       toast.error("Trip name cannot be empty.");
       return;
@@ -158,6 +165,7 @@ const TripDetails = () => {
   };
 
   const handleBannerUpload = async (e) => {
+    if (!guardOfflineAction(e)) return;
     const file = e.target.files[0];
     if (!file) return;
 
@@ -195,6 +203,7 @@ const TripDetails = () => {
   };
 
   const handleBannerDelete = async () => {
+    if (!guardOfflineAction()) return;
     if (!tripDetails?.bannerUrl) return;
     setIsUploadingBanner(true);
     try {
@@ -215,11 +224,12 @@ const TripDetails = () => {
     if (!silent) setLoading(true);
     try {
       const res = await api.get(`${API_BASE}/group/get-group/${tripId}`);
-      setTripDetails(res.data);
+      const groupData = res.data;
+      setTripDetails(groupData);
 
-      localStorage.setItem("currentGroup", JSON.stringify(res.data));
+      localStorage.setItem("currentGroup", JSON.stringify(groupData));
 
-      const groupMembers = (res.data.members || []).map((m) => ({
+      const groupMembers = (groupData.members || []).map((m) => ({
         _id: m._id,
         username: m.username,
         profilePhotoUrl: m.profilePhotoUrl || null,
@@ -227,8 +237,24 @@ const TripDetails = () => {
 
       localStorage.setItem("tripMembers", JSON.stringify(groupMembers));
       setMembers(groupMembers);
+      // Fire-and-forget: keep the latest meta in the offline cache.
+      void updateTripSnapshot(tripId, { group: groupData, members: groupMembers });
     } catch (e) {
-      toast.error("Failed to load trip");
+      console.error(`[TripDetails] fetchMeta failed for ${tripId}:`, e);
+      if (isAppOffline()) {
+        console.log(`[TripDetails] App is offline, attempting to load from cache for ${tripId}`);
+        const snapshot = await getTripSnapshot(tripId);
+        if (snapshot) {
+          console.log(`[TripDetails] Successfully loaded snapshot from cache for ${tripId}`);
+          setTripDetails(snapshot.group);
+          setMembers(snapshot.members || []);
+        } else {
+          console.warn(`[TripDetails] No offline snapshot found for ${tripId}`);
+          toast.error("Trip not available offline");
+        }
+      } else {
+        toast.error("Failed to load trip details");
+      }
     } finally {
       if (!silent) setLoading(false);
     }
@@ -364,9 +390,36 @@ const TripDetails = () => {
           const filteredNew = newExpenses.filter((e) => !existingIds.has(e._id));
           return [...prev, ...filteredNew];
         });
+
+        // Cache unfiltered pages for offline use (never filtered results).
+        const hasFilters =
+          Boolean(debouncedSearch) ||
+          selectedMembers.length > 0 ||
+          Boolean(startDate) ||
+          Boolean(endDate) ||
+          Boolean(selectedMonth);
+        if (!hasFilters && newExpenses.length > 0) {
+          void updateTripSnapshot(tripId, { expenses: newExpenses });
+        }
       } catch (err) {
         if (requestId === expensesRequestRef.current) {
-          toast.error("Failed to load expenses");
+          const hasFilters =
+            Boolean(debouncedSearch) ||
+            selectedMembers.length > 0 ||
+            Boolean(startDate) ||
+            Boolean(endDate) ||
+            Boolean(selectedMonth);
+          if (isAppOffline() && !hasFilters) {
+            // Fall back to the last cached unfiltered expenses.
+            getTripSnapshot(tripId).then((snapshot) => {
+              if (snapshot?.expenses?.length) {
+                setExpenses(snapshot.expenses);
+                hasMoreRef.current = false;
+              }
+            });
+          } else {
+            toast.error("Failed to load expenses");
+          }
         }
       } finally {
         if (requestId === expensesRequestRef.current) {
@@ -412,10 +465,12 @@ const TripDetails = () => {
 
   // Handle adding new members (avoid adding existing ones)
   const handleAddMember = () => {
+    if (!guardOfflineAction()) return;
     navigate(`/add-members/${tripId}`);
   };
 
   const handleRemoveMember = () => {
+    if (!guardOfflineAction()) return;
     if (members.length <= 1) {
       toast.error("You must have at least one more member in the group.");
       return;
@@ -424,6 +479,7 @@ const TripDetails = () => {
   };
 
   const handleAddExpenseClick = () => {
+    if (!guardOfflineAction()) return;
     if (members.length <= 1) {
       toast.error(
         "Please add at least one more member to the group before adding an expense."
@@ -443,6 +499,7 @@ const TripDetails = () => {
   };
 
   const HandleLeaveGroup = async () => {
+    if (!guardOfflineAction()) return;
     if (members.length <= 1) {
       toast.error("You cannot leave the group as you are the only member.");
       return;
@@ -479,6 +536,7 @@ const TripDetails = () => {
   };
 
   const HandleDeleteGroup = async () => {
+    if (!guardOfflineAction()) return;
     try {
       const storedUser = localStorage.getItem("user");
       if (!storedUser) {
@@ -519,6 +577,7 @@ const TripDetails = () => {
   })();
 
   const handleToggleArchive = async () => {
+    if (!guardOfflineAction()) return;
     setIsArchiving(true);
     try {
       const userId = Cookies.get("id");
@@ -545,6 +604,7 @@ const TripDetails = () => {
   };
 
   const handleDeleteExpense = (deletedExpenseId) => {
+    if (!guardOfflineAction()) return;
     // 2a) Filter it out of local `expenses`
     setExpenses((prev) => prev.filter((exp) => exp._id !== deletedExpenseId));
 
@@ -615,7 +675,10 @@ const TripDetails = () => {
 
           <div className="flex items-center gap-2">
             <button
-              onClick={() => setShowArchiveConfirmation(true)}
+              onClick={(e) => {
+                if (!guardOfflineAction(e)) return;
+                setShowArchiveConfirmation(true);
+              }}
               className={`text-xs font-medium px-3 py-1.5 rounded-lg transition-colors uppercase tracking-wider border border-transparent ${isArchived
                 ? "text-emerald-500 hover:text-emerald-400 hover:bg-emerald-500/10 hover:border-emerald-500/20"
                 : "text-amber-500 hover:text-amber-400 hover:bg-amber-500/10 hover:border-amber-500/20"
@@ -626,14 +689,20 @@ const TripDetails = () => {
             {/* Show Delete Group instead of Leave Group when only 1 member and no expenses */}
             {members.length <= 1 && expenses.length === 0 ? (
               <button
-                onClick={() => setShowDeleteConfirmation(true)}
+                onClick={(e) => {
+                  if (!guardOfflineAction(e)) return;
+                  setShowDeleteConfirmation(true);
+                }}
                 className="text-xs font-bold text-indigo-400 hover:text-indigo-300 px-3 py-1.5 rounded-lg hover:bg-indigo-500/10 transition-colors uppercase tracking-wider border border-transparent hover:border-indigo-500/20"
               >
                 Delete Group
               </button>
             ) : (
               <button
-                onClick={() => setShowLeaveConfirmation(true)}
+                onClick={(e) => {
+                  if (!guardOfflineAction(e)) return;
+                  setShowLeaveConfirmation(true);
+                }}
                 className="text-xs font-bold text-red-500 hover:text-red-400 px-3 py-1.5 rounded-lg hover:bg-red-500/10 transition-colors uppercase tracking-wider border border-transparent hover:border-red-500/20"
               >
                 Leave Group
@@ -682,7 +751,10 @@ const TripDetails = () => {
                 onChange={handleBannerUpload}
               />
               <button
-                onClick={() => fileInputRef.current?.click()}
+                onClick={(e) => {
+                  if (!guardOfflineAction(e)) return;
+                  fileInputRef.current?.click();
+                }}
                 disabled={isUploadingBanner}
                 className="flex items-center gap-2 px-3 py-1.5 bg-black/40 hover:bg-black/60 backdrop-blur-md border border-white/10 rounded-lg text-[10px] font-bold uppercase tracking-wider text-white transition-all active:scale-95"
               >
@@ -695,7 +767,10 @@ const TripDetails = () => {
               </button>
               {tripDetails?.bannerUrl && (
                 <button
-                  onClick={() => setShowBannerDeleteConfirm(true)}
+                  onClick={(e) => {
+                    if (!guardOfflineAction(e)) return;
+                    setShowBannerDeleteConfirm(true);
+                  }}
                   disabled={isUploadingBanner}
                   className="flex items-center gap-2 px-3 py-1.5 bg-red-900/40 hover:bg-red-900/60 backdrop-blur-md border border-red-500/20 rounded-lg text-[10px] font-bold uppercase tracking-wider text-red-300 hover:text-red-200 transition-all active:scale-95 disabled:opacity-50"
                 >
@@ -827,9 +902,10 @@ const TripDetails = () => {
                 {/* Compact Actions */}
                 <div className="shrink-0 flex items-center gap-3 w-full md:w-auto mt-2 md:mt-0">
                   <button
-                    onClick={() =>
-                      navigate("/analytics", { state: { group: tripDetails } })
-                    }
+                    onClick={(e) => {
+                      if (!guardOfflineAction(e)) return;
+                      navigate("/analytics", { state: { group: tripDetails } });
+                    }}
                     className="flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2 bg-zinc-800 hover:bg-zinc-700 text-white rounded-lg border border-white/5 hover:border-indigo-500/30 transition-all group"
                   >
                     <FaChartBar className="text-indigo-400 group-hover:text-indigo-300 text-xs" />
@@ -1223,7 +1299,10 @@ const TripDetails = () => {
                       <div key={index}>
                         <Link
                           to={isCurrentUser ? `/personal-expenses` : `/transaction-history/${member._id}`}
-                          onClick={() => setShowCrewPopup(false)}
+                          onClick={(e) => {
+                            if (!isCurrentUser && !guardOfflineAction(e)) return;
+                            setShowCrewPopup(false);
+                          }}
                         >
                           <div className="flex items-center gap-3 p-2 rounded-xl hover:bg-white/5 transition-colors group cursor-pointer">
                             {photoUrl ? (

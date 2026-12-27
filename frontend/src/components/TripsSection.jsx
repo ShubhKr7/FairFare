@@ -17,7 +17,6 @@ const TripsSection = ({ user }) => {
   }, [user]);
 
   const handleTripClick = (trip) => {
-    if (!guardOfflineAction()) return;
     navigate(`/tripDetails/${trip._id}`);
   };
 

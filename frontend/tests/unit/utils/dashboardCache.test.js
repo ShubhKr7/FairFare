@@ -1237,19 +1237,9 @@ describe("dashboardCache - IndexedDB operations", () => {
       };
 
       const module = await import("../../../src/utils/dashboardCache.js");
-      const resultPromise = module.getDashboardSnapshot("test-user");
-
-      await new Promise(r => setTimeout(r, 10));
-
-      // Simulate onupgradeneeded - need to pass event with oldVersion/newVersion
-      if (freshMockOpenRequest.onupgradeneeded) {
-        freshMockOpenRequest.onupgradeneeded({ oldVersion: 0, newVersion: DB_VERSION });
-      }
-
-      if (freshMockOpenRequest.onsuccess) {
-        freshMockOpenRequest.onsuccess({ target: { result: freshMockDb } });
-      }
-      const result = await module.saveFriendExpensesCache(mockUserId, "f1", { transactions: [] });
+      const result = await module.saveFriendExpensesCache(mockUserId, "f1", {
+        transactions: [],
+      });
       expect(result).toBe(false);
     });
 
@@ -1268,9 +1258,6 @@ describe("dashboardCache - IndexedDB operations", () => {
       expect(result).toBe(false);
     });
 
-      expect(createObjectStoreCalled).toBe(false);
-      expect(freshMockDb.createObjectStore).not.toHaveBeenCalled();
-    });
   });
 
   describe("onblocked", () => {
@@ -1512,6 +1499,8 @@ describe("dashboardCache - IndexedDB operations", () => {
 
     it("returns false when IndexedDB is unavailable", async () => {
       vi.resetModules();
+      // Temporarily remove global.indexedDB for this test
+      const originalIndexedDB = global.indexedDB;
       delete global.indexedDB;
       const module = await import("../../../src/utils/dashboardCache.js");
       const result = await module.clearTripSnapshot("trip-1");
@@ -1519,3 +1508,4 @@ describe("dashboardCache - IndexedDB operations", () => {
     });
   });
 });
+

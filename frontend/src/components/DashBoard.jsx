@@ -14,7 +14,7 @@ import { motion } from "framer-motion";
 // Code split below-fold components
 const FriendsSectionLazy = lazy(() => import("./friendsSection"));
 const RecentExpensesLazy = lazy(() => import("./RecentExpenses"));
-import { getDashboardSnapshot, saveDashboardSnapshot } from "../utils/dashboardCache";
+import { getDashboardSnapshot, saveDashboardSnapshot, updateTripSnapshot } from "../utils/dashboardCache";
 import { guardOfflineAction } from "../utils/offlineGuard";
 import { getPendingSharedImage, clearPendingSharedImage } from "../utils/sharedScreenshot";
 
@@ -110,6 +110,68 @@ const Dashboard = () => {
 
     return { ...user, friends: updatedFriends };
   }, [user, friendBalances]);
+
+  // Keep the same three trips displayed on the dashboard ready for offline
+  // viewing. Seed their meta immediately, then cache fresh meta and the latest
+  // expenses while online.
+  useEffect(() => {
+    const groups = user?.groups;
+    if (!Array.isArray(groups) || groups.length === 0) return;
+
+    const topTrips = groups.slice(0, 3);
+    console.log(`[Dashboard] Prefetching meta for ${topTrips.length} trips`);
+
+    topTrips.forEach((g) => {
+      const tripId = String(g?._id || g?.groupId || g);
+      if (!tripId || tripId === "[object Object]") return;
+
+      const seedMembers = (Array.isArray(g.members) ? g.members : []).map((m) =>
+        m && typeof m === "object"
+          ? {
+              _id: m._id,
+              username: m.username,
+              profilePhotoUrl: m.profilePhotoUrl || null,
+            }
+          : { _id: m }
+      );
+
+      // 1. Seed from current dashboard data (meta only)
+      void updateTripSnapshot(tripId, { group: g, members: seedMembers });
+
+      // 2. Enrich with full meta and latest expenses if online.
+      if (typeof navigator !== "undefined" && navigator.onLine) {
+        api
+          .get(`${API_BASE}/group/get-group/${tripId}`)
+          .then((res) => {
+            const members = (res.data?.members || []).map((m) => ({
+              _id: m._id,
+              username: m.username,
+              profilePhotoUrl: m.profilePhotoUrl || null,
+            }));
+            void updateTripSnapshot(tripId, { group: res.data, members });
+          })
+          .catch((e) =>
+            console.warn(`Trip meta enrichment failed for ${tripId}:`, e)
+          );
+
+        api
+          .get(`${API_BASE}/group/${tripId}/expenses`, {
+            params: { limit: 50 },
+          })
+          .then((res) => {
+            void updateTripSnapshot(tripId, {
+              expenses: res.data?.expenses || [],
+            });
+          })
+          .catch((e) =>
+            console.warn(`Trip expense prefetch failed for ${tripId}:`, e)
+          );
+      }
+    });
+    // Key on the resolved user's groups to catch both the online payload and
+    // the offline fallback, and re-run if groups change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.groups, API_BASE]);
 
   // --- LOGIC SECTION ---
   useEffect(() => {

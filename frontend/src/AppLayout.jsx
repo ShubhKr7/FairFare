@@ -174,7 +174,7 @@ const AppLayout = () => {
     setQuickAddPrefill(null);
   };
 
-  if (isOffline && location.pathname !== "/dash") {
+  if (isOffline && location.pathname !== "/dash" && !location.pathname.startsWith("/tripDetails/")) {
     return (
       <>
         <div
@@ -182,7 +182,7 @@ const AppLayout = () => {
           aria-live="polite"
           className="sticky top-0 z-[60] flex min-h-10 items-center justify-center gap-2 border-b border-amber-400/20 bg-amber-500 px-3 py-2 text-center text-sm font-semibold text-amber-950 shadow-lg"
         >
-          <span>You are offline. Showing the latest saved dashboard. Please connect to the internet.</span>
+          <span>You are offline. Please connect to the internet.</span>
         </div>
         <Navigate to="/dash" replace />
       </>
@@ -224,7 +224,7 @@ const AppLayout = () => {
             <path d="M12 20h.01" />
             <path d="m2 2 20 20" />
           </svg>
-          <span>You are offline. Showing the latest saved dashboard. Please connect to the internet.</span>
+          <span>{location.pathname.startsWith("/tripDetails/") ? "Viewing trip offline." : "Viewing dashboard offline."} Please connect to the internet.</span>
         </div>
       )}
       <Outlet />

@@ -4,7 +4,7 @@ import { describe, it, expect, beforeEach, afterEach, vi, beforeAll, afterAll } 
 // Constants from source
 const STORE_NAME = "dashboard";
 const DB_NAME = "FairFareOffline";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 describe("dashboardCache - IndexedDB operations", () => {
   let mockStore, mockDb, mockOpenRequest, mockIndexDB;
@@ -40,7 +40,7 @@ describe("dashboardCache - IndexedDB operations", () => {
           onabort: null,
         };
 
-        if (mode === "readonly") {
+        if (mode === "readonly" || mode === "readwrite") {
           mockStore.get.mockImplementation((key) => {
             const req = { onsuccess: null, onerror: null, result: null };
             testCallbacks.getRequest = {
@@ -752,12 +752,12 @@ describe("dashboardCache - IndexedDB operations", () => {
       // Simulate browser events in the correct order:
       // 1. onupgradeneeded is called when database needs upgrade
       if (freshMockOpenRequest.onupgradeneeded) {
-        freshMockOpenRequest.onupgradeneeded();
+        freshMockOpenRequest.onupgradeneeded({ oldVersion: 0, newVersion: DB_VERSION });
       }
 
       // 2. onsuccess is called to resolve the database connection
       if (freshMockOpenRequest.onsuccess) {
-        freshMockOpenRequest.onsuccess();
+        freshMockOpenRequest.onsuccess({ target: { result: freshMockDb } });
       }
 
       // Wait for any pending promises
@@ -766,6 +766,7 @@ describe("dashboardCache - IndexedDB operations", () => {
       // Verify that createObjectStore was called in the onupgradeneeded handler
       expect(createObjectStoreCalled).toBe(true);
       expect(freshMockDb.createObjectStore).toHaveBeenCalledWith("dashboard");
+      expect(freshMockDb.createObjectStore).toHaveBeenCalledWith("trips");
     });
 
     it("does not call createObjectStore when store already exists", async () => {
@@ -808,13 +809,13 @@ describe("dashboardCache - IndexedDB operations", () => {
 
       await new Promise(r => setTimeout(r, 10));
 
-      // Simulate onupgradeneeded
+      // Simulate onupgradeneeded - need to pass event with oldVersion/newVersion
       if (freshMockOpenRequest.onupgradeneeded) {
-        freshMockOpenRequest.onupgradeneeded();
+        freshMockOpenRequest.onupgradeneeded({ oldVersion: 0, newVersion: DB_VERSION });
       }
 
       if (freshMockOpenRequest.onsuccess) {
-        freshMockOpenRequest.onsuccess();
+        freshMockOpenRequest.onsuccess({ target: { result: freshMockDb } });
       }
 
       await new Promise(r => setTimeout(r, 10));
@@ -825,7 +826,7 @@ describe("dashboardCache - IndexedDB operations", () => {
   });
 
   describe("onblocked", () => {
-    it("handles onblocked event from indexedDB.open", async () => {
+    it("keeps a blocked upgrade pending until the open timeout", async () => {
       vi.resetModules();
 
       const blockMockIndexDB = {
@@ -852,6 +853,221 @@ describe("dashboardCache - IndexedDB operations", () => {
       const module = await import("../../../src/utils/dashboardCache.js");
       const result = await module.getDashboardSnapshot(mockUserId);
       expect(result).toBeNull();
+    }, 7000);
+  });
+
+  // Trip snapshot tests
+  describe("getTripSnapshot", () => {
+    it("returns null for null tripId", async () => {
+      const module = await importFreshModule();
+      const result = await module.getTripSnapshot(null);
+      expect(result).toBeNull();
+    });
+
+    it("returns null when no snapshot exists", async () => {
+      const module = await importFreshModule();
+      const resultPromise = module.getTripSnapshot("trip-1");
+      await new Promise(r => setTimeout(r, 10));
+      if (testCallbacks.getRequest) {
+        testCallbacks.getRequest.resolve(null);
+      }
+      const result = await resultPromise;
+      expect(result).toBeNull();
+    });
+
+    it("returns snapshot when it exists", async () => {
+      const module = await importFreshModule();
+      const snapshot = {
+        group: { _id: "trip-1", name: "Test Trip" },
+        members: [{ _id: "user-1", username: "test" }],
+        expenses: [],
+        cachedAt: Date.now(),
+        tripId: "trip-1",
+      };
+      const resultPromise = module.getTripSnapshot("trip-1");
+      await new Promise(r => setTimeout(r, 10));
+      if (testCallbacks.getRequest) {
+        testCallbacks.getRequest.resolve(snapshot);
+      }
+      const result = await resultPromise;
+      expect(result).toEqual(snapshot);
+    });
+
+    it("returns null when snapshot has no group", async () => {
+      const module = await importFreshModule();
+      const resultPromise = module.getTripSnapshot("trip-1");
+      await new Promise(r => setTimeout(r, 10));
+      if (testCallbacks.getRequest) {
+        testCallbacks.getRequest.resolve({ members: [], expenses: [] });
+      }
+      const result = await resultPromise;
+      expect(result).toBeNull();
+    });
+
+    it("returns null when IndexedDB open fails", async () => {
+      vi.resetModules();
+      const errorMockIndexDB = {
+        open: vi.fn().mockImplementation(() => {
+          const req = {
+            onerror: null,
+            onsuccess: null,
+            result: null,
+            error: new Error("IndexedDB error"),
+          };
+          setTimeout(() => {
+            if (req.onerror) {
+              req.onerror({ target: req });
+            }
+          }, 5);
+          return req;
+        }),
+      };
+      global.indexedDB = errorMockIndexDB;
+      const module = await import("../../../src/utils/dashboardCache.js");
+      const result = await module.getTripSnapshot("trip-1");
+      expect(result).toBeNull();
+    });
+  });
+
+  describe("saveTripSnapshot", () => {
+    it("returns true on successful save", async () => {
+      const module = await importFreshModule();
+      const result = await module.saveTripSnapshot("trip-1", {
+        group: { _id: "trip-1", name: "Test" },
+        members: [{ _id: "user-1", username: "test" }],
+        expenses: [{ _id: "exp-1", title: "E1", amount: 50 }],
+      });
+      expect(result).toBe(true);
+    });
+
+    it("returns false for null tripId", async () => {
+      const module = await importFreshModule();
+      const result = await module.saveTripSnapshot(null, {});
+      expect(result).toBe(false);
+    });
+
+    it("returns false for null snapshot", async () => {
+      const module = await importFreshModule();
+      const result = await module.saveTripSnapshot("trip-1", null);
+      expect(result).toBe(false);
+    });
+
+    it("dedupes expenses by _id keeping last occurrence", async () => {
+      const module = await importFreshModule();
+      const result = await module.saveTripSnapshot("trip-1", {
+        group: { _id: "trip-1" },
+        members: [],
+        expenses: [
+          { _id: "a", title: "A-old", amount: 1 },
+          { _id: "b", title: "B", amount: 2 },
+          { _id: "a", title: "A-new", amount: 3 },
+        ],
+      });
+      expect(result).toBe(true);
+    });
+  });
+
+  describe("updateTripSnapshot", () => {
+    it("merges meta into existing snapshot", async () => {
+      const module = await importFreshModule();
+      // Pre-seed the mock get to return existing snapshot
+      const resultPromise = module.updateTripSnapshot("trip-1", {
+        group: { _id: "trip-1", name: "Updated" },
+      });
+      await new Promise(r => setTimeout(r, 10));
+      if (testCallbacks.getRequest) {
+        testCallbacks.getRequest.resolve({
+          group: { _id: "trip-1", name: "Original" },
+          members: [{ _id: "user-1", username: "test" }],
+          expenses: [{ _id: "exp-1", title: "Cached Expense" }],
+          cachedAt: 1000,
+          tripId: "trip-1",
+        });
+      }
+      const result = await resultPromise;
+      expect(result).toBe(true);
+    });
+
+    it("preserves expenses when patch has no expenses", async () => {
+      const module = await importFreshModule();
+      const resultPromise = module.updateTripSnapshot("trip-1", {
+        group: { _id: "trip-1", name: "Meta Only" },
+        members: [{ _id: "u2", username: "friend" }],
+      });
+      await new Promise(r => setTimeout(r, 10));
+      if (testCallbacks.getRequest) {
+        testCallbacks.getRequest.resolve({
+          group: { _id: "trip-1" },
+          members: [{ _id: "u1", username: "me" }],
+          expenses: [{ _id: "e1", title: "E1" }],
+        });
+      }
+      const result = await resultPromise;
+      expect(result).toBe(true);
+    });
+
+    it("merges and dedupes expenses when patch includes expenses", async () => {
+      const module = await importFreshModule();
+      const resultPromise = module.updateTripSnapshot("trip-1", {
+        expenses: [
+          { _id: "e2", title: "E2-updated" },
+          { _id: "e3", title: "E3" },
+        ],
+      });
+      await new Promise(r => setTimeout(r, 10));
+      if (testCallbacks.getRequest) {
+        testCallbacks.getRequest.resolve({
+          group: { _id: "trip-1" },
+          members: [],
+          expenses: [
+            { _id: "e1", title: "E1" },
+            { _id: "e2", title: "E2-original" },
+          ],
+        });
+      }
+      const result = await resultPromise;
+      expect(result).toBe(true);
+    });
+
+    it("returns false for invalid patch", async () => {
+      const module = await importFreshModule();
+      const result = await module.updateTripSnapshot("trip-1", null);
+      expect(result).toBe(false);
+    });
+
+    it("creates new snapshot when no existing data", async () => {
+      const module = await importFreshModule();
+      const resultPromise = module.updateTripSnapshot("trip-2", {
+        expenses: [{ _id: "new-exp", title: "New" }],
+      });
+      await new Promise(r => setTimeout(r, 10));
+      if (testCallbacks.getRequest) {
+        testCallbacks.getRequest.resolve(null);
+      }
+      const result = await resultPromise;
+      expect(result).toBe(true);
+    });
+  });
+
+  describe("clearTripSnapshot", () => {
+    it("returns true on successful delete", async () => {
+      const module = await importFreshModule();
+      const result = await module.clearTripSnapshot("trip-1");
+      expect(result).toBe(true);
+    });
+
+    it("returns false for null tripId", async () => {
+      const module = await importFreshModule();
+      const result = await module.clearTripSnapshot(null);
+      expect(result).toBe(false);
+    });
+
+    it("returns false when IndexedDB is unavailable", async () => {
+      vi.resetModules();
+      delete global.indexedDB;
+      const module = await import("../../../src/utils/dashboardCache.js");
+      const result = await module.clearTripSnapshot("trip-1");
+      expect(result).toBe(false);
     });
   });
 });

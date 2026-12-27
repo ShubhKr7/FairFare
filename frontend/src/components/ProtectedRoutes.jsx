@@ -8,7 +8,7 @@ const ProtectedRoute = ({ children }) => {
 
   if (typeof navigator !== "undefined" && !navigator.onLine) {
     if (!token) return null;
-    if (location.pathname !== "/dash") {
+    if (location.pathname !== "/dash" && !location.pathname.startsWith("/tripDetails/")) {
       return <Navigate to="/dash" replace />;
     }
   }

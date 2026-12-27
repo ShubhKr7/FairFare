@@ -446,7 +446,7 @@ describe("AppLayout", () => {
 
       renderAt("/login");
 
-      expect(screen.getByText(/You are offline/i)).toBeInTheDocument();
+      expect(screen.getByText(/offline/i)).toBeInTheDocument();
       expect(screen.getByTestId("page-dash")).toBeInTheDocument();
       expect(screen.queryByTestId("page-login")).not.toBeInTheDocument();
     });
@@ -456,7 +456,7 @@ describe("AppLayout", () => {
 
       renderAt("/dash");
 
-      expect(screen.getByText(/You are offline/i)).toBeInTheDocument();
+      expect(screen.getByText(/offline/i)).toBeInTheDocument();
       expect(screen.getByTestId("page-dash")).toBeInTheDocument();
     });
 
@@ -464,13 +464,13 @@ describe("AppLayout", () => {
       setOnline(false);
 
       renderAt("/dash");
-      expect(screen.getByText(/You are offline/i)).toBeInTheDocument();
+      expect(screen.getByText(/offline/i)).toBeInTheDocument();
 
       setOnline(true);
       fireEvent(window, new Event("online"));
 
       expect(
-        screen.queryByText(/You are offline/i)
+        screen.queryByText(/offline/i)
       ).not.toBeInTheDocument();
     });
 
@@ -480,10 +480,10 @@ describe("AppLayout", () => {
       renderAt("/dash");
 
       fireEvent(window, new Event("focus"));
-      expect(screen.getByText(/You are offline/i)).toBeInTheDocument();
+      expect(screen.getByText(/offline/i)).toBeInTheDocument();
 
       document.dispatchEvent(new Event("visibilitychange"));
-      expect(screen.getByText(/You are offline/i)).toBeInTheDocument();
+      expect(screen.getByText(/offline/i)).toBeInTheDocument();
     });
   });
 

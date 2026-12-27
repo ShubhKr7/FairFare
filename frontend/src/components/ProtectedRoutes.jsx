@@ -8,7 +8,12 @@ const ProtectedRoute = ({ children }) => {
 
   if (typeof navigator !== "undefined" && !navigator.onLine) {
     if (!token) return null;
-    if (location.pathname !== "/dash" && !location.pathname.startsWith("/tripDetails/")) {
+    const canRenderOffline =
+      location.pathname === "/dash" && !location.pathname.startsWith("/tripDetails/") ||
+      location.pathname === "/personal-expenses" ||
+      location.pathname === "/friends" ||
+      /^\/transaction-history\/[^/]+\/?$/.test(location.pathname);
+    if (!canRenderOffline) {
       return <Navigate to="/dash" replace />;
     }
   }

@@ -171,6 +171,15 @@ const TransactionHistory = () => {
     fetchData(storedUser, false);
   }, [friendId, activeFilters.searchQuery]);
 
+  // Refresh silently when the connection returns (e.g. the page was opened
+  // offline and was showing the cached copy)
+  useEffect(() => {
+    const handleOnline = () => fetchData(storedUser, true);
+    window.addEventListener("online", handleOnline);
+    return () => window.removeEventListener("online", handleOnline);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Scroll to bottom when filters are cleared/changed and list becomes non-empty
   useEffect(() => {
     // If we have displayTransactions and no active filters, scroll to bottom

@@ -1,5 +1,8 @@
 import { useCallback } from "react";
 import toast from "react-hot-toast";
+import Cookies from "js-cookie";
+import { guardOfflineAction } from "../../utils/offlineGuard";
+import { updatePersonalExpensesCache } from "../../utils/dashboardCache";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
@@ -28,7 +31,9 @@ export const useAddExpense = (
   scrollToBottom
 ) => {
   const handleAddExpense = useCallback(
-    async () => {
+    async (event) => {
+      // Offline mode is read-only: block writes with the standard toast
+      if (!guardOfflineAction(event)) return;
       if (amount === "" || amount === 0) {
         toast.error("Please enter a valid amount.");
         return;
@@ -61,6 +66,16 @@ export const useAddExpense = (
         setTransactions((prev) => [...prev, response.data]);
         setTotalSpending((prev) => prev + paidAmount);
         setTotalCount((prev) => prev + 1);
+
+        const userId = Cookies.get("id");
+        await updatePersonalExpensesCache(userId, (cached) => ({
+          ...cached,
+          transactions: [...cached.transactions, response.data]
+            .sort((a, b) => new Date(a.date) - new Date(b.date))
+            .slice(-20),
+          totalSpending: cached.totalSpending + paidAmount,
+          totalCount: cached.totalCount + 1,
+        }));
 
         // Scroll to bottom after a small delay
         setTimeout(() => scrollToBottom(), 300);

@@ -1,8 +1,10 @@
 const DB_NAME = "FairFareOffline";
-const DB_VERSION = 2;
 const DASHBOARD_STORE = "dashboard";
 const TRIPS_STORE = "trips";
 const MAX_CACHED_EXPENSES = 200;
+const DB_VERSION = 3;
+const EXPENSES_STORE_NAME = "expenses";
+const FRIEND_EXPENSES_STORE_NAME = "friendExpenses";
 let databasePromise;
 
 const openDashboardDb = () => {
@@ -28,7 +30,6 @@ const openDashboardDb = () => {
       const newVersion = e.newVersion || DB_VERSION;
       console.log(`[IDB] Upgrading database from ${oldVersion} to ${newVersion}`);
       const db = request.result;
-
       if (!db.objectStoreNames.contains(DASHBOARD_STORE)) {
         console.log(`[IDB] Creating store: ${DASHBOARD_STORE}`);
         db.createObjectStore(DASHBOARD_STORE);
@@ -36,6 +37,12 @@ const openDashboardDb = () => {
       if (!db.objectStoreNames.contains(TRIPS_STORE)) {
         console.log(`[IDB] Creating store: ${TRIPS_STORE}`);
         db.createObjectStore(TRIPS_STORE);
+      }
+      if (!db.objectStoreNames.contains(EXPENSES_STORE_NAME)) {
+        db.createObjectStore(EXPENSES_STORE_NAME);
+      }
+      if (!db.objectStoreNames.contains(FRIEND_EXPENSES_STORE_NAME)) {
+        db.createObjectStore(FRIEND_EXPENSES_STORE_NAME);
       }
     };
 
@@ -293,6 +300,179 @@ export const clearTripSnapshot = async (tripId) => {
     return true;
   } catch (error) {
     console.error("Failed to clear trip cache:", error);
+    return false;
+  }
+};
+
+/**
+ * Personal-expense cache (offline read-only mode).
+ *
+ * Stores the first page of personal transactions per user so the
+ * PersonalExpense page can render its latest data while offline.
+ * `hasMore`/`nextCursor` are intentionally not cached: loading older pages
+ * is a network fetch and is blocked in offline mode.
+ */
+
+export const getPersonalExpensesCache = async (userId) => {
+  if (!userId) return null;
+
+  try {
+    const record = await runRead(EXPENSES_STORE_NAME, userId);
+    if (record?.transactions) return record;
+    return null;
+  } catch (error) {
+    console.error("Failed to read personal expenses cache:", error);
+    return null;
+  }
+};
+
+export const savePersonalExpensesCache = async (userId, data) => {
+  if (!userId || !data || typeof data !== "object") return false;
+
+  try {
+    const record = {
+      transactions: data.transactions || [],
+      totalSpending: data.totalSpending || 0,
+      totalCount: data.totalCount || 0,
+      cachedAt: Date.now(),
+      userId: String(userId),
+      serverUserId: data.serverUserId ? String(data.serverUserId) : null,
+    };
+
+    const values = [{ key: String(userId), value: record }];
+    if (record.serverUserId && record.serverUserId !== String(userId)) {
+      values.push({ key: record.serverUserId, value: record });
+    }
+
+    await runWrite(EXPENSES_STORE_NAME, values);
+    return true;
+  } catch (error) {
+    console.error("Failed to save personal expenses cache:", error);
+    return false;
+  }
+};
+
+export const updatePersonalExpensesCache = async (userId, update) => {
+  if (!userId || typeof update !== "function") return false;
+
+  const cached = await getPersonalExpensesCache(userId);
+  if (!cached) return false;
+
+  try {
+    const next = update(cached);
+    if (!next || typeof next !== "object") return false;
+    return await savePersonalExpensesCache(userId, next);
+  } catch (error) {
+    console.error("Failed to update personal expenses cache:", error);
+    return false;
+  }
+};
+
+export const clearPersonalExpensesCache = async (userId) => {
+  if (!userId) return false;
+
+  try {
+    const direct = await runRead(EXPENSES_STORE_NAME, userId);
+    const db = await openDashboardDb();
+    await new Promise((resolve, reject) => {
+      const transaction = db.transaction(EXPENSES_STORE_NAME, "readwrite");
+      const store = transaction.objectStore(EXPENSES_STORE_NAME);
+      store.delete(String(userId));
+      if (direct?.serverUserId) {
+        store.delete(direct.serverUserId);
+      }
+
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error);
+    });
+    return true;
+  } catch (error) {
+    console.error("Failed to clear personal expenses cache:", error);
+    return false;
+  }
+};
+
+/**
+ * Friend (transaction-history) cache, one record per (user, friend) pair.
+ *
+ * Stores the first page of a friend's transactions so the
+ * TransactionHistory page can render its latest data while offline.
+ * `hasMore`/`nextCursor` are intentionally not cached: loading older pages
+ * is a network fetch and is blocked in offline mode.
+ */
+
+const friendKey = (userId, friendId) => `${userId}:${friendId}`;
+
+export const getFriendExpensesCache = async (userId, friendId) => {
+  if (!userId || !friendId) return null;
+
+  try {
+    const record = await runRead(FRIEND_EXPENSES_STORE_NAME, friendKey(userId, friendId));
+    if (record?.transactions) return record;
+    return null;
+  } catch (error) {
+    console.error("Failed to read friend expenses cache:", error);
+    return null;
+  }
+};
+
+export const saveFriendExpensesCache = async (userId, friendId, data) => {
+  if (!userId || !friendId || !data || typeof data !== "object") return false;
+
+  try {
+    const record = {
+      transactions: data.transactions || [],
+      friendName: data.friendName || null,
+      netBalance: data.netBalance || 0,
+      activityInfo: data.activityInfo || null,
+      cachedAt: Date.now(),
+      userId: String(userId),
+      friendId: String(friendId),
+    };
+
+    await runWrite(FRIEND_EXPENSES_STORE_NAME, [
+      { key: friendKey(userId, friendId), value: record },
+    ]);
+    return true;
+  } catch (error) {
+    console.error("Failed to save friend expenses cache:", error);
+    return false;
+  }
+};
+
+export const clearFriendExpensesCache = async (userId) => {
+  if (!userId) return false;
+
+  try {
+    const db = await openDashboardDb();
+    const prefix = `${String(userId)}:`;
+    const allKeys = await new Promise((resolve, reject) => {
+      const request = db
+        .transaction(FRIEND_EXPENSES_STORE_NAME, "readonly")
+        .objectStore(FRIEND_EXPENSES_STORE_NAME)
+        .getAllKeys();
+      request.onsuccess = () => resolve(request.result || []);
+      request.onerror = () => reject(request.error);
+    });
+
+    const matches = allKeys.filter((key) => String(key).startsWith(prefix));
+    if (matches.length) {
+      await new Promise((resolve, reject) => {
+        const transaction = db.transaction(
+          FRIEND_EXPENSES_STORE_NAME,
+          "readwrite"
+        );
+        const store = transaction.objectStore(FRIEND_EXPENSES_STORE_NAME);
+        matches.forEach((key) => store.delete(key));
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+        transaction.onabort = () => reject(transaction.error);
+      });
+    }
+    return true;
+  } catch (error) {
+    console.error("Failed to clear friend expenses cache:", error);
     return false;
   }
 };

@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 import { toast } from "react-hot-toast";
+import { guardOfflineAction } from "../../utils/offlineGuard";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
@@ -20,6 +21,8 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
 export const useConfirmReceived = (amount, text, setShowReceivedConfirm) => {
   const confirmReceived = useCallback(() => {
+    // Balance writes need the network — blocked in offline mode.
+    if (!guardOfflineAction()) return;
     if (amount === "" || amount === 0) {
       toast.error("Please enter a valid amount to receive.");
       return;

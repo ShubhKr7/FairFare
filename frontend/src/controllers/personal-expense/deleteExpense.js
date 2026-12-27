@@ -1,4 +1,7 @@
 import { useCallback } from "react";
+import Cookies from "js-cookie";
+import { guardOfflineAction } from "../../utils/offlineGuard";
+import { updatePersonalExpensesCache } from "../../utils/dashboardCache";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
@@ -17,7 +20,9 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
 export const useConfirmDelete = (setDeleteConfirm) => {
   const confirmDelete = useCallback(
-    (expense) => {
+    (event, expense) => {
+      // Delete is a write path — blocked in offline mode
+      if (!guardOfflineAction(event)) return;
       setDeleteConfirm(expense);
     },
     [setDeleteConfirm]
@@ -44,6 +49,15 @@ export const useDeleteExpense = (
       );
       setTotalSpending((prev) => prev - deleteConfirm.amount);
       setTotalCount((prev) => prev - 1);
+      const userId = Cookies.get("id");
+      await updatePersonalExpensesCache(userId, (cached) => ({
+        ...cached,
+        transactions: cached.transactions.filter(
+          (expense) => expense._id !== deleteConfirm._id
+        ),
+        totalSpending: cached.totalSpending - deleteConfirm.amount,
+        totalCount: Math.max(0, cached.totalCount - 1),
+      }));
       setDeleteOverlay({ status: "success" });
       setTimeout(() => setDeleteOverlay(null), 2000);
     } catch (error) {

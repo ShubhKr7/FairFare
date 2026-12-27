@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { guardOfflineAction } from "../../utils/offlineGuard";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
@@ -28,6 +29,9 @@ export const useHandleDeleteExpense = (
 ) => {
   const handleDeleteExpense = useCallback(async () => {
     if (!deleteConfirm) return;
+    // Deletion needs the network. Block before the try/finally so the local
+    // state (which is updated in `finally`) is never mutated offline.
+    if (!guardOfflineAction()) return;
     const targetId = deleteConfirm._id;
 
     // Determine the amount to adjust from

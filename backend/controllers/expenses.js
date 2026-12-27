@@ -216,6 +216,51 @@ const getUserFriendExpenses = async (req, res) => {
   }
 };
 
+export const getRecentExpensesForAllFriends = async (req, res) => {
+  try {
+    const currentUserId = req.user.id;
+    const user = await User.findById(currentUserId)
+      .select("friends")
+      .populate("friends.friend", "username email profilePhotoUrl")
+      .lean();
+
+    if (!user) return res.status(404).json({ message: "User not found" });
+
+    const friends = (user.friends || []).filter((entry) => entry.friend?._id);
+    const results = await Promise.all(
+      friends.map(async ({ friend, balance = 0 }) => {
+        const transactions = await Expense.find({
+          $or: [
+            { paidBy: currentUserId, "owedBy.user": friend._id },
+            { paidBy: friend._id, "owedBy.user": currentUserId },
+          ],
+        })
+          .sort({ createdAt: -1 })
+          .limit(10)
+          .populate("group", "name")
+          .populate("paidBy", "username email")
+          .populate("owedBy.user", "username email")
+          .lean();
+
+        return {
+          friendId: String(friend._id),
+          friendName: friend,
+          netBalance: balance,
+          transactions: transactions.map((expense) => ({
+            ...expense,
+            groupName: expense.group?.name || null,
+          })),
+        };
+      })
+    );
+
+    return res.status(200).json({ friends: results });
+  } catch (error) {
+    console.error("Error fetching recent friend expenses:", error);
+    return res.status(500).json({ message: "Failed to fetch friend transactions" });
+  }
+};
+
 const createPersonalExpense = async (req, res) => {
   const session = await mongoose.startSession();
   try {

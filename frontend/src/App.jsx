@@ -42,7 +42,7 @@ const router = createBrowserRouter([
     element: <AppLayout />, // Wraps everything in ErrorBoundary
     children: [
       {
-        path: "dash",
+        path: "dashboard",
         element: (
           <ProtectedRoute>
             <Dashboard />
@@ -154,7 +154,7 @@ path: "personal-expenses",
         ),
       },
       {
-        path: "allExpenses",
+        path: "all-expenses",
         element: (
           <ProtectedRoute>
             <AllExpenses />
@@ -162,7 +162,7 @@ path: "personal-expenses",
         ),
       },
       {
-        path: "addFriend",
+        path: "add-friend",
         element: (
           <ProtectedRoute>
             <AddFriend />
@@ -246,11 +246,11 @@ path: "personal-expenses",
         element: <ReferralSignUp />,
       },
       {
-        path: "signup",
+        path: "sign-up",
         element: <SignUp />,
       },
       {
-        path: "login",
+        path: "log-in",
         element: <Login />,
       },
       {

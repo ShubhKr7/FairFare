@@ -1,0 +1,16 @@
+User-agent: *
+Allow: /
+
+# Sitemap location
+Sitemap: https://fairfare-beta.vercel.app/sitemap.xml
+
+# Allow Googlebot to render JavaScript
+# Note: For SPA apps, we generally allow all routes to be crawled
+# Googlebot will render JavaScript for indexing
+
+# Disallow administration or private routes (if any)
+# Disallow: /dashboard$
+# Disallow: /admin$
+
+# Control crawl rate (optional)
+# Crawl-delay: 2

@@ -11,6 +11,8 @@ import { auth, googleProvider } from "../../firebase";
 import { signInWithPopup } from "firebase/auth";
 import api from "../utils/api";
 import { motion } from "framer-motion";
+import { Helmet } from "react-helmet";
+
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
 const handleScrollTop = () => {
@@ -356,6 +358,11 @@ const SignUp = () => {
 
   return (
     <div className="relative min-h-screen w-full bg-[#0a0a0a] overflow-hidden flex items-center justify-center selection:bg-indigo-500/30 selection:text-indigo-200">
+      <Helmet>
+        <title>FairFare | Sign Up</title>
+        <meta name="description" content="Create a FairFare account to split bills and track shared expenses with friends" />
+        <link rel="canonical" href="https://fairfare-beta.vercel.app/signup" />
+      </Helmet>
       {/* --- BACKGROUND: The Digital Aurora --- */}
       <div className="absolute inset-0 z-0 pointer-events-none">
         <div className="absolute top-[-20%] right-[-10%] w-[70%] h-[70%] bg-indigo-900/20 rounded-full blur-[120px] animate-pulse-slow"></div>

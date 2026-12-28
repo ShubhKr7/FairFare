@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef, useCallback } from "react";
+import { Helmet } from "react-helmet";
 import { useNavigate } from "react-router-dom";
 import TripCard from "./tripCard";
 import Cookies from "js-cookie";
@@ -146,6 +147,11 @@ const AllTripsPage = () => {
   );
 
   return (
+    <Helmet>
+      <title>FairFare | Trips</title>
+      <meta name="description" content="View and manage your trip history and group expenses" />
+      <link rel="canonical" href="https://fairfare-beta.vercel.app/all-trips" />
+    </Helmet>
     <div className="relative bg-zinc-950 min-h-screen flex flex-col font-sans selection:bg-indigo-500/30 overflow-x-hidden text-zinc-100">
       {/* --- BACKGROUND FX --- */}
       <div className="fixed inset-0 pointer-events-none z-0">

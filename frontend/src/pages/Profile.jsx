@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import Cookies from "js-cookie";
+import { Helmet } from "react-helmet";
 import toast from "react-hot-toast";
 
 import { useProfileStates } from "../hooks/profile/useProfileStates";
@@ -139,6 +140,11 @@ const Profile = () => {
   // --- JSX ---
   return (
     <div className="relative bg-zinc-950 flex items-center justify-center min-h-screen overflow-hidden p-2 font-sans selection:bg-indigo-500/30 text-zinc-100">
+      <Helmet>
+        <title>FairFare | Profile</title>
+        <meta name="description" content="View and edit your FairFare profile and account settings" />
+        <link rel="canonical" href="https://fairfare-beta.vercel.app/profile" />
+      </Helmet>
       <BackgroundEffects />
 
       {/* --- HEADER SECTION (Back/Share or Warning) --- */}

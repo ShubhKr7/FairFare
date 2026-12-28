@@ -1,0 +1,7635 @@
+{
+  "userfinancialsnapshots": [
+    {
+      "_id": {
+        "$oid": "6a7362bfbbfa3c1b81413a6d"
+      },
+      "userId": {
+        "$oid": "6820177bea31e3d0d079e181"
+      },
+      "profile": {
+        "username": "Alex",
+        "groupsCount": 8,
+        "upiLinked": true
+      },
+      "spending": {
+        "totalSpend": 14343.85,
+        "categoryTotals": {
+          "Miscellaneous / Uncategorized": 4906.85,
+          "Entertainment & Leisure": 2492,
+          "Housing & Utilities": 125,
+          "Food & Dining": 2699,
+          "Health & Fitness": 55,
+          "Shopping": 63,
+          "Repairs & Maintenance": 500,
+          "Transport & Travel": 3503
+        }
+      },
+      "trends": {
+        "monthlyTotal": 0,
+        "lastMonthTotal": 0
+      },
+      "version": 85,
+      "friends": [
+        {
+          "friendId": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "friendName": "Demo",
+          "netBalance": 906,
+          "_id": {
+            "$oid": "6b3039c7e98396a5ffeb9d1d"
+          }
+        },
+        {
+          "friendId": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "friendName": "Stacy",
+          "netBalance": -2953,
+          "_id": {
+            "$oid": "6b3039c7e98396a5ffeb9d1e"
+          }
+        }
+      ],
+      "groups": [
+        {
+          "groupId": {
+            "$oid": "68201a99ea31e3d0d079e484"
+          },
+          "yourTotalSpend": 3372,
+          "groupTotal": 3858,
+          "topCategory": "Entertainment & Leisure",
+          "groupName": "Night out at Alex's",
+          "categoryTotals": {
+            "Transport & Travel": 100,
+            "Entertainment & Leisure": 1750,
+            "Miscellaneous / Uncategorized": 12,
+            "Food & Dining": 1510
+          },
+          "_id": {
+            "$oid": "6b3039c7e98396a5ffeb9d0c"
+          }
+        },
+        {
+          "groupId": {
+            "$oid": "68e919ccfb9bf688ef67ee6d"
+          },
+          "yourTotalSpend": 2194,
+          "groupTotal": 2716,
+          "topCategory": "Miscellaneous / Uncategorized",
+          "groupName": "alhayat",
+          "categoryTotals": {
+            "Food & Dining": 512,
+            "Housing & Utilities": 100,
+            "Miscellaneous / Uncategorized": 1120,
+            "Transport & Travel": 240,
+            "Entertainment & Leisure": 222
+          },
+          "_id": {
+            "$oid": "6b3039c7e98396a5ffeb9d0e"
+          }
+        },
+        {
+          "groupId": {
+            "$oid": "68eb6983cf538f46cc5f283c"
+          },
+          "yourTotalSpend": 45,
+          "groupTotal": 150,
+          "topCategory": "Transport & Travel",
+          "groupName": "manali",
+          "categoryTotals": {
+            "Transport & Travel": 45
+          },
+          "_id": {
+            "$oid": "6b3039c7e98396a5ffeb9d10"
+          }
+        },
+        {
+          "groupId": {
+            "$oid": "69f19719254ce468446fc9cb"
+          },
+          "yourTotalSpend": 695,
+          "groupTotal": 2845,
+          "topCategory": "Food & Dining",
+          "groupName": "Simla",
+          "categoryTotals": {
+            "Transport & Travel": 245,
+            "Food & Dining": 450
+          },
+          "_id": {
+            "$oid": "6b3039c7e98396a5ffeb9d12"
+          }
+        },
+        {
+          "groupId": {
+            "$oid": "69fc19e3231fbfbd8a0df9e1"
+          },
+          "yourTotalSpend": 2650,
+          "groupTotal": 8775,
+          "topCategory": "Transport & Travel",
+          "groupName": "New York",
+          "categoryTotals": {
+            "Transport & Travel": 2650
+          },
+          "_id": {
+            "$oid": "6b3039c7e98396a5ffeb9d14"
+          }
+        },
+        {
+          "groupId": {
+            "$oid": "6b296a3231d460251199eb9c"
+          },
+          "yourTotalSpend": 0,
+          "groupTotal": 0,
+          "groupName": "xyz",
+          "categoryTotals": {},
+          "_id": {
+            "$oid": "6b3039c7e98396a5ffeb9d16"
+          }
+        },
+        {
+          "groupId": {
+            "$oid": "6b29747350e3ac6e934724ba"
+          },
+          "yourTotalSpend": 0,
+          "groupTotal": 0,
+          "groupName": "asdcsdc",
+          "categoryTotals": {},
+          "_id": {
+            "$oid": "6b3039c7e98396a5ffeb9d18"
+          }
+        },
+        {
+          "groupId": {
+            "$oid": "6b2b7ffe1df4dd93572666be"
+          },
+          "yourTotalSpend": 0,
+          "groupTotal": 0,
+          "groupName": "test",
+          "categoryTotals": {},
+          "_id": {
+            "$oid": "6b3039c7e98396a5ffeb9d1a"
+          }
+        }
+      ],
+      "lastUpdated": {
+        "$date": "2026-12-26T22:03:51.887Z"
+      },
+      "createdAt": {
+        "$date": "2026-08-05T16:20:16.122Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-26T22:03:51.890Z"
+      },
+      "__v": 84
+    },
+    {
+      "_id": {
+        "$oid": "6a7362c0bbfa3c1b81413a81"
+      },
+      "userId": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "profile": {
+        "username": "Stacy2",
+        "groupsCount": 6,
+        "upiLinked": true
+      },
+      "spending": {
+        "totalSpend": 19748.179999999997,
+        "categoryTotals": {
+          "Miscellaneous / Uncategorized": 5591.49,
+          "Finance & Investments": 6600,
+          "Education & Learning": 170,
+          "Transport & Travel": 4572,
+          "Entertainment & Leisure": 130,
+          "Food & Dining": 2684.69
+        }
+      },
+      "trends": {
+        "monthlyTotal": 0,
+        "lastMonthTotal": 0
+      },
+      "version": 150,
+      "friends": [
+        {
+          "friendId": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "friendName": "Demo",
+          "netBalance": 3105,
+          "_id": {
+            "$oid": "6b3039c7e98396a5ffeb9cfb"
+          }
+        },
+        {
+          "friendId": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "friendName": "Alex",
+          "netBalance": 2953,
+          "_id": {
+            "$oid": "6b3039c7e98396a5ffeb9cfc"
+          }
+        }
+      ],
+      "groups": [
+        {
+          "groupId": {
+            "$oid": "68201a99ea31e3d0d079e484"
+          },
+          "yourTotalSpend": 486,
+          "groupTotal": 3858,
+          "topCategory": "Food & Dining",
+          "groupName": "Night out at Alex's",
+          "categoryTotals": {
+            "Miscellaneous / Uncategorized": 236,
+            "Food & Dining": 250
+          },
+          "_id": {
+            "$oid": "6b3039c7e98396a5ffeb9cee"
+          }
+        },
+        {
+          "groupId": {
+            "$oid": "68e919ccfb9bf688ef67ee6d"
+          },
+          "yourTotalSpend": 422,
+          "groupTotal": 2716,
+          "topCategory": "Food & Dining",
+          "groupName": "alhayat",
+          "categoryTotals": {
+            "Food & Dining": 422
+          },
+          "_id": {
+            "$oid": "6b3039c7e98396a5ffeb9cf0"
+          }
+        },
+        {
+          "groupId": {
+            "$oid": "68eb6983cf538f46cc5f283c"
+          },
+          "yourTotalSpend": 45,
+          "groupTotal": 150,
+          "topCategory": "Transport & Travel",
+          "groupName": "manali",
+          "categoryTotals": {
+            "Transport & Travel": 45
+          },
+          "_id": {
+            "$oid": "6b3039c7e98396a5ffeb9cf2"
+          }
+        },
+        {
+          "groupId": {
+            "$oid": "695c24cce81ffaafa9e40d3b"
+          },
+          "yourTotalSpend": 0,
+          "groupTotal": 0,
+          "groupName": "Empty group",
+          "categoryTotals": {},
+          "_id": {
+            "$oid": "6b3039c7e98396a5ffeb9cf4"
+          }
+        },
+        {
+          "groupId": {
+            "$oid": "69f19719254ce468446fc9cb"
+          },
+          "yourTotalSpend": 1900,
+          "groupTotal": 2845,
+          "topCategory": "Transport & Travel",
+          "groupName": "Simla",
+          "categoryTotals": {
+            "Transport & Travel": 1900
+          },
+          "_id": {
+            "$oid": "6b3039c7e98396a5ffeb9cf6"
+          }
+        },
+        {
+          "groupId": {
+            "$oid": "69fc19e3231fbfbd8a0df9e1"
+          },
+          "yourTotalSpend": 6115,
+          "groupTotal": 8775,
+          "topCategory": "Finance & Investments",
+          "groupName": "New York",
+          "categoryTotals": {
+            "Miscellaneous / Uncategorized": 15,
+            "Finance & Investments": 5000,
+            "Transport & Travel": 1000,
+            "Food & Dining": 100
+          },
+          "_id": {
+            "$oid": "6b3039c7e98396a5ffeb9cf8"
+          }
+        }
+      ],
+      "lastUpdated": {
+        "$date": "2026-12-26T22:03:51.426Z"
+      },
+      "createdAt": {
+        "$date": "2026-08-05T16:20:16.960Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-26T22:03:51.427Z"
+      },
+      "__v": 149
+    },
+    {
+      "_id": {
+        "$oid": "6a7362e7bbfa3c1b81413e91"
+      },
+      "userId": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "profile": {
+        "username": "Demo",
+        "groupsCount": 8,
+        "upiLinked": true
+      },
+      "spending": {
+        "totalSpend": 4852.84,
+        "categoryTotals": {
+          "Food & Dining": 719.5,
+          "Housing & Utilities": 10,
+          "Finance & Investments": 103,
+          "Miscellaneous / Uncategorized": 2396.34,
+          "Entertainment & Leisure": 1081,
+          "Transport & Travel": 523,
+          "Repairs & Maintenance": 20
+        }
+      },
+      "trends": {
+        "monthlyTotal": 0,
+        "lastMonthTotal": 0
+      },
+      "version": 117,
+      "friends": [
+        {
+          "friendId": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "friendName": "Stacy",
+          "netBalance": -3105,
+          "_id": {
+            "$oid": "6b3039c8e98396a5ffeb9d3f"
+          }
+        },
+        {
+          "friendId": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "friendName": "Alex",
+          "netBalance": -906,
+          "_id": {
+            "$oid": "6b3039c8e98396a5ffeb9d40"
+          }
+        }
+      ],
+      "groups": [
+        {
+          "groupId": {
+            "$oid": "68201a99ea31e3d0d079e484"
+          },
+          "yourTotalSpend": 0,
+          "groupTotal": 3858,
+          "groupName": "Night out at Alex's",
+          "categoryTotals": {},
+          "_id": {
+            "$oid": "6b3039c8e98396a5ffeb9d2e"
+          }
+        },
+        {
+          "groupId": {
+            "$oid": "68e919ccfb9bf688ef67ee6d"
+          },
+          "yourTotalSpend": 100,
+          "groupTotal": 2716,
+          "topCategory": "Food & Dining",
+          "groupName": "alhayat",
+          "categoryTotals": {
+            "Food & Dining": 100
+          },
+          "_id": {
+            "$oid": "6b3039c8e98396a5ffeb9d30"
+          }
+        },
+        {
+          "groupId": {
+            "$oid": "68eb6983cf538f46cc5f283c"
+          },
+          "yourTotalSpend": 60,
+          "groupTotal": 150,
+          "topCategory": "Transport & Travel",
+          "groupName": "manali",
+          "categoryTotals": {
+            "Transport & Travel": 45,
+            "Miscellaneous / Uncategorized": 15
+          },
+          "_id": {
+            "$oid": "6b3039c8e98396a5ffeb9d32"
+          }
+        },
+        {
+          "groupId": {
+            "$oid": "69f19719254ce468446fc9cb"
+          },
+          "yourTotalSpend": 250,
+          "groupTotal": 2845,
+          "topCategory": "Transport & Travel",
+          "groupName": "Simla",
+          "categoryTotals": {
+            "Transport & Travel": 250
+          },
+          "_id": {
+            "$oid": "6b3039c8e98396a5ffeb9d34"
+          }
+        },
+        {
+          "groupId": {
+            "$oid": "69fc19e3231fbfbd8a0df9e1"
+          },
+          "yourTotalSpend": 10,
+          "groupTotal": 8775,
+          "topCategory": "Food & Dining",
+          "groupName": "New York",
+          "categoryTotals": {
+            "Food & Dining": 10
+          },
+          "_id": {
+            "$oid": "6b3039c8e98396a5ffeb9d36"
+          }
+        },
+        {
+          "groupId": {
+            "$oid": "6b296a3231d460251199eb9c"
+          },
+          "yourTotalSpend": 0,
+          "groupTotal": 0,
+          "groupName": "xyz",
+          "categoryTotals": {},
+          "_id": {
+            "$oid": "6b3039c8e98396a5ffeb9d38"
+          }
+        },
+        {
+          "groupId": {
+            "$oid": "6b29747350e3ac6e934724ba"
+          },
+          "yourTotalSpend": 0,
+          "groupTotal": 0,
+          "groupName": "asdcsdc",
+          "categoryTotals": {},
+          "_id": {
+            "$oid": "6b3039c8e98396a5ffeb9d3a"
+          }
+        },
+        {
+          "groupId": {
+            "$oid": "6b2b7ffe1df4dd93572666be"
+          },
+          "yourTotalSpend": 0,
+          "groupTotal": 0,
+          "groupName": "test",
+          "categoryTotals": {},
+          "_id": {
+            "$oid": "6b3039c8e98396a5ffeb9d3c"
+          }
+        }
+      ],
+      "lastUpdated": {
+        "$date": "2026-12-26T22:03:52.344Z"
+      },
+      "createdAt": {
+        "$date": "2026-08-05T16:20:55.832Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-26T22:03:52.345Z"
+      },
+      "__v": 116
+    }
+  ],
+  "expenses": [
+    {
+      "_id": {
+        "$oid": "68c6b41c59524aaf17e07d11"
+      },
+      "title": "Kulcha cold drink and soap",
+      "amount": 10,
+      "paidBy": {
+        "$oid": "6820177bea31e3d0d079e181"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 10,
+          "_id": {
+            "$oid": "68c6b41c59524aaf17e07d12"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2025-09-14T12:25:00.085Z"
+      },
+      "updatedAt": {
+        "$date": "2025-09-14T12:24:13.747Z"
+      },
+      "__v": 0,
+      "category": "Food & Dining",
+      "subcategory": "Groceries"
+    },
+    {
+      "_id": {
+        "$oid": "68c6b46359524aaf17e0829f"
+      },
+      "title": "Cleared Everything",
+      "amount": 10,
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 10,
+          "_id": {
+            "$oid": "68c6b46359524aaf17e082a0"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2025-09-14T12:26:11.157Z"
+      },
+      "updatedAt": {
+        "$date": "2025-09-14T12:25:11.672Z"
+      },
+      "__v": 0,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses"
+    },
+    {
+      "_id": {
+        "$oid": "68c6b48d59524aaf17e08374"
+      },
+      "title": "Touchscreen ",
+      "amount": 63,
+      "paidBy": {
+        "$oid": "6820177bea31e3d0d079e181"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 63,
+          "_id": {
+            "$oid": "68c6b48d59524aaf17e08375"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2025-09-14T12:26:53.269Z"
+      },
+      "updatedAt": {
+        "$date": "2025-09-14T12:39:21.404Z"
+      },
+      "__v": 0,
+      "category": "Shopping",
+      "subcategory": "Electronics & Gadgets"
+    },
+    {
+      "_id": {
+        "$oid": "68c6b56a59524aaf17e0844d"
+      },
+      "title": "Cleared Everything",
+      "amount": 63,
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 63,
+          "_id": {
+            "$oid": "68c6b56a59524aaf17e0844e"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2025-09-14T12:30:34.776Z"
+      },
+      "updatedAt": {
+        "$date": "2025-09-14T12:30:03.176Z"
+      },
+      "__v": 0,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses"
+    },
+    {
+      "_id": {
+        "$oid": "68c6b71c59524aaf17e08663"
+      },
+      "title": "Gshei",
+      "amount": 25,
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 25,
+          "_id": {
+            "$oid": "68c6b71c59524aaf17e08664"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2025-09-14T12:37:48.505Z"
+      },
+      "updatedAt": {
+        "$date": "2025-09-14T12:39:28.036Z"
+      },
+      "__v": 0,
+      "category": "Finance & Investments",
+      "subcategory": "Loan EMI"
+    },
+    {
+      "_id": {
+        "$oid": "68c6ba3659524aaf17e08740"
+      },
+      "title": "Cold drink and snacks",
+      "amount": 12,
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 12,
+          "_id": {
+            "$oid": "68c6ba3659524aaf17e08741"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2025-09-14T12:51:02.899Z"
+      },
+      "updatedAt": {
+        "$date": "2025-09-14T12:50:12.874Z"
+      },
+      "__v": 0,
+      "category": "Food & Dining",
+      "subcategory": "Snacks"
+    },
+    {
+      "_id": {
+        "$oid": "68e6c90996a002e24a8a397b"
+      },
+      "title": "Noodles doodles",
+      "amount": 45,
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 45,
+          "_id": {
+            "$oid": "68e6c90996a002e24a8a397c"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2025-10-08T20:26:49.446Z"
+      },
+      "updatedAt": {
+        "$date": "2025-10-09T05:02:26.980Z"
+      },
+      "__v": 0,
+      "category": "Food & Dining",
+      "subcategory": "Fast Food"
+    },
+    {
+      "_id": {
+        "$oid": "68f2a7b3ea9c94ae07cafb56"
+      },
+      "title": "tea",
+      "amount": 12,
+      "category": "Food & Dining",
+      "subcategory": "Coffee/Tea",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 12,
+          "_id": {
+            "$oid": "68f2a7b3ea9c94ae07cafb57"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2025-10-17T20:31:47.952Z"
+      },
+      "updatedAt": {
+        "$date": "2025-10-17T20:32:19.657Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69071109750544ecd560c6f7"
+      },
+      "title": "Cleared Everything",
+      "amount": 12,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 12,
+          "_id": {
+            "$oid": "69071109750544ecd560c6f8"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2025-11-02T08:06:33.158Z"
+      },
+      "updatedAt": {
+        "$date": "2025-11-02T08:08:00.748Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6907118118606c456aa61a99"
+      },
+      "title": "cash",
+      "amount": 10,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 10,
+          "_id": {
+            "$oid": "6907118118606c456aa61a9a"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2025-11-02T08:08:33.438Z"
+      },
+      "updatedAt": {
+        "$date": "2025-11-02T08:08:33.569Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6907118918606c456aa61ac8"
+      },
+      "title": "Cleared Everything",
+      "amount": 10,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "6820177bea31e3d0d079e181"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 10,
+          "_id": {
+            "$oid": "6907118918606c456aa61ac9"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2025-11-02T08:08:41.917Z"
+      },
+      "updatedAt": {
+        "$date": "2025-11-02T08:07:14.663Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6907142118606c456aa636ab"
+      },
+      "title": "ride to station",
+      "amount": 100,
+      "category": "Transport & Travel",
+      "subcategory": "Taxi/Ride-hailing",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 100,
+          "_id": {
+            "$oid": "6907142118606c456aa636ac"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2025-11-02T08:19:45.025Z"
+      },
+      "updatedAt": {
+        "$date": "2025-11-02T08:18:20.753Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6907142718606c456aa636d8"
+      },
+      "title": "Cleared Everything",
+      "amount": 100,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 100,
+          "_id": {
+            "$oid": "6907142718606c456aa636d9"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2025-11-02T08:19:51.988Z"
+      },
+      "updatedAt": {
+        "$date": "2025-11-02T08:18:24.698Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69071483750544ecd560d1ae"
+      },
+      "title": "momos",
+      "amount": 50,
+      "category": "Food & Dining",
+      "subcategory": "Fast Food",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 50,
+          "_id": {
+            "$oid": "69071483750544ecd560d1af"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2025-11-02T08:21:23.343Z"
+      },
+      "updatedAt": {
+        "$date": "2025-11-02T08:21:23.705Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6907148a750544ecd560d1de"
+      },
+      "title": "Cleared Everything",
+      "amount": 50,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "6820177bea31e3d0d079e181"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 50,
+          "_id": {
+            "$oid": "6907148a750544ecd560d1df"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2025-11-02T08:21:30.658Z"
+      },
+      "updatedAt": {
+        "$date": "2025-11-02T08:22:58.234Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "690718e018606c456aa641b7"
+      },
+      "title": "noodles",
+      "amount": 100,
+      "category": "Food & Dining",
+      "subcategory": "Fast Food",
+      "paidBy": {
+        "$oid": "6820b50dd6b70360daddaca7"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 100,
+          "_id": {
+            "$oid": "690718e018606c456aa641b8"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2025-11-02T08:40:00.629Z"
+      },
+      "updatedAt": {
+        "$date": "2025-11-02T08:38:33.339Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "690718f618606c456aa6424f"
+      },
+      "title": "Cleared Everything",
+      "amount": 100,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "6820b50dd6b70360daddaca7"
+          },
+          "amount": 100,
+          "_id": {
+            "$oid": "690718f618606c456aa64250"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2025-11-02T08:40:22.614Z"
+      },
+      "updatedAt": {
+        "$date": "2025-11-02T08:38:55.324Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "690e51ace52e078509f3a431"
+      },
+      "title": "Chaap and rumalii roti",
+      "amount": 237,
+      "category": "Food & Dining",
+      "subcategory": "Restaurants",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 237,
+          "_id": {
+            "$oid": "690e51ace52e078509f3a432"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2025-11-07T20:08:12.336Z"
+      },
+      "updatedAt": {
+        "$date": "2025-11-07T20:08:16.115Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "690eeb8cab6b44d1d6c54a8b"
+      },
+      "title": "auto",
+      "amount": 50,
+      "category": "Transport & Travel",
+      "subcategory": "Taxi/Ride-hailing",
+      "paidBy": {
+        "$oid": "6820177bea31e3d0d079e181"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 50,
+          "_id": {
+            "$oid": "690eeb8cab6b44d1d6c54a8c"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2025-11-08T07:04:44.038Z"
+      },
+      "updatedAt": {
+        "$date": "2025-11-08T07:06:32.412Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "690eebc8177c9a83bff1695c"
+      },
+      "title": "cash",
+      "amount": 10,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 10,
+          "_id": {
+            "$oid": "690eebc8177c9a83bff1695d"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2025-11-08T07:05:44.376Z"
+      },
+      "updatedAt": {
+        "$date": "2025-11-08T07:07:32.753Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "692dd4aabef3c8ab570eaac3"
+      },
+      "title": "Cleared Everything",
+      "amount": 10,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 10,
+          "_id": {
+            "$oid": "692dd4aabef3c8ab570eaac4"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2025-12-01T17:47:22.079Z"
+      },
+      "updatedAt": {
+        "$date": "2025-12-01T17:47:22.209Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "692dd4c9bef3c8ab570eab5f"
+      },
+      "title": "momos",
+      "amount": 10,
+      "category": "Food & Dining",
+      "subcategory": "Fast Food",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 10,
+          "_id": {
+            "$oid": "692dd4c9bef3c8ab570eab60"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2025-12-01T17:47:53.614Z"
+      },
+      "updatedAt": {
+        "$date": "2025-12-01T17:47:53.741Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "695930c996fe4e5e83ac1694"
+      },
+      "title": "Cleared Everything",
+      "amount": 10,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 10,
+          "_id": {
+            "$oid": "695930c996fe4e5e83ac1695"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2026-01-03T15:07:53.512Z"
+      },
+      "updatedAt": {
+        "$date": "2026-01-03T15:12:42.812Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6959336a092bc8dead7ad77e"
+      },
+      "title": "Debt",
+      "amount": 100,
+      "category": "Finance & Investments",
+      "subcategory": "Loan EMI",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 100,
+          "_id": {
+            "$oid": "6959336a092bc8dead7ad77f"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2026-01-03T15:19:06.024Z"
+      },
+      "updatedAt": {
+        "$date": "2026-01-03T15:19:06.151Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "695c103d3f1584fda4e1a831"
+      },
+      "title": "Cash",
+      "amount": 10,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 10,
+          "_id": {
+            "$oid": "695c103d3f1584fda4e1a832"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2026-01-05T19:25:49.032Z"
+      },
+      "updatedAt": {
+        "$date": "2026-01-05T19:30:45.504Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "695e15e7f7bae9abe03183d9"
+      },
+      "title": "Alex treat",
+      "amount": 550,
+      "category": "Entertainment & Leisure",
+      "subcategory": "Nightlife/Clubs",
+      "paidBy": {
+        "$oid": "6820177bea31e3d0d079e181"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 183.33,
+          "_id": {
+            "$oid": "695e15e7f7bae9abe03183da"
+          }
+        },
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 183.33,
+          "_id": {
+            "$oid": "695e15e7f7bae9abe03183db"
+          }
+        },
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 183.33,
+          "_id": {
+            "$oid": "695e15e7f7bae9abe03183dc"
+          }
+        }
+      ],
+      "group": {
+        "$oid": "68201a99ea31e3d0d079e484"
+      },
+      "createdAt": {
+        "$date": "2026-01-07T08:14:31.446Z"
+      },
+      "updatedAt": {
+        "$date": "2026-01-07T08:14:36.269Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6965401cbd4bd8bc9676c154"
+      },
+      "title": "Auto",
+      "amount": 20,
+      "category": "Transport & Travel",
+      "subcategory": "Taxi/Ride-hailing",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 20,
+          "_id": {
+            "$oid": "6965401cbd4bd8bc9676c155"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2026-01-12T18:40:28.644Z"
+      },
+      "updatedAt": {
+        "$date": "2026-01-12T18:40:38.873Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69654c139b6bc1d639b285bc"
+      },
+      "title": "Cash",
+      "amount": 2,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 2,
+          "_id": {
+            "$oid": "69654c139b6bc1d639b285bd"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2026-01-12T19:31:31.025Z"
+      },
+      "updatedAt": {
+        "$date": "2026-01-12T19:31:35.174Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6974d25c9887a16e06187f57"
+      },
+      "title": "Cleared Everything",
+      "amount": 50,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "6820b83fd6b70360daddad6e"
+          },
+          "amount": 50,
+          "_id": {
+            "$oid": "6974d25c9887a16e06187f58"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2026-01-24T14:08:28.994Z"
+      },
+      "updatedAt": {
+        "$date": "2026-01-24T14:08:29.123Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6975f548b808a92afe33d8f8"
+      },
+      "title": "Cleared Everything",
+      "amount": 122,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 122,
+          "_id": {
+            "$oid": "6975f548b808a92afe33d8f9"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2026-01-25T10:49:44.972Z"
+      },
+      "updatedAt": {
+        "$date": "2026-01-25T10:49:56.208Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6975f583b808a92afe33d956"
+      },
+      "title": "add",
+      "amount": 1,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 1,
+          "_id": {
+            "$oid": "6975f583b808a92afe33d957"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2026-01-25T10:50:43.564Z"
+      },
+      "updatedAt": {
+        "$date": "2026-01-25T10:50:47.810Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6975f5e8b808a92afe33d9f2"
+      },
+      "title": "check2",
+      "amount": 2,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 2,
+          "_id": {
+            "$oid": "6975f5e8b808a92afe33d9f3"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2026-01-25T10:52:24.996Z"
+      },
+      "updatedAt": {
+        "$date": "2026-01-25T10:52:27.991Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6975f60db808a92afe33dad4"
+      },
+      "title": "Cleared Everything",
+      "amount": 1,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 1,
+          "_id": {
+            "$oid": "6975f60db808a92afe33dad5"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2026-01-25T10:53:01.145Z"
+      },
+      "updatedAt": {
+        "$date": "2026-01-25T10:53:12.358Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6975f6eab808a92afe33db8b"
+      },
+      "title": "test",
+      "amount": 1,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 1,
+          "_id": {
+            "$oid": "6975f6eab808a92afe33db8c"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2026-01-25T10:56:42.434Z"
+      },
+      "updatedAt": {
+        "$date": "2026-01-25T10:56:53.637Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6975f6feb808a92afe33dbd4"
+      },
+      "title": "test",
+      "amount": 2,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 2,
+          "_id": {
+            "$oid": "6975f6feb808a92afe33dbd5"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2026-01-25T10:57:02.639Z"
+      },
+      "updatedAt": {
+        "$date": "2026-01-25T10:57:03.120Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6975f70bb808a92afe33dc27"
+      },
+      "title": "Cleared Everything",
+      "amount": 1,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 1,
+          "_id": {
+            "$oid": "6975f70bb808a92afe33dc28"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2026-01-25T10:57:15.483Z"
+      },
+      "updatedAt": {
+        "$date": "2026-01-25T10:57:26.687Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6975f7deb808a92afe33dd21"
+      },
+      "title": "test",
+      "amount": 1,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 1,
+          "_id": {
+            "$oid": "6975f7deb808a92afe33dd22"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2026-01-25T11:00:46.986Z"
+      },
+      "updatedAt": {
+        "$date": "2026-01-25T11:00:58.266Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6975f7f5b808a92afe33dd60"
+      },
+      "title": "etst",
+      "amount": 2,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 2,
+          "_id": {
+            "$oid": "6975f7f5b808a92afe33dd61"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2026-01-25T11:01:09.602Z"
+      },
+      "updatedAt": {
+        "$date": "2026-01-25T11:01:24.645Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6975f806b808a92afe33dda2"
+      },
+      "title": "Cleared Everything",
+      "amount": 1,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 1,
+          "_id": {
+            "$oid": "6975f806b808a92afe33dda3"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2026-01-25T11:01:26.179Z"
+      },
+      "updatedAt": {
+        "$date": "2026-01-25T11:01:37.395Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6975f8c3b808a92afe33dea3"
+      },
+      "title": "test1",
+      "amount": 1,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 1,
+          "_id": {
+            "$oid": "6975f8c3b808a92afe33dea4"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2026-01-25T11:04:35.728Z"
+      },
+      "updatedAt": {
+        "$date": "2026-01-25T11:04:38.765Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6975f8d5b808a92afe33dee5"
+      },
+      "title": "test",
+      "amount": 2,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 2,
+          "_id": {
+            "$oid": "6975f8d5b808a92afe33dee6"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2026-01-25T11:04:53.094Z"
+      },
+      "updatedAt": {
+        "$date": "2026-01-25T11:05:04.291Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6975f8e1b808a92afe33df24"
+      },
+      "title": "Cleared Everything",
+      "amount": 1,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 1,
+          "_id": {
+            "$oid": "6975f8e1b808a92afe33df25"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2026-01-25T11:05:05.129Z"
+      },
+      "updatedAt": {
+        "$date": "2026-01-25T11:05:16.321Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6975f917b808a92afe33df63"
+      },
+      "title": "test",
+      "amount": 2,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 2,
+          "_id": {
+            "$oid": "6975f917b808a92afe33df64"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2026-01-25T11:05:59.469Z"
+      },
+      "updatedAt": {
+        "$date": "2026-01-25T11:06:10.685Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6975f955b808a92afe33dfac"
+      },
+      "title": "Cleared Everything",
+      "amount": 2,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 2,
+          "_id": {
+            "$oid": "6975f955b808a92afe33dfad"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2026-01-25T11:07:01.394Z"
+      },
+      "updatedAt": {
+        "$date": "2026-01-25T11:07:12.865Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6975f9b3b808a92afe33e0b5"
+      },
+      "title": "check",
+      "amount": 2,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 2,
+          "_id": {
+            "$oid": "6975f9b3b808a92afe33e0b6"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2026-01-25T11:08:35.558Z"
+      },
+      "updatedAt": {
+        "$date": "2026-01-25T11:08:54.850Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6975f9cab808a92afe33e129"
+      },
+      "title": "checking",
+      "amount": 1,
+      "category": "Finance & Investments",
+      "subcategory": "Bank Charges/Fees",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 1,
+          "_id": {
+            "$oid": "6975f9cab808a92afe33e12a"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2026-01-25T11:08:58.003Z"
+      },
+      "updatedAt": {
+        "$date": "2026-01-25T11:09:20.398Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6975f9deb808a92afe33e16b"
+      },
+      "title": "Cleared Everything",
+      "amount": 1,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 1,
+          "_id": {
+            "$oid": "6975f9deb808a92afe33e16c"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2026-01-25T11:09:18.512Z"
+      },
+      "updatedAt": {
+        "$date": "2026-01-25T11:09:29.704Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6975f9f5b808a92afe33e1aa"
+      },
+      "title": "test",
+      "amount": 1,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 1,
+          "_id": {
+            "$oid": "6975f9f5b808a92afe33e1ab"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2026-01-25T11:09:41.183Z"
+      },
+      "updatedAt": {
+        "$date": "2026-01-25T11:09:52.373Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6975fd213bc381e39871f1e5"
+      },
+      "title": "Test",
+      "amount": 2,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "6820b50dd6b70360daddaca7"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 2,
+          "_id": {
+            "$oid": "6975fd213bc381e39871f1e6"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2026-01-25T11:23:13.619Z"
+      },
+      "updatedAt": {
+        "$date": "2026-01-25T11:23:13.874Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6975fd2b3bc381e39871f300"
+      },
+      "title": "Test 2",
+      "amount": 5,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "6820b50dd6b70360daddaca7"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "6975fd2b3bc381e39871f301"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2026-01-25T11:23:23.647Z"
+      },
+      "updatedAt": {
+        "$date": "2026-01-25T11:23:26.070Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6975fd313bc381e39871f41e"
+      },
+      "title": "Cleared Everything",
+      "amount": 3,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "6820b50dd6b70360daddaca7"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 3,
+          "_id": {
+            "$oid": "6975fd313bc381e39871f41f"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2026-01-25T11:23:29.786Z"
+      },
+      "updatedAt": {
+        "$date": "2026-01-25T11:23:30.041Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69764d403bc381e3987223f6"
+      },
+      "title": "Lasy loading",
+      "amount": 5,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "6820b50dd6b70360daddaca7"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "69764d403bc381e3987223f7"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2026-01-25T17:05:04.538Z"
+      },
+      "updatedAt": {
+        "$date": "2026-01-25T17:05:08.148Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69764d463bc381e398722514"
+      },
+      "title": "Cleared Everything",
+      "amount": 5,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "6820b50dd6b70360daddaca7"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "69764d463bc381e398722515"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2026-01-25T17:05:10.762Z"
+      },
+      "updatedAt": {
+        "$date": "2026-01-25T17:05:11.013Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6978fdd2c62e3f77f3d2cc7a"
+      },
+      "title": "Cleared Everything",
+      "amount": 50,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "6820b83fd6b70360daddad6e"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 50,
+          "_id": {
+            "$oid": "6978fdd2c62e3f77f3d2cc7b"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2026-01-27T18:02:58.678Z"
+      },
+      "updatedAt": {
+        "$date": "2026-01-27T18:02:58.930Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "697977c9908ad1ef3329c323"
+      },
+      "title": "Tea",
+      "amount": 10,
+      "category": "Food & Dining",
+      "subcategory": "Coffee/Tea",
+      "date": {
+        "$date": "2026-01-27T07:39:00Z"
+      },
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 10,
+          "_id": {
+            "$oid": "697977c9908ad1ef3329c324"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2026-01-28T02:43:21.563Z"
+      },
+      "updatedAt": {
+        "$date": "2026-01-28T02:43:21.660Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6983713ff7449f810cd436b8"
+      },
+      "title": "Maggie",
+      "amount": 15,
+      "category": "Food & Dining",
+      "subcategory": "Snacks",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 15,
+          "_id": {
+            "$oid": "6983713ff7449f810cd436b9"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2026-02-04T16:18:07.166Z"
+      },
+      "updatedAt": {
+        "$date": "2026-02-04T16:18:07.421Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6988cfae8cee1487068b183f"
+      },
+      "title": "Cleared Everything",
+      "amount": 16,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 16,
+          "_id": {
+            "$oid": "6988cfae8cee1487068b1840"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2026-02-08T18:02:22.496Z"
+      },
+      "updatedAt": {
+        "$date": "2026-02-08T18:02:22.520Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6989a6672e5519b3764358f4"
+      },
+      "title": "momos",
+      "amount": 15.5,
+      "category": "Food & Dining",
+      "subcategory": "Fast Food",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "6820b50dd6b70360daddaca7"
+          },
+          "amount": 15.5,
+          "_id": {
+            "$oid": "6989a6672e5519b3764358f5"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2026-02-09T09:18:31.359Z"
+      },
+      "updatedAt": {
+        "$date": "2026-02-09T09:18:36.728Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6989a6732e5519b376435a0f"
+      },
+      "title": "Cleared Everything",
+      "amount": 15.5,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "6820b50dd6b70360daddaca7"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 15.5,
+          "_id": {
+            "$oid": "6989a6732e5519b376435a10"
+          }
+        }
+      ],
+      "createdAt": {
+        "$date": "2026-02-09T09:18:43.620Z"
+      },
+      "updatedAt": {
+        "$date": "2026-02-09T09:18:48.904Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6992e6a9134f394934006b54"
+      },
+      "title": "auto fare",
+      "amount": 50,
+      "category": "Transport & Travel",
+      "subcategory": "Taxi/Ride-hailing",
+      "paidBy": {
+        "$oid": "6820177bea31e3d0d079e181"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 16.67,
+          "_id": {
+            "$oid": "6992e6a9134f394934006b55"
+          }
+        },
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 16.67,
+          "_id": {
+            "$oid": "6992e6a9134f394934006b56"
+          }
+        },
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 16.67,
+          "_id": {
+            "$oid": "6992e6a9134f394934006b57"
+          }
+        }
+      ],
+      "group": {
+        "$oid": "68201a99ea31e3d0d079e484"
+      },
+      "createdAt": {
+        "$date": "2026-02-16T09:43:05.812Z"
+      },
+      "updatedAt": {
+        "$date": "2026-02-16T09:43:08.077Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6992e6e9134f394934006bef"
+      },
+      "title": "travel",
+      "amount": 50,
+      "category": "Transport & Travel",
+      "subcategory": "Taxi/Ride-hailing",
+      "paidBy": {
+        "$oid": "6820177bea31e3d0d079e181"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 16.67,
+          "_id": {
+            "$oid": "6992e6e9134f394934006bf0"
+          }
+        },
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 16.67,
+          "_id": {
+            "$oid": "6992e6e9134f394934006bf1"
+          }
+        },
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 16.67,
+          "_id": {
+            "$oid": "6992e6e9134f394934006bf2"
+          }
+        }
+      ],
+      "group": {
+        "$oid": "68201a99ea31e3d0d079e484"
+      },
+      "createdAt": {
+        "$date": "2026-02-16T09:44:09.982Z"
+      },
+      "updatedAt": {
+        "$date": "2026-02-16T09:44:26.442Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69960f684eb42dd15cbbc14e"
+      },
+      "title": "Exhausted AI",
+      "amount": 120,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "6820177bea31e3d0d079e181"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 60,
+          "_id": {
+            "$oid": "69960f684eb42dd15cbbc14f"
+          }
+        },
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 60,
+          "_id": {
+            "$oid": "69960f684eb42dd15cbbc150"
+          }
+        }
+      ],
+      "group": {
+        "$oid": "68e919ccfb9bf688ef67ee6d"
+      },
+      "createdAt": {
+        "$date": "2026-02-18T19:13:44.144Z"
+      },
+      "updatedAt": {
+        "$date": "2026-02-18T19:13:48.086Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "699616f49bbeeedfeb64b89c"
+      },
+      "title": "water",
+      "amount": 100,
+      "category": "Housing & Utilities",
+      "subcategory": "Water",
+      "paidBy": {
+        "$oid": "6820177bea31e3d0d079e181"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 100,
+          "_id": {
+            "$oid": "699616f49bbeeedfeb64b89d"
+          }
+        }
+      ],
+      "group": {
+        "$oid": "68e919ccfb9bf688ef67ee6d"
+      },
+      "createdAt": {
+        "$date": "2026-02-18T19:45:56.065Z"
+      },
+      "updatedAt": {
+        "$date": "2026-02-18T19:45:58.189Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "699619349ddc3902000c78b6"
+      },
+      "title": "Pani Ki bottle",
+      "amount": 12,
+      "category": "Food & Dining",
+      "subcategory": "Groceries",
+      "paidBy": {
+        "$oid": "6820177bea31e3d0d079e181"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 6,
+          "_id": {
+            "$oid": "699619349ddc3902000c78b7"
+          }
+        },
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 6,
+          "_id": {
+            "$oid": "699619349ddc3902000c78b8"
+          }
+        }
+      ],
+      "group": {
+        "$oid": "68e919ccfb9bf688ef67ee6d"
+      },
+      "createdAt": {
+        "$date": "2026-02-18T19:55:32.831Z"
+      },
+      "updatedAt": {
+        "$date": "2026-02-19T02:43:28.039Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "699752a4a01a8963d1ab3fee"
+      },
+      "title": "Prasad",
+      "amount": 50,
+      "category": "Finance & Investments",
+      "subcategory": "Loan EMI",
+      "date": {
+        "$date": "2026-02-19T18:12:00Z"
+      },
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [],
+      "createdAt": {
+        "$date": "2026-02-19T18:12:52.861Z"
+      },
+      "updatedAt": {
+        "$date": "2026-02-19T18:12:55.078Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "699752bfa01a8963d1ab4011"
+      },
+      "title": "water",
+      "amount": 10,
+      "category": "Housing & Utilities",
+      "subcategory": "Water",
+      "date": {
+        "$date": "2026-02-19T18:13:00Z"
+      },
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [],
+      "createdAt": {
+        "$date": "2026-02-19T18:13:19.308Z"
+      },
+      "updatedAt": {
+        "$date": "2026-02-19T18:13:25.576Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "699752daa01a8963d1ab401f"
+      },
+      "title": "Mala",
+      "amount": 7,
+      "category": "Finance & Investments",
+      "subcategory": "Loan EMI",
+      "date": {
+        "$date": "2026-02-19T18:13:00Z"
+      },
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [],
+      "createdAt": {
+        "$date": "2026-02-19T18:13:46.487Z"
+      },
+      "updatedAt": {
+        "$date": "2026-02-19T18:13:49.044Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6998a1052ce69ce159b5d1ba"
+      },
+      "title": "momos and cold drink",
+      "amount": 100,
+      "category": "Food & Dining",
+      "subcategory": "Fast Food",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 33.33,
+          "_id": {
+            "$oid": "6998a1052ce69ce159b5d1bb"
+          }
+        },
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 33.33,
+          "_id": {
+            "$oid": "6998a1052ce69ce159b5d1bc"
+          }
+        },
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 33.33,
+          "_id": {
+            "$oid": "6998a1052ce69ce159b5d1bd"
+          }
+        }
+      ],
+      "group": {
+        "$oid": "68e919ccfb9bf688ef67ee6d"
+      },
+      "date": {
+        "$date": "2026-02-20T17:59:33.359Z"
+      },
+      "createdAt": {
+        "$date": "2026-02-20T17:59:33.371Z"
+      },
+      "updatedAt": {
+        "$date": "2026-02-20T17:59:37.362Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69a59a67eb74a356dccc41ec"
+      },
+      "title": "samosa",
+      "amount": 15,
+      "category": "Food & Dining",
+      "subcategory": "Snacks",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 15,
+          "_id": {
+            "$oid": "69a59a67eb74a356dccc41ed"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-03-02T14:10:47.328Z"
+      },
+      "createdAt": {
+        "$date": "2026-03-02T14:10:47.336Z"
+      },
+      "updatedAt": {
+        "$date": "2026-03-02T14:10:54.286Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69a59a83eb74a356dccc42f4"
+      },
+      "title": "Maggie",
+      "amount": 15,
+      "category": "Food & Dining",
+      "subcategory": "Snacks",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 15,
+          "_id": {
+            "$oid": "69a59a83eb74a356dccc42f5"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-03-02T14:11:15.659Z"
+      },
+      "createdAt": {
+        "$date": "2026-03-02T14:11:15.660Z"
+      },
+      "updatedAt": {
+        "$date": "2026-03-02T14:11:22.611Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69a88d413aa95106a3019612"
+      },
+      "title": "Holi celebration",
+      "amount": 100,
+      "category": "Entertainment & Leisure",
+      "subcategory": "Sports & Events",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 33.33,
+          "_id": {
+            "$oid": "69a88d413aa95106a3019613"
+          }
+        },
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 33.33,
+          "_id": {
+            "$oid": "69a88d413aa95106a3019614"
+          }
+        },
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 33.33,
+          "_id": {
+            "$oid": "69a88d413aa95106a3019615"
+          }
+        }
+      ],
+      "group": null,
+      "date": {
+        "$date": "2026-03-04T19:51:29.044Z"
+      },
+      "createdAt": {
+        "$date": "2026-03-04T19:51:29.058Z"
+      },
+      "updatedAt": {
+        "$date": "2026-03-04T19:51:34.985Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69a8914c3aa95106a301a8e1"
+      },
+      "title": "water pool",
+      "amount": 1000,
+      "category": "Entertainment & Leisure",
+      "subcategory": "Sports & Events",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 500,
+          "_id": {
+            "$oid": "69a8914c3aa95106a301a8e2"
+          }
+        },
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 201,
+          "_id": {
+            "$oid": "69a8914c3aa95106a301a8e3"
+          }
+        },
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 299,
+          "_id": {
+            "$oid": "69a8914c3aa95106a301a8e4"
+          }
+        }
+      ],
+      "group": null,
+      "date": {
+        "$date": "2026-03-04T20:08:44.207Z"
+      },
+      "createdAt": {
+        "$date": "2026-03-04T20:08:44.209Z"
+      },
+      "updatedAt": {
+        "$date": "2026-03-04T20:08:56.774Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69a8919a3aa95106a301abeb"
+      },
+      "title": "Momos",
+      "amount": 33,
+      "category": "Food & Dining",
+      "subcategory": "Fast Food",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 33,
+          "_id": {
+            "$oid": "69a8919a3aa95106a301abec"
+          }
+        },
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 0,
+          "_id": {
+            "$oid": "69a8919a3aa95106a301abed"
+          }
+        }
+      ],
+      "group": null,
+      "date": {
+        "$date": "2026-03-04T20:10:02.757Z"
+      },
+      "createdAt": {
+        "$date": "2026-03-04T20:10:02.759Z"
+      },
+      "updatedAt": {
+        "$date": "2026-03-04T20:10:10.990Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69a9aa92b2d8a53a9979fa44"
+      },
+      "title": "Masala",
+      "amount": 80,
+      "category": "Food & Dining",
+      "subcategory": "Groceries",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 35,
+          "_id": {
+            "$oid": "69a9aa92b2d8a53a9979fa45"
+          }
+        },
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 45,
+          "_id": {
+            "$oid": "69a9aa92b2d8a53a9979fa46"
+          }
+        }
+      ],
+      "group": null,
+      "date": {
+        "$date": "2026-03-05T16:08:50.190Z"
+      },
+      "createdAt": {
+        "$date": "2026-03-05T16:08:50.203Z"
+      },
+      "updatedAt": {
+        "$date": "2026-03-05T16:08:52.645Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69a9ab8cb2d8a53a9979fced"
+      },
+      "title": "Fixed",
+      "amount": 1,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 1,
+          "_id": {
+            "$oid": "69a9ab8cb2d8a53a9979fcee"
+          }
+        }
+      ],
+      "group": null,
+      "date": {
+        "$date": "2026-03-05T16:13:00.763Z"
+      },
+      "createdAt": {
+        "$date": "2026-03-05T16:13:00.764Z"
+      },
+      "updatedAt": {
+        "$date": "2026-03-05T16:13:11.601Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69a9ac85b2d8a53a997a02dd"
+      },
+      "title": "Fixed",
+      "amount": 0.33,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 0.17,
+          "_id": {
+            "$oid": "69a9ac85b2d8a53a997a02de"
+          }
+        },
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 0.17,
+          "_id": {
+            "$oid": "69a9ac85b2d8a53a997a02df"
+          }
+        }
+      ],
+      "group": null,
+      "date": {
+        "$date": "2026-03-05T16:17:09.756Z"
+      },
+      "createdAt": {
+        "$date": "2026-03-05T16:17:09.757Z"
+      },
+      "updatedAt": {
+        "$date": "2026-03-05T16:17:20.623Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69aaaa6e65e1bb408f9ec376"
+      },
+      "title": "Macha",
+      "amount": 10,
+      "category": "Finance & Investments",
+      "subcategory": "Loan EMI",
+      "date": {
+        "$date": "2026-03-06T10:20:30.478Z"
+      },
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [],
+      "createdAt": {
+        "$date": "2026-03-06T10:20:30.673Z"
+      },
+      "updatedAt": {
+        "$date": "2026-03-06T10:20:42.631Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69b2c6cb53857efdabe49407"
+      },
+      "title": "momos",
+      "amount": 30,
+      "category": "Food & Dining",
+      "subcategory": "Fast Food",
+      "paidBy": {
+        "$oid": "6820b83fd6b70360daddad6e"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "6820b83fd6b70360daddad6e"
+          },
+          "amount": 10,
+          "_id": {
+            "$oid": "69b2c6cb53857efdabe49408"
+          }
+        },
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 10,
+          "_id": {
+            "$oid": "69b2c6cb53857efdabe49409"
+          }
+        },
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 10,
+          "_id": {
+            "$oid": "69b2c6cb53857efdabe4940a"
+          }
+        }
+      ],
+      "group": null,
+      "date": {
+        "$date": "2026-03-12T13:59:39.988Z"
+      },
+      "createdAt": {
+        "$date": "2026-03-12T13:59:39.992Z"
+      },
+      "updatedAt": {
+        "$date": "2026-03-12T13:59:40.185Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69b2c6dc53857efdabe49a32"
+      },
+      "title": "Cleared Everything",
+      "amount": 10,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "6820b83fd6b70360daddad6e"
+          },
+          "amount": 10,
+          "_id": {
+            "$oid": "69b2c6dc53857efdabe49a33"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-03-12T13:59:56.675Z"
+      },
+      "createdAt": {
+        "$date": "2026-03-12T13:59:56.675Z"
+      },
+      "updatedAt": {
+        "$date": "2026-03-12T13:59:56.839Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69b30c6cb7893683ab803d69"
+      },
+      "title": "test",
+      "amount": 15,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "69b30c6cb7893683ab803d6a"
+          }
+        },
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "69b30c6cb7893683ab803d6b"
+          }
+        },
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "69b30c6cb7893683ab803d6c"
+          }
+        }
+      ],
+      "group": null,
+      "date": {
+        "$date": "2026-03-12T18:56:44.357Z"
+      },
+      "createdAt": {
+        "$date": "2026-03-12T18:56:44.360Z"
+      },
+      "updatedAt": {
+        "$date": "2026-03-12T18:56:44.484Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69b30f972ae227dfbdf3c6ce"
+      },
+      "title": "Cleared Everything",
+      "amount": 405.1600000000001,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 405.1600000000001,
+          "_id": {
+            "$oid": "69b30f972ae227dfbdf3c6cf"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-03-12T19:10:15.171Z"
+      },
+      "createdAt": {
+        "$date": "2026-03-12T19:10:15.173Z"
+      },
+      "updatedAt": {
+        "$date": "2026-03-12T19:10:15.272Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69b30f9d2ae227dfbdf3c815"
+      },
+      "title": "Cleared Everything",
+      "amount": 2.0100000000000477,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 2.0100000000000477,
+          "_id": {
+            "$oid": "69b30f9d2ae227dfbdf3c816"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-03-12T19:10:21.019Z"
+      },
+      "createdAt": {
+        "$date": "2026-03-12T19:10:21.020Z"
+      },
+      "updatedAt": {
+        "$date": "2026-03-12T19:10:21.117Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69b30fb92ae227dfbdf3cb3e"
+      },
+      "title": "test",
+      "amount": 10,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 10,
+          "_id": {
+            "$oid": "69b30fb92ae227dfbdf3cb3f"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-03-12T19:10:49.751Z"
+      },
+      "createdAt": {
+        "$date": "2026-03-12T19:10:49.752Z"
+      },
+      "updatedAt": {
+        "$date": "2026-03-12T19:10:49.851Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69b3103f2ae227dfbdf3d2b9"
+      },
+      "title": "Cleared Everything",
+      "amount": 10,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 10,
+          "_id": {
+            "$oid": "69b3103f2ae227dfbdf3d2ba"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-03-12T19:13:03.296Z"
+      },
+      "createdAt": {
+        "$date": "2026-03-12T19:13:03.297Z"
+      },
+      "updatedAt": {
+        "$date": "2026-03-12T19:13:03.393Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69b313235c3de8b7003191b6"
+      },
+      "title": "test",
+      "amount": 10,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 10,
+          "_id": {
+            "$oid": "69b313235c3de8b7003191b7"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-03-12T19:25:23.331Z"
+      },
+      "createdAt": {
+        "$date": "2026-03-12T19:25:23.334Z"
+      },
+      "updatedAt": {
+        "$date": "2026-03-12T19:25:23.437Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69b3133c5c3de8b7003194ca"
+      },
+      "title": "Cleared Everything",
+      "amount": 10,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 10,
+          "_id": {
+            "$oid": "69b3133c5c3de8b7003194cb"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-03-12T19:25:48.882Z"
+      },
+      "createdAt": {
+        "$date": "2026-03-12T19:25:48.882Z"
+      },
+      "updatedAt": {
+        "$date": "2026-03-12T19:25:48.983Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69b314945c3de8b70031a667"
+      },
+      "title": "Cleared Everything",
+      "amount": 33.33,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 33.33,
+          "_id": {
+            "$oid": "69b314945c3de8b70031a668"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-03-12T19:31:32.858Z"
+      },
+      "createdAt": {
+        "$date": "2026-03-12T19:31:32.859Z"
+      },
+      "updatedAt": {
+        "$date": "2026-03-12T19:31:32.957Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69b314a95c3de8b70031a903"
+      },
+      "title": "Cleared Everything",
+      "amount": 33.33,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 33.33,
+          "_id": {
+            "$oid": "69b314a95c3de8b70031a904"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-03-12T19:31:53.474Z"
+      },
+      "createdAt": {
+        "$date": "2026-03-12T19:31:53.475Z"
+      },
+      "updatedAt": {
+        "$date": "2026-03-12T19:31:53.574Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69b3e0e0fc96f2a34b7e59da"
+      },
+      "title": "test2",
+      "amount": 15,
+      "category": "Transport & Travel",
+      "subcategory": "Trips",
+      "paidBy": {
+        "$oid": "6820177bea31e3d0d079e181"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "69b3e0e0fc96f2a34b7e59db"
+          }
+        },
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "69b3e0e0fc96f2a34b7e59dc"
+          }
+        },
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "69b3e0e0fc96f2a34b7e59dd"
+          }
+        }
+      ],
+      "group": {
+        "$oid": "68eb6983cf538f46cc5f283c"
+      },
+      "date": {
+        "$date": "2026-03-13T10:03:12.831Z"
+      },
+      "createdAt": {
+        "$date": "2026-03-13T10:03:12.832Z"
+      },
+      "updatedAt": {
+        "$date": "2026-03-13T10:03:15.988Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69b3e141fc96f2a34b7e60cd"
+      },
+      "title": "test3",
+      "amount": 15,
+      "category": "Transport & Travel",
+      "subcategory": "Trips",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "69b3e141fc96f2a34b7e60ce"
+          }
+        },
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "69b3e141fc96f2a34b7e60cf"
+          }
+        },
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "69b3e141fc96f2a34b7e60d0"
+          }
+        }
+      ],
+      "group": {
+        "$oid": "68eb6983cf538f46cc5f283c"
+      },
+      "date": {
+        "$date": "2026-03-13T10:04:49.693Z"
+      },
+      "createdAt": {
+        "$date": "2026-03-13T10:04:49.693Z"
+      },
+      "updatedAt": {
+        "$date": "2026-03-13T10:04:52.913Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69b3e355fc96f2a34b7e7291"
+      },
+      "title": "test4",
+      "amount": 15,
+      "category": "Transport & Travel",
+      "subcategory": "Trips",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "69b3e355fc96f2a34b7e7292"
+          }
+        },
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "69b3e355fc96f2a34b7e7293"
+          }
+        },
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "69b3e355fc96f2a34b7e7294"
+          }
+        }
+      ],
+      "group": {
+        "$oid": "68eb6983cf538f46cc5f283c"
+      },
+      "date": {
+        "$date": "2026-03-13T10:13:41.230Z"
+      },
+      "createdAt": {
+        "$date": "2026-03-13T10:13:41.231Z"
+      },
+      "updatedAt": {
+        "$date": "2026-03-13T10:13:48.278Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69b3e80ffc96f2a34b7e9b9f"
+      },
+      "title": "Cleared Everything",
+      "amount": 5,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "69b3e80ffc96f2a34b7e9ba0"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-03-13T10:33:51.108Z"
+      },
+      "createdAt": {
+        "$date": "2026-03-13T10:33:51.109Z"
+      },
+      "updatedAt": {
+        "$date": "2026-03-13T10:33:51.335Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69b3e815fc96f2a34b7e9cec"
+      },
+      "title": "Cleared Everything",
+      "amount": 5,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "6820177bea31e3d0d079e181"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "69b3e815fc96f2a34b7e9ced"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-03-13T10:33:57.166Z"
+      },
+      "createdAt": {
+        "$date": "2026-03-13T10:33:57.166Z"
+      },
+      "updatedAt": {
+        "$date": "2026-03-13T10:33:57.390Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69b3ec1afc96f2a34b7eb237"
+      },
+      "title": "test5",
+      "amount": 15,
+      "category": "Transport & Travel",
+      "subcategory": "Trips",
+      "paidBy": {
+        "$oid": "6820177bea31e3d0d079e181"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "69b3ec1afc96f2a34b7eb238"
+          }
+        },
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "69b3ec1afc96f2a34b7eb239"
+          }
+        },
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "69b3ec1afc96f2a34b7eb23a"
+          }
+        }
+      ],
+      "group": {
+        "$oid": "68eb6983cf538f46cc5f283c"
+      },
+      "createdAt": {
+        "$date": "2026-03-13T10:29:07.080Z"
+      },
+      "date": {
+        "$date": "2026-03-13T10:51:06.820Z"
+      },
+      "updatedAt": {
+        "$date": "2026-03-13T10:51:07.088Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69b3ec2efc96f2a34b7eb2d7"
+      },
+      "title": "test6",
+      "amount": 15,
+      "category": "Transport & Travel",
+      "subcategory": "Trips",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "69b3ec2efc96f2a34b7eb2d8"
+          }
+        },
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "69b3ec2efc96f2a34b7eb2d9"
+          }
+        },
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "69b3ec2efc96f2a34b7eb2da"
+          }
+        }
+      ],
+      "group": {
+        "$oid": "68eb6983cf538f46cc5f283c"
+      },
+      "createdAt": {
+        "$date": "2026-03-13T10:32:29.221Z"
+      },
+      "date": {
+        "$date": "2026-03-13T10:51:26.518Z"
+      },
+      "updatedAt": {
+        "$date": "2026-03-13T10:51:26.786Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69b3ec3cfc96f2a34b7eb364"
+      },
+      "title": "test7",
+      "amount": 15,
+      "category": "Transport & Travel",
+      "subcategory": "Trips",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "69b3ec3cfc96f2a34b7eb365"
+          }
+        },
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "69b3ec3cfc96f2a34b7eb366"
+          }
+        },
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "69b3ec3cfc96f2a34b7eb367"
+          }
+        }
+      ],
+      "group": {
+        "$oid": "68eb6983cf538f46cc5f283c"
+      },
+      "createdAt": {
+        "$date": "2026-03-13T10:32:58.015Z"
+      },
+      "date": {
+        "$date": "2026-03-13T10:51:40.400Z"
+      },
+      "updatedAt": {
+        "$date": "2026-03-13T10:51:40.667Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69b3ec4bfc96f2a34b7eb3ea"
+      },
+      "title": "test8",
+      "amount": 15,
+      "category": "Transport & Travel",
+      "subcategory": "Trips",
+      "paidBy": {
+        "$oid": "6820177bea31e3d0d079e181"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "69b3ec4bfc96f2a34b7eb3eb"
+          }
+        },
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "69b3ec4bfc96f2a34b7eb3ec"
+          }
+        },
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "69b3ec4bfc96f2a34b7eb3ed"
+          }
+        }
+      ],
+      "group": {
+        "$oid": "68eb6983cf538f46cc5f283c"
+      },
+      "createdAt": {
+        "$date": "2026-03-13T10:36:56.282Z"
+      },
+      "date": {
+        "$date": "2026-03-13T10:51:55.868Z"
+      },
+      "updatedAt": {
+        "$date": "2026-03-13T10:51:56.137Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69b3eca7fc96f2a34b7eb7aa"
+      },
+      "title": "test9",
+      "amount": 15,
+      "category": "Transport & Travel",
+      "subcategory": "Trips",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "69b3eca7fc96f2a34b7eb7ab"
+          }
+        },
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "69b3eca7fc96f2a34b7eb7ac"
+          }
+        },
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "69b3eca7fc96f2a34b7eb7ad"
+          }
+        }
+      ],
+      "group": {
+        "$oid": "68eb6983cf538f46cc5f283c"
+      },
+      "date": {
+        "$date": "2026-03-13T10:53:27.408Z"
+      },
+      "createdAt": {
+        "$date": "2026-03-13T10:53:27.409Z"
+      },
+      "updatedAt": {
+        "$date": "2026-03-13T10:53:29.590Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69b3ecc0fc96f2a34b7eb92a"
+      },
+      "title": "Cleared Everything",
+      "amount": 5,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "69b3ecc0fc96f2a34b7eb92b"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-03-13T10:53:52.162Z"
+      },
+      "createdAt": {
+        "$date": "2026-03-13T10:53:52.162Z"
+      },
+      "updatedAt": {
+        "$date": "2026-03-13T10:53:52.402Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69b3ecc4fc96f2a34b7eba32"
+      },
+      "title": "Cleared Everything",
+      "amount": 5,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "69b3ecc4fc96f2a34b7eba33"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-03-13T10:53:56.735Z"
+      },
+      "createdAt": {
+        "$date": "2026-03-13T10:53:56.736Z"
+      },
+      "updatedAt": {
+        "$date": "2026-03-13T10:53:56.975Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69b3edeafc96f2a34b7ec583"
+      },
+      "title": "test",
+      "amount": 15,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "69b3edeafc96f2a34b7ec584"
+          }
+        },
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "69b3edeafc96f2a34b7ec585"
+          }
+        },
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "69b3edeafc96f2a34b7ec586"
+          }
+        }
+      ],
+      "group": {
+        "$oid": "68eb6983cf538f46cc5f283c"
+      },
+      "createdAt": {
+        "$date": "2026-03-13T10:01:45.669Z"
+      },
+      "date": {
+        "$date": "2026-03-13T10:58:50.114Z"
+      },
+      "updatedAt": {
+        "$date": "2026-03-13T10:58:50.390Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69b3f2210c3111cc52ac65ff"
+      },
+      "title": "test10",
+      "amount": 15,
+      "category": "Transport & Travel",
+      "subcategory": "Trips",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "69b3f2210c3111cc52ac6600"
+          }
+        },
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "69b3f2210c3111cc52ac6601"
+          }
+        },
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "69b3f2210c3111cc52ac6602"
+          }
+        }
+      ],
+      "group": {
+        "$oid": "68eb6983cf538f46cc5f283c"
+      },
+      "createdAt": {
+        "$date": "2026-03-13T11:11:34.289Z"
+      },
+      "date": {
+        "$date": "2026-03-13T11:16:49.095Z"
+      },
+      "updatedAt": {
+        "$date": "2026-03-13T11:16:49.381Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69b456b7233240ba7dc3b199"
+      },
+      "title": "Cleared Everything",
+      "amount": 5,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "6820177bea31e3d0d079e181"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "69b456b7233240ba7dc3b19a"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-03-13T18:25:59.456Z"
+      },
+      "createdAt": {
+        "$date": "2026-03-13T18:25:59.457Z"
+      },
+      "updatedAt": {
+        "$date": "2026-03-13T18:26:01.595Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69b456cd233240ba7dc3b3fb"
+      },
+      "title": "Cleared Everything",
+      "amount": 5,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "69b456cd233240ba7dc3b3fc"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-03-13T18:26:21.900Z"
+      },
+      "createdAt": {
+        "$date": "2026-03-13T18:26:21.900Z"
+      },
+      "updatedAt": {
+        "$date": "2026-03-13T18:26:22.039Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69b57b2a210d3417186327ce"
+      },
+      "title": "test",
+      "amount": 10,
+      "category": "Entertainment & Leisure",
+      "subcategory": "Sports & Events",
+      "date": {
+        "$date": "2026-03-14T15:13:45.109Z"
+      },
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [],
+      "createdAt": {
+        "$date": "2026-03-14T15:13:46.010Z"
+      },
+      "updatedAt": {
+        "$date": "2026-03-14T15:13:46.103Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69b587dbac4faeca8715f595"
+      },
+      "title": "Test",
+      "amount": 10,
+      "category": "Entertainment & Leisure",
+      "subcategory": "Sports & Events",
+      "paidBy": {
+        "$oid": "6820b83fd6b70360daddad6e"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 10,
+          "_id": {
+            "$oid": "69b587dbac4faeca8715f596"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-03-14T16:07:55.132Z"
+      },
+      "createdAt": {
+        "$date": "2026-03-14T16:07:55.133Z"
+      },
+      "updatedAt": {
+        "$date": "2026-03-14T16:07:55.387Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69b587f5ac4faeca8715f690"
+      },
+      "title": "Cleared Everything",
+      "amount": 10,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "6820b83fd6b70360daddad6e"
+          },
+          "amount": 10,
+          "_id": {
+            "$oid": "69b587f5ac4faeca8715f691"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-03-14T16:08:21.133Z"
+      },
+      "createdAt": {
+        "$date": "2026-03-14T16:08:21.133Z"
+      },
+      "updatedAt": {
+        "$date": "2026-03-14T16:08:21.389Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69b5c3559a5d05b6355074d5"
+      },
+      "title": "test",
+      "amount": 10,
+      "category": "Entertainment & Leisure",
+      "subcategory": "Sports & Events",
+      "paidBy": {
+        "$oid": "6820177bea31e3d0d079e181"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 10,
+          "_id": {
+            "$oid": "69b5c3559a5d05b6355074d6"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-03-14T20:21:41.727Z"
+      },
+      "createdAt": {
+        "$date": "2026-03-14T20:21:41.730Z"
+      },
+      "updatedAt": {
+        "$date": "2026-03-14T20:21:41.821Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "69fc19f9231fbfbd8a0dfa38"
+      },
+      "title": "Cab",
+      "amount": 100,
+      "category": "Transport & Travel",
+      "subcategory": "Taxi/Ride-hailing",
+      "paidBy": {
+        "$oid": "6820177bea31e3d0d079e181"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 33.33,
+          "_id": {
+            "$oid": "69fc19f9231fbfbd8a0dfa39"
+          }
+        },
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 33.33,
+          "_id": {
+            "$oid": "69fc19f9231fbfbd8a0dfa3a"
+          }
+        },
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 33.33,
+          "_id": {
+            "$oid": "69fc19f9231fbfbd8a0dfa3b"
+          }
+        }
+      ],
+      "group": {
+        "$oid": "69fc19e3231fbfbd8a0df9e1"
+      },
+      "date": {
+        "$date": "2026-05-07T04:50:01.700Z"
+      },
+      "createdAt": {
+        "$date": "2026-05-07T04:50:01.706Z"
+      },
+      "updatedAt": {
+        "$date": "2026-05-14T07:08:27.155Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6a0b27cec2ccbce8b9a3b56e"
+      },
+      "title": "Water",
+      "amount": 100,
+      "category": "Food & Dining",
+      "subcategory": "Snacks",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 33.33,
+          "_id": {
+            "$oid": "6a0b27cec2ccbce8b9a3b56f"
+          }
+        },
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 33.33,
+          "_id": {
+            "$oid": "6a0b27cec2ccbce8b9a3b570"
+          }
+        },
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 33.33,
+          "_id": {
+            "$oid": "6a0b27cec2ccbce8b9a3b571"
+          }
+        }
+      ],
+      "group": {
+        "$oid": "69fc19e3231fbfbd8a0df9e1"
+      },
+      "date": {
+        "$date": "2026-05-18T14:53:02.977Z"
+      },
+      "createdAt": {
+        "$date": "2026-05-18T14:53:02.978Z"
+      },
+      "updatedAt": {
+        "$date": "2026-05-18T14:52:43.984Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6a0b27f2c2ccbce8b9a3b64d"
+      },
+      "title": "Tickets",
+      "amount": 50,
+      "category": "Transport & Travel",
+      "subcategory": "Trips",
+      "paidBy": {
+        "$oid": "6820177bea31e3d0d079e181"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 16.67,
+          "_id": {
+            "$oid": "6a0b27f2c2ccbce8b9a3b64e"
+          }
+        },
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 16.67,
+          "_id": {
+            "$oid": "6a0b27f2c2ccbce8b9a3b64f"
+          }
+        },
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 16.67,
+          "_id": {
+            "$oid": "6a0b27f2c2ccbce8b9a3b650"
+          }
+        }
+      ],
+      "group": {
+        "$oid": "69fc19e3231fbfbd8a0df9e1"
+      },
+      "date": {
+        "$date": "2026-05-18T14:53:38.982Z"
+      },
+      "createdAt": {
+        "$date": "2026-05-18T14:53:38.982Z"
+      },
+      "updatedAt": {
+        "$date": "2026-05-18T14:53:28.028Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6a0b28d9c2ccbce8b9a3b696"
+      },
+      "title": "Water",
+      "amount": 10,
+      "category": "Food & Dining",
+      "subcategory": "Snacks",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 10,
+          "_id": {
+            "$oid": "6a0b28d9c2ccbce8b9a3b697"
+          }
+        }
+      ],
+      "group": {
+        "$oid": "69fc19e3231fbfbd8a0df9e1"
+      },
+      "date": {
+        "$date": "2026-05-18T14:57:29.084Z"
+      },
+      "createdAt": {
+        "$date": "2026-05-18T14:57:29.085Z"
+      },
+      "updatedAt": {
+        "$date": "2026-05-18T14:57:09.506Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6a0cc235c2ccbce8b9a4b456"
+      },
+      "title": "Test",
+      "amount": 20,
+      "category": "Entertainment & Leisure",
+      "subcategory": "Sports & Events",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 20,
+          "_id": {
+            "$oid": "6a0cc235c2ccbce8b9a4b457"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-05-19T20:04:05.463Z"
+      },
+      "createdAt": {
+        "$date": "2026-05-19T20:04:05.463Z"
+      },
+      "updatedAt": {
+        "$date": "2026-05-19T20:04:05.716Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6a0cc242c2ccbce8b9a4b4dd"
+      },
+      "title": "Test",
+      "amount": 20,
+      "category": "Entertainment & Leisure",
+      "subcategory": "Sports & Events",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 20,
+          "_id": {
+            "$oid": "6a0cc242c2ccbce8b9a4b4de"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-05-19T20:04:18.989Z"
+      },
+      "createdAt": {
+        "$date": "2026-05-19T20:04:18.990Z"
+      },
+      "updatedAt": {
+        "$date": "2026-05-19T20:04:19.251Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6a0ccdeec2ccbce8b9a4dbe3"
+      },
+      "title": "Test it",
+      "amount": 10,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 10,
+          "_id": {
+            "$oid": "6a0ccdeec2ccbce8b9a4dbe4"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-05-19T20:54:06.748Z"
+      },
+      "createdAt": {
+        "$date": "2026-05-19T20:54:06.748Z"
+      },
+      "updatedAt": {
+        "$date": "2026-05-19T20:54:08.082Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6a0cce1bc2ccbce8b9a4dd32"
+      },
+      "title": "Correcting",
+      "amount": 10,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 10,
+          "_id": {
+            "$oid": "6a0cce1bc2ccbce8b9a4dd33"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-05-19T20:54:51.689Z"
+      },
+      "createdAt": {
+        "$date": "2026-05-19T20:54:51.689Z"
+      },
+      "updatedAt": {
+        "$date": "2026-05-19T20:54:53.307Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6a0cd334c2ccbce8b9a4f089"
+      },
+      "title": "Testing",
+      "amount": 20,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 20,
+          "_id": {
+            "$oid": "6a0cd334c2ccbce8b9a4f08a"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-05-19T21:16:36.411Z"
+      },
+      "createdAt": {
+        "$date": "2026-05-19T21:16:36.412Z"
+      },
+      "updatedAt": {
+        "$date": "2026-05-19T21:16:41.223Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6a0cd341c2ccbce8b9a4f112"
+      },
+      "title": "Fixing it",
+      "amount": 20,
+      "category": "Repairs & Maintenance",
+      "subcategory": "Other Repairs",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 20,
+          "_id": {
+            "$oid": "6a0cd341c2ccbce8b9a4f113"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-05-19T21:16:49.954Z"
+      },
+      "createdAt": {
+        "$date": "2026-05-19T21:16:49.954Z"
+      },
+      "updatedAt": {
+        "$date": "2026-05-19T21:16:50.214Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6a243869655c3e1746efd9ab"
+      },
+      "title": "Cab",
+      "amount": 650,
+      "category": "Transport & Travel",
+      "subcategory": "Taxi/Ride-hailing",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 216.67,
+          "_id": {
+            "$oid": "6aff74bfc7a3b2765127d0e3"
+          }
+        },
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 216.67,
+          "_id": {
+            "$oid": "6aff74bfc7a3b2765127d0e4"
+          }
+        },
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 216.67,
+          "_id": {
+            "$oid": "6aff74bfc7a3b2765127d0e5"
+          }
+        }
+      ],
+      "group": {
+        "$oid": "69f19719254ce468446fc9cb"
+      },
+      "date": {
+        "$date": "2026-06-06T15:10:33.542Z"
+      },
+      "createdAt": {
+        "$date": "2026-06-06T15:10:33.546Z"
+      },
+      "updatedAt": {
+        "$date": "2026-11-19T22:14:23.662Z"
+      },
+      "__v": 2
+    },
+    {
+      "_id": {
+        "$oid": "6a243f84ee6c08bd0114894c"
+      },
+      "title": "Cruise Ride",
+      "amount": 2500,
+      "category": "Transport & Travel",
+      "subcategory": "Trips",
+      "paidBy": {
+        "$oid": "6820177bea31e3d0d079e181"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 1000,
+          "_id": {
+            "$oid": "6a243f84ee6c08bd0114894d"
+          }
+        },
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 750,
+          "_id": {
+            "$oid": "6a243f84ee6c08bd0114894e"
+          }
+        },
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 750,
+          "_id": {
+            "$oid": "6a243f84ee6c08bd0114894f"
+          }
+        }
+      ],
+      "group": {
+        "$oid": "69fc19e3231fbfbd8a0df9e1"
+      },
+      "date": {
+        "$date": "2026-06-06T15:40:52.363Z"
+      },
+      "createdAt": {
+        "$date": "2026-06-06T15:40:52.380Z"
+      },
+      "updatedAt": {
+        "$date": "2026-06-06T15:41:25.466Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6a2440d0ee6c08bd01148f74"
+      },
+      "title": "test",
+      "amount": 51,
+      "category": "Entertainment & Leisure",
+      "subcategory": "Sports & Events",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 51,
+          "_id": {
+            "$oid": "6a2440d0ee6c08bd01148f75"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-06-06T15:46:24.528Z"
+      },
+      "createdAt": {
+        "$date": "2026-06-06T15:46:24.531Z"
+      },
+      "updatedAt": {
+        "$date": "2026-06-06T15:46:24.515Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6a3ccc6859906807893118c3"
+      },
+      "title": "Uber",
+      "amount": 1000,
+      "category": "Transport & Travel",
+      "subcategory": "Taxi/Ride-hailing",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 333.33,
+          "_id": {
+            "$oid": "6affb21a69c72a0ab72bee8c"
+          }
+        },
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 333.33,
+          "_id": {
+            "$oid": "6affb21a69c72a0ab72bee8d"
+          }
+        },
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 333.33,
+          "_id": {
+            "$oid": "6affb21a69c72a0ab72bee8e"
+          }
+        }
+      ],
+      "group": {
+        "$oid": "69fc19e3231fbfbd8a0df9e1"
+      },
+      "date": {
+        "$date": "2026-06-25T06:36:24.216Z"
+      },
+      "createdAt": {
+        "$date": "2026-06-25T06:36:24.217Z"
+      },
+      "updatedAt": {
+        "$date": "2026-11-20T02:36:10.855Z"
+      },
+      "__v": 6
+    },
+    {
+      "_id": {
+        "$oid": "6aabdeb6db9f88b87c71e5c1"
+      },
+      "title": "Tickets",
+      "amount": 250,
+      "category": "Transport & Travel",
+      "subcategory": "Trips",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 83.33,
+          "_id": {
+            "$oid": "6aff1308852c357dee9cb956"
+          }
+        },
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 83.33,
+          "_id": {
+            "$oid": "6aff1308852c357dee9cb957"
+          }
+        },
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 83.33,
+          "_id": {
+            "$oid": "6aff1308852c357dee9cb958"
+          }
+        }
+      ],
+      "group": {
+        "$oid": "69f19719254ce468446fc9cb"
+      },
+      "createdAt": {
+        "$date": "2026-05-18T15:00:00.685Z"
+      },
+      "date": {
+        "$date": "2026-09-17T12:36:06.763Z"
+      },
+      "updatedAt": {
+        "$date": "2026-11-19T15:17:28.846Z"
+      },
+      "__v": 4
+    },
+    {
+      "_id": {
+        "$oid": "6aabdecedb9f88b87c71e745"
+      },
+      "title": "Train ticket",
+      "amount": 1250,
+      "category": "Transport & Travel",
+      "subcategory": "Trips",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 416.67,
+          "_id": {
+            "$oid": "6aabdecedb9f88b87c71e746"
+          }
+        },
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 416.67,
+          "_id": {
+            "$oid": "6aabdecedb9f88b87c71e747"
+          }
+        },
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 416.67,
+          "_id": {
+            "$oid": "6aabdecedb9f88b87c71e748"
+          }
+        }
+      ],
+      "group": {
+        "$oid": "69f19719254ce468446fc9cb"
+      },
+      "createdAt": {
+        "$date": "2026-04-29T05:29:25.012Z"
+      },
+      "date": {
+        "$date": "2026-09-17T12:36:30.806Z"
+      },
+      "updatedAt": {
+        "$date": "2026-09-17T12:37:59.059Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6aef7a23f1cf34691e7ebd04"
+      },
+      "title": "daaru party",
+      "amount": 450,
+      "category": "Food & Dining",
+      "subcategory": "Alcohol",
+      "paidBy": {
+        "$oid": "6820177bea31e3d0d079e181"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 150,
+          "_id": {
+            "$oid": "6afec4acbb49a53046379ce9"
+          }
+        },
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 150,
+          "_id": {
+            "$oid": "6afec4acbb49a53046379cea"
+          }
+        },
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 150,
+          "_id": {
+            "$oid": "6afec4acbb49a53046379ceb"
+          }
+        }
+      ],
+      "group": {
+        "$oid": "69f19719254ce468446fc9cb"
+      },
+      "date": {
+        "$date": "2026-11-07T19:21:07.045Z"
+      },
+      "createdAt": {
+        "$date": "2026-11-07T19:21:07.050Z"
+      },
+      "updatedAt": {
+        "$date": "2026-11-19T09:43:08.165Z"
+      },
+      "__v": 3
+    },
+    {
+      "_id": {
+        "$oid": "6aef7abef1cf34691e7ec1e1"
+      },
+      "title": "test",
+      "amount": 100,
+      "category": "Transport & Travel",
+      "subcategory": "Trips",
+      "paidBy": {
+        "$oid": "6820177bea31e3d0d079e181"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 33.33,
+          "_id": {
+            "$oid": "6afe14d6d1a95baa3baa8eca"
+          }
+        },
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 33.33,
+          "_id": {
+            "$oid": "6afe14d6d1a95baa3baa8ecb"
+          }
+        },
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 33.33,
+          "_id": {
+            "$oid": "6afe14d6d1a95baa3baa8ecc"
+          }
+        }
+      ],
+      "group": {
+        "$oid": "69f19719254ce468446fc9cb"
+      },
+      "date": {
+        "$date": "2026-11-07T19:23:42.514Z"
+      },
+      "createdAt": {
+        "$date": "2026-11-07T19:23:42.515Z"
+      },
+      "updatedAt": {
+        "$date": "2026-11-18T21:12:54.298Z"
+      },
+      "__v": 6
+    },
+    {
+      "_id": {
+        "$oid": "6aef7ad5f1cf34691e7ec33e"
+      },
+      "title": "test",
+      "amount": 100,
+      "category": "Transport & Travel",
+      "subcategory": "Trips",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 100,
+          "_id": {
+            "$oid": "6aef7ad5f1cf34691e7ec33f"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-11-07T19:24:05.164Z"
+      },
+      "createdAt": {
+        "$date": "2026-11-07T19:24:05.164Z"
+      },
+      "updatedAt": {
+        "$date": "2026-11-07T19:24:05.692Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6af3e8d465dab612692267ef"
+      },
+      "title": "test",
+      "amount": 45,
+      "category": "Transport & Travel",
+      "subcategory": "Trips",
+      "paidBy": {
+        "$oid": "6820177bea31e3d0d079e181"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 15,
+          "_id": {
+            "$oid": "6affb58a9e2baf6575b3fa59"
+          }
+        },
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 15,
+          "_id": {
+            "$oid": "6affb58a9e2baf6575b3fa5a"
+          }
+        },
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 15,
+          "_id": {
+            "$oid": "6affb58a9e2baf6575b3fa5b"
+          }
+        }
+      ],
+      "group": {
+        "$oid": "69f19719254ce468446fc9cb"
+      },
+      "date": {
+        "$date": "2026-11-11T04:02:28.496Z"
+      },
+      "createdAt": {
+        "$date": "2026-11-11T04:02:28.507Z"
+      },
+      "updatedAt": {
+        "$date": "2026-11-20T02:50:50.791Z"
+      },
+      "__v": 5
+    },
+    {
+      "_id": {
+        "$oid": "6b072327c3ed9cc87cc004a7"
+      },
+      "title": "Got back",
+      "amount": 76.67,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 76.67,
+          "_id": {
+            "$oid": "6b072327c3ed9cc87cc004a8"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-11-25T18:04:23.369Z"
+      },
+      "createdAt": {
+        "$date": "2026-11-25T18:04:23.374Z"
+      },
+      "updatedAt": {
+        "$date": "2026-11-25T18:05:37.942Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b073142c3ed9cc87cc00c9b"
+      },
+      "title": "Ok?",
+      "amount": 100,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 100,
+          "_id": {
+            "$oid": "6b073142c3ed9cc87cc00c9c"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-11-25T19:04:34.520Z"
+      },
+      "createdAt": {
+        "$date": "2026-11-25T19:04:34.521Z"
+      },
+      "updatedAt": {
+        "$date": "2026-11-25T19:04:37.663Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b073150c3ed9cc87cc00d42"
+      },
+      "title": "Test",
+      "amount": 10,
+      "category": "Transport & Travel",
+      "subcategory": "Trips",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 10,
+          "_id": {
+            "$oid": "6b073150c3ed9cc87cc00d43"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-11-25T19:04:48.811Z"
+      },
+      "createdAt": {
+        "$date": "2026-11-25T19:04:48.811Z"
+      },
+      "updatedAt": {
+        "$date": "2026-11-25T19:04:57.810Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b08855019ac6360259a1353"
+      },
+      "title": "test",
+      "amount": 10,
+      "category": "Transport & Travel",
+      "subcategory": "Trips",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 10,
+          "_id": {
+            "$oid": "6b08855019ac6360259a1354"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-11-26T19:15:28.812Z"
+      },
+      "createdAt": {
+        "$date": "2026-11-26T19:15:28.816Z"
+      },
+      "updatedAt": {
+        "$date": "2026-11-26T19:15:29.225Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b08859519ac6360259a15bd"
+      },
+      "title": "offline test",
+      "amount": 120,
+      "category": "Education & Learning",
+      "subcategory": "Exams/Certifications",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 120,
+          "_id": {
+            "$oid": "6b08859519ac6360259a15be"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-11-26T19:16:37.890Z"
+      },
+      "createdAt": {
+        "$date": "2026-11-26T19:16:37.891Z"
+      },
+      "updatedAt": {
+        "$date": "2026-11-26T19:16:46.473Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b0885ba19ac6360259a1763"
+      },
+      "title": "Momos",
+      "amount": 20,
+      "category": "Food & Dining",
+      "subcategory": "Fast Food",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 20,
+          "_id": {
+            "$oid": "6b0885ba19ac6360259a1764"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-11-26T19:17:14.282Z"
+      },
+      "createdAt": {
+        "$date": "2026-11-26T19:17:14.283Z"
+      },
+      "updatedAt": {
+        "$date": "2026-11-26T19:17:14.534Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b0fd99786e256c025d971b8"
+      },
+      "title": "cash",
+      "amount": 120,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 120,
+          "_id": {
+            "$oid": "6b0fd99786e256c025d971b9"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-12-02T08:40:55.700Z"
+      },
+      "createdAt": {
+        "$date": "2026-12-02T08:40:55.701Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-02T08:40:56.695Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b0ffc14cbbd46b6edb1f52d"
+      },
+      "title": "Cleared Everything",
+      "amount": 980,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 980,
+          "_id": {
+            "$oid": "6b0ffc14cbbd46b6edb1f52e"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-12-02T11:08:04.255Z"
+      },
+      "createdAt": {
+        "$date": "2026-12-02T11:08:04.256Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-02T11:08:04.518Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b0ffbfccbbd46b6edb1f442"
+      },
+      "title": "Cleared Everything",
+      "amount": 30,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 30,
+          "_id": {
+            "$oid": "6b0ffbfccbbd46b6edb1f443"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-12-02T11:07:40.925Z"
+      },
+      "createdAt": {
+        "$date": "2026-12-02T11:07:40.928Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-02T11:07:41.199Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b1001bfcbbd46b6edb1f9f0"
+      },
+      "title": "Cleared Everything",
+      "amount": 30,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 30,
+          "_id": {
+            "$oid": "6b1001bfcbbd46b6edb1f9f1"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-12-02T11:32:15.052Z"
+      },
+      "createdAt": {
+        "$date": "2026-12-02T11:32:15.053Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-02T11:32:15.296Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b1001eecbbd46b6edb1fa26"
+      },
+      "title": "maggie",
+      "amount": 15,
+      "category": "Food & Dining",
+      "subcategory": "Snacks",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 15,
+          "_id": {
+            "$oid": "6b1001eecbbd46b6edb1fa27"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-12-02T11:33:02.175Z"
+      },
+      "createdAt": {
+        "$date": "2026-12-02T11:33:02.176Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-02T11:33:06.990Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b1001fccbbd46b6edb1fa5d"
+      },
+      "title": "yeppie",
+      "amount": 20,
+      "category": "Food & Dining",
+      "subcategory": "Snacks",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 20,
+          "_id": {
+            "$oid": "6b1001fccbbd46b6edb1fa5e"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-12-02T11:33:16.176Z"
+      },
+      "createdAt": {
+        "$date": "2026-12-02T11:33:16.177Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-02T11:33:21.693Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b1005aaa77dcb015cb5b41d"
+      },
+      "title": "taxi",
+      "amount": 50,
+      "category": "Transport & Travel",
+      "subcategory": "Taxi/Ride-hailing",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 50,
+          "_id": {
+            "$oid": "6b1005aaa77dcb015cb5b41e"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-12-02T11:48:58.228Z"
+      },
+      "createdAt": {
+        "$date": "2026-12-02T11:48:58.230Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-02T11:49:04.675Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b1005bea77dcb015cb5b4b8"
+      },
+      "title": "toffee",
+      "amount": 5,
+      "category": "Food & Dining",
+      "subcategory": "Snacks",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "6b1005bea77dcb015cb5b4b9"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-12-02T11:49:18.011Z"
+      },
+      "createdAt": {
+        "$date": "2026-12-02T11:49:18.012Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-02T11:49:27.527Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b10139291f14958bfd73548"
+      },
+      "title": "paid",
+      "amount": 10,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 10,
+          "_id": {
+            "$oid": "6b10139291f14958bfd73549"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-12-02T12:48:18.348Z"
+      },
+      "createdAt": {
+        "$date": "2026-12-02T12:48:18.348Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-02T12:48:21.384Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b1013b091f14958bfd73580"
+      },
+      "title": "terd",
+      "amount": 10,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 10,
+          "_id": {
+            "$oid": "6b1013b091f14958bfd73581"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-12-02T12:48:48.600Z"
+      },
+      "createdAt": {
+        "$date": "2026-12-02T12:48:48.601Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-02T12:48:52.663Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b101fab91f14958bfd73c35"
+      },
+      "title": "test",
+      "amount": 1,
+      "category": "Transport & Travel",
+      "subcategory": "Trips",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 1,
+          "_id": {
+            "$oid": "6b101fab91f14958bfd73c36"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-12-02T13:39:55.803Z"
+      },
+      "createdAt": {
+        "$date": "2026-12-02T13:39:55.803Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-02T13:39:55.911Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b101fc091f14958bfd73cc4"
+      },
+      "title": "test",
+      "amount": 1,
+      "category": "Transport & Travel",
+      "subcategory": "Trips",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 1,
+          "_id": {
+            "$oid": "6b101fc091f14958bfd73cc5"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-12-02T13:40:16.867Z"
+      },
+      "createdAt": {
+        "$date": "2026-12-02T13:40:16.868Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-02T13:40:16.976Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b10255691f14958bfd73feb"
+      },
+      "title": "test",
+      "amount": 2,
+      "category": "Transport & Travel",
+      "subcategory": "Trips",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 2,
+          "_id": {
+            "$oid": "6b10255691f14958bfd73fec"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-12-02T14:04:06.817Z"
+      },
+      "createdAt": {
+        "$date": "2026-12-02T14:04:06.818Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-02T14:04:06.893Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b10256191f14958bfd74016"
+      },
+      "title": "test",
+      "amount": 1,
+      "category": "Transport & Travel",
+      "subcategory": "Trips",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 1,
+          "_id": {
+            "$oid": "6b10256191f14958bfd74017"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-12-02T14:04:17.096Z"
+      },
+      "createdAt": {
+        "$date": "2026-12-02T14:04:17.097Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-02T14:04:17.170Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b1028ab8f0b4b64cdd6b966"
+      },
+      "title": "test",
+      "amount": 1,
+      "category": "Transport & Travel",
+      "subcategory": "Trips",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 1,
+          "_id": {
+            "$oid": "6b1028ab8f0b4b64cdd6b967"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-12-02T14:18:19.229Z"
+      },
+      "createdAt": {
+        "$date": "2026-12-02T14:18:19.233Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-02T14:18:19.307Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b102d47712be5a083fcb6a4"
+      },
+      "title": "test",
+      "amount": 1,
+      "category": "Transport & Travel",
+      "subcategory": "Trips",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 1,
+          "_id": {
+            "$oid": "6b102d47712be5a083fcb6a5"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-12-02T14:37:59.380Z"
+      },
+      "createdAt": {
+        "$date": "2026-12-02T14:37:59.391Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-02T14:37:59.443Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b102e4a712be5a083fcb87b"
+      },
+      "title": "test",
+      "amount": 1,
+      "category": "Transport & Travel",
+      "subcategory": "Trips",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 1,
+          "_id": {
+            "$oid": "6b102e4a712be5a083fcb87c"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-12-02T14:42:18.693Z"
+      },
+      "createdAt": {
+        "$date": "2026-12-02T14:42:18.694Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-02T14:42:18.831Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b1055cd712be5a083fcbf5a"
+      },
+      "title": "note",
+      "amount": 5,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "6b1055cd712be5a083fcbf5b"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-12-02T17:30:53.667Z"
+      },
+      "createdAt": {
+        "$date": "2026-12-02T17:30:53.668Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-02T17:31:56.833Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b10603618442224d6c72058"
+      },
+      "title": "notes",
+      "amount": 50,
+      "category": "Education & Learning",
+      "subcategory": "Books & Stationery",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 50,
+          "_id": {
+            "$oid": "6b10603618442224d6c72059"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-12-02T18:15:18.048Z"
+      },
+      "createdAt": {
+        "$date": "2026-12-02T18:15:18.050Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-02T18:16:21.656Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b10621018442224d6c72195"
+      },
+      "title": "cashout",
+      "amount": 10,
+      "category": "Finance & Investments",
+      "subcategory": "Bank Charges/Fees",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 10,
+          "_id": {
+            "$oid": "6b10621018442224d6c72196"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-12-02T18:23:12.885Z"
+      },
+      "createdAt": {
+        "$date": "2026-12-02T18:23:12.886Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-02T18:23:13.697Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b10625918442224d6c72239"
+      },
+      "title": "momos",
+      "amount": 5,
+      "category": "Food & Dining",
+      "subcategory": "Fast Food",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "6b10625918442224d6c7223a"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-12-02T18:24:25.239Z"
+      },
+      "createdAt": {
+        "$date": "2026-12-02T18:24:25.239Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-02T18:24:25.027Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b10670cae4d4960a1555421"
+      },
+      "title": "taxi",
+      "amount": 15,
+      "category": "Transport & Travel",
+      "subcategory": "Taxi/Ride-hailing",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 15,
+          "_id": {
+            "$oid": "6b10670cae4d4960a1555422"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-12-02T18:44:28.646Z"
+      },
+      "createdAt": {
+        "$date": "2026-12-02T18:44:28.652Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-02T18:44:28.428Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b1067c1ae4d4960a15554e8"
+      },
+      "title": "toffee",
+      "amount": 12,
+      "category": "Food & Dining",
+      "subcategory": "Snacks",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 12,
+          "_id": {
+            "$oid": "6b1067c1ae4d4960a15554e9"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-12-02T18:47:29.894Z"
+      },
+      "createdAt": {
+        "$date": "2026-12-02T18:47:29.895Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-02T18:47:29.682Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b106bf6ae4d4960a1555982"
+      },
+      "title": "cab",
+      "amount": 40,
+      "category": "Transport & Travel",
+      "subcategory": "Taxi/Ride-hailing",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 40,
+          "_id": {
+            "$oid": "6b106bf6ae4d4960a1555983"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-12-02T19:05:26.258Z"
+      },
+      "createdAt": {
+        "$date": "2026-12-02T19:05:26.259Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-02T19:07:09.472Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b106d0aae4d4960a1555a9b"
+      },
+      "title": "shikanji",
+      "amount": 40,
+      "category": "Food & Dining",
+      "subcategory": "Coffee/Tea",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 40,
+          "_id": {
+            "$oid": "6b106d0aae4d4960a1555a9c"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-12-02T19:10:02.092Z"
+      },
+      "createdAt": {
+        "$date": "2026-12-02T19:10:02.093Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-02T19:10:04.184Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b106d44ae4d4960a1555bb5"
+      },
+      "title": "Bike rent",
+      "amount": 500,
+      "category": "Transport & Travel",
+      "subcategory": "Vehicle Maintenance/Servicing",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 500,
+          "_id": {
+            "$oid": "6b106d44ae4d4960a1555bb6"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-12-02T19:11:00.745Z"
+      },
+      "createdAt": {
+        "$date": "2026-12-02T19:11:00.747Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-02T19:11:01.375Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b106e33ae4d4960a1555e94"
+      },
+      "title": "Cleared Everything",
+      "amount": 475,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 475,
+          "_id": {
+            "$oid": "6b106e33ae4d4960a1555e95"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-12-02T19:14:59.146Z"
+      },
+      "createdAt": {
+        "$date": "2026-12-02T19:14:59.147Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-02T19:14:58.889Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b106f6eae4d4960a15560fc"
+      },
+      "title": "car",
+      "amount": 141,
+      "category": "Transport & Travel",
+      "subcategory": "Vehicle Maintenance/Servicing",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 141,
+          "_id": {
+            "$oid": "6b106f6eae4d4960a15560fd"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-12-02T19:20:14.166Z"
+      },
+      "createdAt": {
+        "$date": "2026-12-02T19:20:14.168Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-02T19:20:14.791Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b106f8cae4d4960a155620b"
+      },
+      "title": "test",
+      "amount": 10,
+      "category": "Transport & Travel",
+      "subcategory": "Trips",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 10,
+          "_id": {
+            "$oid": "6b106f8cae4d4960a155620c"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-12-02T19:20:44.388Z"
+      },
+      "createdAt": {
+        "$date": "2026-12-02T19:20:44.389Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-02T19:20:44.116Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b107678ae4d4960a155637a"
+      },
+      "title": "trre",
+      "amount": 12,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 12,
+          "_id": {
+            "$oid": "6b107678ae4d4960a155637b"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-12-02T19:50:16.177Z"
+      },
+      "createdAt": {
+        "$date": "2026-12-02T19:50:16.183Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-02T19:50:16.491Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b10f8701ed58eb981cd6c0f"
+      },
+      "title": "chocos",
+      "amount": 21,
+      "category": "Food & Dining",
+      "subcategory": "Snacks",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 21,
+          "_id": {
+            "$oid": "6b10f8701ed58eb981cd6c10"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-12-03T05:04:48.351Z"
+      },
+      "createdAt": {
+        "$date": "2026-12-03T05:04:48.352Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-03T05:04:52.146Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b10f8811ed58eb981cd6c7c"
+      },
+      "title": "eggs",
+      "amount": 40,
+      "category": "Food & Dining",
+      "subcategory": "Groceries",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 40,
+          "_id": {
+            "$oid": "6b10f8811ed58eb981cd6c7d"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-12-03T05:05:05.242Z"
+      },
+      "createdAt": {
+        "$date": "2026-12-03T05:05:05.242Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-03T05:05:08.032Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b10f9a586e256c025d98eb4"
+      },
+      "title": "Note",
+      "amount": 12,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "6820177bea31e3d0d079e181"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 12,
+          "_id": {
+            "$oid": "6b10f9a586e256c025d98eb5"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-12-03T05:09:57.674Z"
+      },
+      "createdAt": {
+        "$date": "2026-12-03T05:09:57.675Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-03T05:09:58.609Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b10fefe86e256c025d98f43"
+      },
+      "title": "Maggie",
+      "amount": 20,
+      "category": "Food & Dining",
+      "subcategory": "Snacks",
+      "paidBy": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 20,
+          "_id": {
+            "$oid": "6b10fefe86e256c025d98f44"
+          }
+        }
+      ],
+      "date": {
+        "$date": "2026-12-03T05:32:46.186Z"
+      },
+      "createdAt": {
+        "$date": "2026-12-03T05:32:46.187Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-03T05:32:47.191Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b1ef6d0c1fceec1043a5cd3"
+      },
+      "title": "Harsh Jaiswal",
+      "amount": 1500,
+      "category": "Finance & Investments",
+      "subcategory": "Loan EMI",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 500,
+          "_id": {
+            "$oid": "6b1ef6d0c1fceec1043a5cd4"
+          }
+        },
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 500,
+          "_id": {
+            "$oid": "6b1ef6d0c1fceec1043a5cd5"
+          }
+        },
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 500,
+          "_id": {
+            "$oid": "6b1ef6d0c1fceec1043a5cd6"
+          }
+        }
+      ],
+      "group": null,
+      "imageUrl": "https://res.cloudinary.com/dijgnzpm2/image/upload/v1797191373/fairfare/expenses/rtltlm87nk9tda6zdqb1.jpg",
+      "date": {
+        "$date": "2026-12-13T19:49:36.148Z"
+      },
+      "createdAt": {
+        "$date": "2026-12-13T19:49:36.158Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-13T19:49:35.016Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b1ef9bac1fceec1043a5f67"
+      },
+      "title": "Jayanti Tiwari",
+      "amount": 5000,
+      "category": "Finance & Investments",
+      "subcategory": "Loan EMI",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 2500,
+          "_id": {
+            "$oid": "6b1ef9bac1fceec1043a5f68"
+          }
+        },
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 2500,
+          "_id": {
+            "$oid": "6b1ef9bac1fceec1043a5f69"
+          }
+        }
+      ],
+      "group": {
+        "$oid": "69fc19e3231fbfbd8a0df9e1"
+      },
+      "imageUrl": "https://res.cloudinary.com/dijgnzpm2/image/upload/v1797192120/fairfare/expenses/vd4spmdu2wf6sbvxeup8.jpg",
+      "date": {
+        "$date": "2026-12-13T20:02:02.459Z"
+      },
+      "createdAt": {
+        "$date": "2026-12-13T20:02:02.465Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-13T20:02:40.467Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b210eb6b41558cc0e4b4074"
+      },
+      "title": "edit expense",
+      "amount": 15,
+      "category": "Miscellaneous / Uncategorized",
+      "subcategory": "Uncategorized expenses",
+      "paidBy": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "6b24f44ce5e2c5b23221789b"
+          }
+        },
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "6b24f44ce5e2c5b23221789c"
+          }
+        },
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 5,
+          "_id": {
+            "$oid": "6b24f44ce5e2c5b23221789d"
+          }
+        }
+      ],
+      "group": {
+        "$oid": "69fc19e3231fbfbd8a0df9e1"
+      },
+      "imageUrl": null,
+      "imageId": null,
+      "date": {
+        "$date": "2026-12-15T09:56:06.851Z"
+      },
+      "createdAt": {
+        "$date": "2026-12-15T09:56:06.853Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-18T08:52:28.091Z"
+      },
+      "__v": 2
+    },
+    {
+      "_id": {
+        "$oid": "6b2c0fa121356ac0cbc3b53d"
+      },
+      "title": "pizza",
+      "amount": 120,
+      "category": "Food & Dining",
+      "subcategory": "Fast Food",
+      "paidBy": {
+        "$oid": "6820177bea31e3d0d079e181"
+      },
+      "owedBy": [
+        {
+          "user": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "amount": 40,
+          "_id": {
+            "$oid": "6b2c0fa121356ac0cbc3b53e"
+          }
+        },
+        {
+          "user": {
+            "$oid": "689e2a2041fcbe8e20f4f621"
+          },
+          "amount": 40,
+          "_id": {
+            "$oid": "6b2c0fa121356ac0cbc3b53f"
+          }
+        },
+        {
+          "user": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "amount": 40,
+          "_id": {
+            "$oid": "6b2c0fa121356ac0cbc3b540"
+          }
+        }
+      ],
+      "group": null,
+      "imageUrl": null,
+      "imageId": null,
+      "date": {
+        "$date": "2026-12-23T18:14:57.761Z"
+      },
+      "createdAt": {
+        "$date": "2026-12-23T18:14:57.764Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:14:58.893Z"
+      },
+      "__v": 0
+    }
+  ],
+  "notifications": [
+    {
+      "_id": {
+        "$oid": "6b2c0fa221356ac0cbc3b555"
+      },
+      "recipient": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "sender": {
+        "$oid": "6820177bea31e3d0d079e181"
+      },
+      "type": "expense_added",
+      "message": "You were added to \"pizza\"",
+      "referenceId": {
+        "$oid": "6b2c0fa121356ac0cbc3b53d"
+      },
+      "isRead": false,
+      "createdAt": {
+        "$date": "2026-12-23T18:14:58.661Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T18:14:58.661Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b30397fe98396a5ffeb99a3"
+      },
+      "recipient": {
+        "$oid": "6820177bea31e3d0d079e181"
+      },
+      "sender": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "type": "group_expense_added",
+      "message": "You were added to \"test\" in New York",
+      "referenceId": {
+        "$oid": "6b30397ee98396a5ffeb998d"
+      },
+      "isRead": false,
+      "createdAt": {
+        "$date": "2026-12-26T22:02:39.495Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-26T22:02:39.495Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b30397fe98396a5ffeb99a5"
+      },
+      "recipient": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "sender": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "type": "group_expense_added",
+      "message": "You were added to \"test\" in New York",
+      "referenceId": {
+        "$oid": "6b30397ee98396a5ffeb998d"
+      },
+      "isRead": false,
+      "createdAt": {
+        "$date": "2026-12-26T22:02:39.533Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-26T22:02:39.533Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b3039b3e98396a5ffeb9baa"
+      },
+      "recipient": {
+        "$oid": "68201854ea31e3d0d079e1d0"
+      },
+      "sender": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "type": "expense_deleted",
+      "message": "An expense \"test\" was deleted from New York",
+      "referenceId": {
+        "$oid": "6b30397ee98396a5ffeb998d"
+      },
+      "isRead": false,
+      "__v": 0,
+      "createdAt": {
+        "$date": "2026-12-26T22:03:31.373Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-26T22:03:31.373Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b3039b3e98396a5ffeb9bab"
+      },
+      "recipient": {
+        "$oid": "6820177bea31e3d0d079e181"
+      },
+      "sender": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "type": "expense_deleted",
+      "message": "An expense \"test\" was deleted from New York",
+      "referenceId": {
+        "$oid": "6b30397ee98396a5ffeb998d"
+      },
+      "isRead": false,
+      "__v": 0,
+      "createdAt": {
+        "$date": "2026-12-26T22:03:31.373Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-26T22:03:31.373Z"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b3039b3e98396a5ffeb9bac"
+      },
+      "recipient": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "sender": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "type": "expense_deleted",
+      "message": "An expense \"test\" was deleted from New York",
+      "referenceId": {
+        "$oid": "6b30397ee98396a5ffeb998d"
+      },
+      "isRead": false,
+      "__v": 0,
+      "createdAt": {
+        "$date": "2026-12-26T22:03:31.373Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-26T22:03:31.373Z"
+      }
+    }
+  ],
+  "users": [
+    {
+      "_id": {
+        "$oid": "689e2a2041fcbe8e20f4f621"
+      },
+      "username": "Demo",
+      "email": "d@d.com",
+      "password": "$2b$10$G.8tumI6r3W8dhPTTIWReuO2U/OfnqiyGnPptGsI7dZYXxTrIQvDa",
+      "groups": [
+        {
+          "$oid": "68e919ccfb9bf688ef67ee6d"
+        },
+        {
+          "$oid": "68eb6983cf538f46cc5f283c"
+        },
+        {
+          "$oid": "68201a99ea31e3d0d079e484"
+        },
+        {
+          "$oid": "69fc19e3231fbfbd8a0df9e1"
+        },
+        {
+          "$oid": "69f19719254ce468446fc9cb"
+        },
+        {
+          "$oid": "6b296a3231d460251199eb9c"
+        },
+        {
+          "$oid": "6b29747350e3ac6e934724ba"
+        },
+        {
+          "$oid": "6b2b7ffe1df4dd93572666be"
+        }
+      ],
+      "aiChatUsage": {
+        "count": 3,
+        "lastUsed": "2026-01-04T16:10:46.432038"
+      },
+      "friends": [
+        {
+          "friend": {
+            "$oid": "68201854ea31e3d0d079e1d0"
+          },
+          "balance": -3105,
+          "_id": {
+            "$oid": "69b310a92ae227dfbdf3db8c"
+          }
+        },
+        {
+          "friend": {
+            "$oid": "6820177bea31e3d0d079e181"
+          },
+          "balance": -906,
+          "_id": {
+            "$oid": "69b333b71ae83a3b2e936bf0"
+          }
+        }
+      ],
+      "recentExpense": [
+        {
+          "$oid": "68c6b46359524aaf17e0829f"
+        },
+        {
+          "$oid": "68c6b56a59524aaf17e0844d"
+        },
+        {
+          "$oid": "68c6b71c59524aaf17e08663"
+        },
+        {
+          "$oid": "68c6ba3659524aaf17e08740"
+        },
+        {
+          "$oid": "68e6c90996a002e24a8a397b"
+        },
+        {
+          "$oid": "69071109750544ecd560c6f7"
+        },
+        {
+          "$oid": "6907118118606c456aa61a99"
+        },
+        {
+          "$oid": "6907142118606c456aa636ab"
+        },
+        {
+          "$oid": "69071483750544ecd560d1ae"
+        },
+        {
+          "$oid": "690718f618606c456aa6424f"
+        },
+        {
+          "$oid": "690e51ace52e078509f3a431"
+        },
+        {
+          "$oid": "690eebc8177c9a83bff1695c"
+        },
+        {
+          "$oid": "695930c996fe4e5e83ac1694"
+        },
+        {
+          "$oid": "695c103d3f1584fda4e1a831"
+        },
+        {
+          "$oid": "6974d25c9887a16e06187f57"
+        },
+        {
+          "$oid": "6975f548b808a92afe33d8f8"
+        },
+        {
+          "$oid": "6975f583b808a92afe33d956"
+        },
+        {
+          "$oid": "6975f60db808a92afe33dad4"
+        },
+        {
+          "$oid": "6975f6feb808a92afe33dbd4"
+        },
+        {
+          "$oid": "6975f7deb808a92afe33dd21"
+        },
+        {
+          "$oid": "6975f806b808a92afe33dda2"
+        },
+        {
+          "$oid": "6975f8d5b808a92afe33dee5"
+        },
+        {
+          "$oid": "6975f955b808a92afe33dfac"
+        },
+        {
+          "$oid": "6975f9cab808a92afe33e129"
+        },
+        {
+          "$oid": "6975f9deb808a92afe33e16b"
+        },
+        {
+          "$oid": "6975fd2b3bc381e39871f300"
+        },
+        {
+          "$oid": "69764d403bc381e3987223f6"
+        },
+        {
+          "$oid": "697977c9908ad1ef3329c323"
+        },
+        {
+          "$oid": "6988cfae8cee1487068b183f"
+        },
+        {
+          "$oid": "6989a6672e5519b3764358f4"
+        },
+        {
+          "$oid": "699752a4a01a8963d1ab3fee"
+        },
+        {
+          "$oid": "699752bfa01a8963d1ab4011"
+        },
+        {
+          "$oid": "699752daa01a8963d1ab401f"
+        },
+        {
+          "$oid": "6998a1052ce69ce159b5d1ba"
+        },
+        {
+          "$oid": "69a59a83eb74a356dccc42f4"
+        },
+        {
+          "$oid": "69a8914c3aa95106a301a8e1"
+        },
+        {
+          "$oid": "69a8919a3aa95106a301abeb"
+        },
+        {
+          "$oid": "69a9aa92b2d8a53a9979fa44"
+        },
+        {
+          "$oid": "69aaaa6e65e1bb408f9ec376"
+        },
+        {
+          "$oid": "69b2c6dc53857efdabe49a32"
+        },
+        {
+          "$oid": "69b30c6cb7893683ab803d69"
+        },
+        {
+          "$oid": "69b30f9d2ae227dfbdf3c815"
+        },
+        {
+          "$oid": "69b3103f2ae227dfbdf3d2b9"
+        },
+        {
+          "$oid": "69b3133c5c3de8b7003194ca"
+        },
+        {
+          "$oid": "69b314945c3de8b70031a667"
+        },
+        {
+          "$oid": "69b314a95c3de8b70031a903"
+        },
+        {
+          "$oid": "69b3e355fc96f2a34b7e7291"
+        },
+        {
+          "$oid": "69b3ec3cfc96f2a34b7eb364"
+        },
+        {
+          "$oid": "69b3ecc0fc96f2a34b7eb92a"
+        },
+        {
+          "$oid": "69b3ecc4fc96f2a34b7eba32"
+        },
+        {
+          "$oid": "69b3edeafc96f2a34b7ec583"
+        },
+        {
+          "$oid": "69b3f2210c3111cc52ac65ff"
+        },
+        {
+          "$oid": "69b57b2a210d3417186327ce"
+        },
+        {
+          "$oid": "69b587f5ac4faeca8715f690"
+        },
+        {
+          "$oid": "6a0b28d9c2ccbce8b9a3b696"
+        },
+        {
+          "$oid": "6a0cc242c2ccbce8b9a4b4dd"
+        },
+        {
+          "$oid": "6a0cce1bc2ccbce8b9a4dd32"
+        },
+        {
+          "$oid": "6a0cd341c2ccbce8b9a4f112"
+        },
+        {
+          "$oid": "6a2440d0ee6c08bd01148f74"
+        },
+        {
+          "$oid": "6aabdeb6db9f88b87c71e5c1"
+        },
+        {
+          "$oid": "6b072327c3ed9cc87cc004a7"
+        },
+        {
+          "$oid": "6b073142c3ed9cc87cc00c9b"
+        },
+        {
+          "$oid": "6b08855019ac6360259a1353"
+        },
+        {
+          "$oid": "6b0885ba19ac6360259a1763"
+        },
+        {
+          "$oid": "6b0fd99786e256c025d971b8"
+        },
+        {
+          "$oid": "6b0ffc14cbbd46b6edb1f52d"
+        },
+        {
+          "$oid": "6b1001bfcbbd46b6edb1f9f0"
+        },
+        {
+          "$oid": "6b1001eecbbd46b6edb1fa26"
+        },
+        {
+          "$oid": "6b1005aaa77dcb015cb5b41d"
+        },
+        {
+          "$oid": "6b1013b091f14958bfd73580"
+        },
+        {
+          "$oid": "6b101fab91f14958bfd73c35"
+        },
+        {
+          "$oid": "6b10255691f14958bfd73feb"
+        },
+        {
+          "$oid": "6b10621018442224d6c72195"
+        },
+        {
+          "$oid": "6b10625918442224d6c72239"
+        },
+        {
+          "$oid": "6b10670cae4d4960a1555421"
+        },
+        {
+          "$oid": "6b1067c1ae4d4960a15554e8"
+        },
+        {
+          "$oid": "6b106bf6ae4d4960a1555982"
+        },
+        {
+          "$oid": "6b106e33ae4d4960a1555e94"
+        },
+        {
+          "$oid": "6b106f8cae4d4960a155620b"
+        },
+        {
+          "$oid": "6b107678ae4d4960a155637a"
+        },
+        {
+          "$oid": "6b10f8811ed58eb981cd6c7c"
+        },
+        {
+          "$oid": "6b10fefe86e256c025d98f43"
+        }
+      ],
+      "createdAt": {
+        "$date": "2025-08-14T18:25:36.066Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-26T22:03:50.892Z"
+      },
+      "__v": 1,
+      "fcmToken": null,
+      "upiId": "demo12@ptye",
+      "requests": 0,
+      "profilePhotoId": "profile_photos/kj9rjbx0guvbp7e59l0c",
+      "profilePhotoUrl": "https://res.cloudinary.com/dijgnzpm2/image/upload/v1771524597/profile_photos/kj9rjbx0guvbp7e59l0c.jpg",
+      "lastActive": {
+        "$date": "2026-12-21T19:42:21.560Z"
+      },
+      "gender": "Male",
+      "legalAgreements": [
+        {
+          "version": "1.0.2",
+          "documentId": {
+            "$oid": "6995a0df499c93d96af0dcc6"
+          },
+          "agreedAt": {
+            "$date": "2026-02-19T18:55:18.022Z"
+          },
+          "_id": {
+            "$oid": "69975c96a0d4f823f27b3049"
+          }
+        },
+        {
+          "version": "1.0.2",
+          "documentId": {
+            "$oid": "69959f75676bfaf1e0ceef83"
+          },
+          "agreedAt": {
+            "$date": "2026-02-19T19:00:00.971Z"
+          },
+          "_id": {
+            "$oid": "69975db0a0d4f823f27b30ca"
+          }
+        }
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "_id": {
+        "$oid": "68201a99ea31e3d0d079e484"
+      },
+      "name": "Night out at Alex's",
+      "description": "Nighout party at Alex's place",
+      "from": {
+        "$date": "2025-05-01T00:00:00Z"
+      },
+      "to": {
+        "$date": "2025-05-02T00:00:00Z"
+      },
+      "members": [
+        {
+          "$oid": "68201854ea31e3d0d079e1d0"
+        },
+        {
+          "$oid": "6820177bea31e3d0d079e181"
+        },
+        {
+          "$oid": "689e2a2041fcbe8e20f4f621"
+        }
+      ],
+      "tripTotal": 4258,
+      "expenses": [
+        {
+          "$oid": "68201ab5ea31e3d0d079e49d"
+        },
+        {
+          "$oid": "6821d9160449886bfbc4a12e"
+        },
+        {
+          "$oid": "682338d3a3e75b8571ceb778"
+        },
+        {
+          "$oid": "6825fa48e978f89e808f9d8c"
+        },
+        {
+          "$oid": "68a37a9cef54d4007adbf62a"
+        },
+        {
+          "$oid": "68a37b7becf05f2f515255e9"
+        },
+        {
+          "$oid": "68a37d4fc7801c8e93afff2c"
+        },
+        {
+          "$oid": "68a485f7f813d1b1ec563788"
+        },
+        {
+          "$oid": "68a4a187bbdec01796913fc0"
+        },
+        {
+          "$oid": "68a4a2307b4c4cb78eff65f5"
+        },
+        {
+          "$oid": "68c532ff8f095b046a17a4d6"
+        },
+        {
+          "$oid": "68c533a48f095b046a17d756"
+        },
+        {
+          "$oid": "695bd48893b7c63272974f09"
+        },
+        {
+          "$oid": "695bd49b93b7c63272974f2f"
+        },
+        {
+          "$oid": "695bd4ad93b7c63272974f55"
+        },
+        {
+          "$oid": "695bd4c193b7c63272974f7e"
+        },
+        {
+          "$oid": "695e15e7f7bae9abe03183d9"
+        },
+        {
+          "$oid": "6992e6a9134f394934006b54"
+        },
+        {
+          "$oid": "6992e6e9134f394934006bef"
+        },
+        {
+          "$oid": "69b02c9ea9e232db5d267e01"
+        },
+        {
+          "$oid": "69b03201fab78ad81c5a4964"
+        }
+      ],
+      "createdAt": {
+        "$date": "2025-05-11T03:33:45.345Z"
+      },
+      "updatedAt": {
+        "$date": "2026-03-12T19:35:23.850Z"
+      },
+      "__v": 52,
+      "hiddenBy": []
+    },
+    {
+      "_id": {
+        "$oid": "68e919ccfb9bf688ef67ee6d"
+      },
+      "name": "alhayat",
+      "description": "",
+      "from": null,
+      "to": null,
+      "members": [
+        {
+          "$oid": "6820177bea31e3d0d079e181"
+        },
+        {
+          "$oid": "689e2a2041fcbe8e20f4f621"
+        },
+        {
+          "$oid": "68201854ea31e3d0d079e1d0"
+        }
+      ],
+      "tripTotal": 2716,
+      "expenses": [
+        {
+          "$oid": "68e9473e96a002e24a8ebdfb"
+        },
+        {
+          "$oid": "68e9475f96a002e24a8ec057"
+        },
+        {
+          "$oid": "68e947da96a002e24a8ed4ed"
+        },
+        {
+          "$oid": "68e9480996a002e24a8edba4"
+        },
+        {
+          "$oid": "68eb69e2cf538f46cc5f2da3"
+        },
+        {
+          "$oid": "68eb6efecf538f46cc5f476f"
+        },
+        {
+          "$oid": "68eb6f210af225a149eccde3"
+        },
+        {
+          "$oid": "68eb70137b37a4408cb97a4a"
+        },
+        {
+          "$oid": "69960f684eb42dd15cbbc14e"
+        },
+        {
+          "$oid": "699616f49bbeeedfeb64b89c"
+        },
+        {
+          "$oid": "699619349ddc3902000c78b6"
+        },
+        {
+          "$oid": "6998a1052ce69ce159b5d1ba"
+        }
+      ],
+      "createdAt": {
+        "$date": "2025-10-10T14:35:56.140Z"
+      },
+      "updatedAt": {
+        "$date": "2026-02-22T12:24:22.890Z"
+      },
+      "__v": 17,
+      "hiddenBy": []
+    },
+    {
+      "_id": {
+        "$oid": "68eb6983cf538f46cc5f283c"
+      },
+      "name": "manali",
+      "description": "ghoommi ghommi",
+      "from": {
+        "$date": "2025-10-14T00:00:00Z"
+      },
+      "to": {
+        "$date": "2025-10-19T00:00:00Z"
+      },
+      "members": [
+        {
+          "$oid": "6820177bea31e3d0d079e181"
+        },
+        {
+          "$oid": "68201854ea31e3d0d079e1d0"
+        },
+        {
+          "$oid": "689e2a2041fcbe8e20f4f621"
+        }
+      ],
+      "tripTotal": 150,
+      "expenses": [
+        {
+          "$oid": "69b3e0e0fc96f2a34b7e59da"
+        },
+        {
+          "$oid": "69b3e141fc96f2a34b7e60cd"
+        },
+        {
+          "$oid": "69b3e355fc96f2a34b7e7291"
+        },
+        {
+          "$oid": "69b3ec1afc96f2a34b7eb237"
+        },
+        {
+          "$oid": "69b3ec2efc96f2a34b7eb2d7"
+        },
+        {
+          "$oid": "69b3ec3cfc96f2a34b7eb364"
+        },
+        {
+          "$oid": "69b3ec4bfc96f2a34b7eb3ea"
+        },
+        {
+          "$oid": "69b3eca7fc96f2a34b7eb7aa"
+        },
+        {
+          "$oid": "69b3edeafc96f2a34b7ec583"
+        },
+        {
+          "$oid": "69b3f2210c3111cc52ac65ff"
+        }
+      ],
+      "createdAt": {
+        "$date": "2025-10-12T08:40:35.738Z"
+      },
+      "updatedAt": {
+        "$date": "2026-06-25T06:37:22.172Z"
+      },
+      "__v": 3,
+      "hiddenBy": []
+    },
+    {
+      "_id": {
+        "$oid": "69f19719254ce468446fc9cb"
+      },
+      "name": "Simla",
+      "description": "",
+      "from": null,
+      "to": null,
+      "members": [
+        {
+          "$oid": "68201854ea31e3d0d079e1d0"
+        },
+        {
+          "$oid": "6820177bea31e3d0d079e181"
+        },
+        {
+          "$oid": "689e2a2041fcbe8e20f4f621"
+        }
+      ],
+      "tripTotal": 2845,
+      "expenses": [
+        {
+          "$oid": "6a243869655c3e1746efd9ab"
+        },
+        {
+          "$oid": "6aabdeb6db9f88b87c71e5c1"
+        },
+        {
+          "$oid": "6aabdecedb9f88b87c71e745"
+        },
+        {
+          "$oid": "6aef7a23f1cf34691e7ebd04"
+        },
+        {
+          "$oid": "6aef7abef1cf34691e7ec1e1"
+        },
+        {
+          "$oid": "6af20a9f02ec2d0047f21f63"
+        },
+        {
+          "$oid": "6af3e8d465dab612692267ef"
+        }
+      ],
+      "hiddenBy": [
+        {
+          "$oid": "6820177bea31e3d0d079e181"
+        }
+      ],
+      "bannerUrl": null,
+      "bannerId": null,
+      "createdAt": {
+        "$date": "2026-04-29T05:28:57.818Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-21T10:24:32.939Z"
+      },
+      "__v": 2
+    },
+    {
+      "_id": {
+        "$oid": "69fc19e3231fbfbd8a0df9e1"
+      },
+      "name": "New York",
+      "description": "test",
+      "from": {
+        "$date": "2026-12-02T00:00:00Z"
+      },
+      "to": {
+        "$date": "2026-12-15T00:00:00Z"
+      },
+      "members": [
+        {
+          "$oid": "68201854ea31e3d0d079e1d0"
+        },
+        {
+          "$oid": "6820177bea31e3d0d079e181"
+        },
+        {
+          "$oid": "689e2a2041fcbe8e20f4f621"
+        }
+      ],
+      "tripTotal": 8775,
+      "expenses": [
+        {
+          "$oid": "69fc19f9231fbfbd8a0dfa38"
+        },
+        {
+          "$oid": "6a0b27cec2ccbce8b9a3b56e"
+        },
+        {
+          "$oid": "6a0b27f2c2ccbce8b9a3b64d"
+        },
+        {
+          "$oid": "6a0b28d9c2ccbce8b9a3b696"
+        },
+        {
+          "$oid": "6a243f84ee6c08bd0114894c"
+        },
+        {
+          "$oid": "6a3ccc6859906807893118c3"
+        },
+        {
+          "$oid": "6b1ef9bac1fceec1043a5f67"
+        },
+        {
+          "$oid": "6b210eb6b41558cc0e4b4074"
+        }
+      ],
+      "hiddenBy": [],
+      "bannerUrl": null,
+      "bannerId": null,
+      "createdAt": {
+        "$date": "2026-05-07T04:49:39.159Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-26T22:03:31.233Z"
+      },
+      "__v": 0
+    },
+    {
+      "_id": {
+        "$oid": "6b296a3231d460251199eb9c"
+      },
+      "name": "xyz",
+      "description": "zdvbxv",
+      "from": {
+        "$date": "2026-12-08T00:00:00Z"
+      },
+      "to": {
+        "$date": "2026-12-31T00:00:00Z"
+      },
+      "members": [
+        {
+          "$oid": "6820177bea31e3d0d079e181"
+        },
+        {
+          "$oid": "689e2a2041fcbe8e20f4f621"
+        }
+      ],
+      "tripTotal": 0,
+      "expenses": [],
+      "hiddenBy": [],
+      "bannerUrl": null,
+      "bannerId": null,
+      "createdAt": {
+        "$date": "2026-12-21T18:04:34.758Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-21T18:40:56.906Z"
+      },
+      "__v": 1
+    },
+    {
+      "_id": {
+        "$oid": "6b29747350e3ac6e934724ba"
+      },
+      "name": "asdcsdc",
+      "description": "sdc",
+      "from": {
+        "$date": "2026-12-01T00:00:00Z"
+      },
+      "to": {
+        "$date": "2026-12-31T00:00:00Z"
+      },
+      "members": [
+        {
+          "$oid": "6820177bea31e3d0d079e181"
+        },
+        {
+          "$oid": "689e2a2041fcbe8e20f4f621"
+        }
+      ],
+      "tripTotal": 0,
+      "expenses": [],
+      "hiddenBy": [],
+      "bannerUrl": null,
+      "bannerId": null,
+      "createdAt": {
+        "$date": "2026-12-21T18:48:19.639Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-21T18:48:27.560Z"
+      },
+      "__v": 1
+    },
+    {
+      "_id": {
+        "$oid": "6b2b7ffe1df4dd93572666be"
+      },
+      "name": "test",
+      "description": "",
+      "from": null,
+      "to": null,
+      "members": [
+        {
+          "$oid": "6820177bea31e3d0d079e181"
+        },
+        {
+          "$oid": "689e2a2041fcbe8e20f4f621"
+        }
+      ],
+      "tripTotal": 0,
+      "expenses": [],
+      "hiddenBy": [],
+      "bannerUrl": null,
+      "bannerId": null,
+      "createdAt": {
+        "$date": "2026-12-23T08:02:06.285Z"
+      },
+      "updatedAt": {
+        "$date": "2026-12-23T08:02:06.285Z"
+      },
+      "__v": 0
+    }
+  ]
+}

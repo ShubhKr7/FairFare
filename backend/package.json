@@ -10,7 +10,10 @@
     "test:integration": "cross-env NODE_OPTIONS='--experimental-vm-modules' jest tests/integration",
     "test:e2e": "cross-env NODE_OPTIONS='--experimental-vm-modules' jest tests/e2e",
     "test:ci": "cross-env NODE_OPTIONS='--experimental-vm-modules' jest --coverage",
-    "start": "nodemon index.js"
+    "start": "nodemon index.js",
+    "start:local": "cross-env USE_LOCAL_DB=true nodemon index.js",
+    "db:export-accounts": "node local-db-setup/export-accounts.js",
+    "db:local": "node local-db-setup/start-local-db.js"
   },
   "author": "",
   "license": "ISC",

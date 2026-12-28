@@ -1,3 +1,4 @@
 node_modules
 .env
+local-db-setup/data/
 fairfare-d765b-firebase-adminsdk-fbsvc-2a5854aa2d.json

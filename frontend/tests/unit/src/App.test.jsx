@@ -72,7 +72,7 @@ import NotFound from "../../../src/NotFound.jsx";
 import ShareTarget from "../../../src/ShareTarget.jsx";
 
 const EXPECTED_CHILD_PATHS = [
-  "dash",
+  "dashboard",
   "profile",
   "settings",
   "activity/:userId",
@@ -86,8 +86,8 @@ const EXPECTED_CHILD_PATHS = [
   "personal-expense/edit",
   "add-members/:groupId",
   "remove-members/:groupId",
-  "allExpenses",
-  "addFriend",
+  "all-expenses",
+  "add-friend",
   "allTrips",
   "tripDetails/:tripId",
   "change-password",
@@ -98,8 +98,8 @@ const EXPECTED_CHILD_PATHS = [
   "setup-profile",
   "share-target",
   "signup/:referId",
-  "signup",
-  "login",
+  "sign-up",
+  "log-in",
   "",
   "features",
   "forgot-password",

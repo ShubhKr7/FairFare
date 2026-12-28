@@ -1698,17 +1698,27 @@ describe("dashboardCache - IndexedDB operations", () => {
     it("returns false when the inner get request of updateTripSnapshot fails", async () => {
       const module = await importFreshModule();
 
-      const resultPromise = module.updateTripSnapshot("trip-1", {
-        group: { _id: "trip-1", name: "Merged" },
+      // Fire the request error as soon as its handler is attached. The shared
+      // transaction mock completes on the next timer tick, so waiting a fixed
+      // delay here could let the transaction resolve successfully first.
+      mockStore.get.mockImplementationOnce(() => {
+        const request = { onsuccess: null, result: null };
+        let onerror = null;
+        Object.defineProperty(request, "onerror", {
+          get: () => onerror,
+          set: (handler) => {
+            onerror = handler;
+            queueMicrotask(() => {
+              if (onerror) onerror({ target: { error: new Error("Get failed") } });
+            });
+          },
+        });
+        return request;
       });
 
-      await new Promise(r => setTimeout(r, 10));
-      if (testCallbacks.getRequest?.request) {
-        const req = testCallbacks.getRequest.request;
-        if (req.onerror) req.onerror({ target: { error: new Error("Get failed") } });
-      }
-
-      const result = await resultPromise;
+      const result = await module.updateTripSnapshot("trip-1", {
+        group: { _id: "trip-1", name: "Merged" },
+      });
       expect(result).toBe(false);
     });
   });

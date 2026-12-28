@@ -5,7 +5,6 @@ import './index.css'
 import { RouterProvider } from 'react-router-dom'
 import devToolsBlocker from './utils/devToolsBlocker'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import AppLockGate from './components/AppLockGate'
 
 // Initialize dev tools blocker (only runs in production)
 devToolsBlocker.init();
@@ -25,9 +24,7 @@ const queryClient = new QueryClient({
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <AppLockGate>
-        <RouterProvider router={router} />
-      </AppLockGate>
+      <RouterProvider router={router} />
     </QueryClientProvider>
   </StrictMode>,
 )

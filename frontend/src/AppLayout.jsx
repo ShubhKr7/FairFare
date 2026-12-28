@@ -6,6 +6,7 @@ import api from "./utils/api";
 import Cookies from "js-cookie";
 import TermsPopup from "./components/TermsPopup";
 import BottomNavbar from "./components/BottomNavbar";
+import AppLockGate from "./components/AppLockGate";
 import QuickAddExpenseModal from "./pages/QuickAddExpenseModal";
 
 const handleScrollTop = () => {
@@ -67,6 +68,15 @@ const isOfflineRoute = (pathname) =>
   OFFLINE_ROUTES.includes(pathname) ||
   /^\/tripDetails\/[^/]+\/?$/.test(pathname) ||
   /^\/transaction-history\/[^/]+\/?$/.test(pathname);
+
+const isAppLockExemptRoute = (pathname) =>
+  pathname === "/" ||
+  pathname === "/login" ||
+  pathname === "/signup" ||
+  pathname.startsWith("/signup/") ||
+  pathname === "/features" ||
+  pathname === "/documentation" ||
+  pathname === "/forgot-password";
 
 const AppLayout = () => {
   usePageTracking();
@@ -236,7 +246,13 @@ const AppLayout = () => {
           <span>{location.pathname.startsWith("/tripDetails/") ? "Viewing trip offline." : "Viewing dashboard offline."} Please connect to the internet.</span>
         </div>
       )}
-      <Outlet />
+      {isAppLockExemptRoute(location.pathname) ? (
+        <Outlet />
+      ) : (
+        <AppLockGate>
+          <Outlet />
+        </AppLockGate>
+      )}
       <TermsPopup
         isOpen={showTerms}
         terms={termsList}

@@ -25,7 +25,6 @@
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.19.2",
-    "express-session": "^1.18.1",
     "firebase-admin": "^13.4.0",
     "groq-sdk": "^0.37.0",
     "jsonwebtoken": "^9.0.3",

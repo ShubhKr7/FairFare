@@ -14,7 +14,6 @@ import aiRoutes from "./routes/ai.js";
 import activityRoutes from "./routes/activity.js";
 import { initExpenseCategorizer } from "./service/expenseCategorizer.js";
 import { initBloomFilter } from "./utils/bloomFilter.js";
-import session from "express-session";
 
 const app = express();
 
@@ -30,20 +29,6 @@ app.use(
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
     credentials: true // Allow credentials (cookies, authorization headers, etc.)
   }));
-const sessionSecret = process.env.SESSION_SECRET;
-if (!sessionSecret) {
-  if (process.env.NODE_ENV === "production") {
-    throw new Error("SESSION_SECRET must be set in production");
-  }
-  console.warn("SESSION_SECRET not set — falling back to dev-only secret");
-}
-app.use(session({
-  secret: sessionSecret || "dev-only-insecure-secret",
-  resave: false,
-  saveUninitialized: false,
-  cookie: { maxAge: 10 * 60 * 1000 }
-}));
-
 //Ping Route
 app.get("/api/ping", (req, res) => {
   res.send("ponging");

@@ -1,5 +1,7 @@
 import { useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { Helmet } from "react-helmet";
+
 
 import { usePublicProfileStates } from "../hooks/public-profile/usePublicProfileStates";
 import {
@@ -73,6 +75,13 @@ const PublicProfile = () => {
     handleScrollTop();
   }, []);
 
+  // --- HELMET: Dynamic Title and Meta ---
+  useEffect(() => {
+    document.title = "FairFare | Public Profile";
+  }, []);
+  // --------------------------------
+
+
   useEffect(() => {
     if (userId) fetchUser();
   }, [userId, currentUserId]);
@@ -86,23 +95,30 @@ const PublicProfile = () => {
   }
 
   return (
-    <ProfileView
-      onBackClick={() => navigate(-1)}
-      onShareClick={handleShare}
-      profilePhotoUrl={profilePhotoUrl}
-      username={username}
-      email={email}
-      onShowPhotoToggle={setShowPhoto}
-      onCopy={handleCopy}
-      currentUserId={currentUserId}
-      userId={userId}
-      isFriend={isFriend}
-      requestSent={requestSent}
-      onPrimaryAction={handleTopRightClick}
-      fromTransactions={fromTransactions}
-      showPhoto={showPhoto}
-      onClosePhoto={() => setShowPhoto(false)}
-    />
+    <>
+      <Helmet>
+        <title>FairFare | Public Profile</title>
+        <meta name="description" content="View public profile of a FairFare user" />
+        <link rel="canonical" href="https://fairfare-beta.vercel.app/public-profile/:userId" />
+      </Helmet>
+      <ProfileView
+        onBackClick={() => navigate(-1)}
+        onShareClick={handleShare}
+        profilePhotoUrl={profilePhotoUrl}
+        username={username}
+        email={email}
+        onShowPhotoToggle={setShowPhoto}
+        onCopy={handleCopy}
+        currentUserId={currentUserId}
+        userId={userId}
+        isFriend={isFriend}
+        requestSent={requestSent}
+        onPrimaryAction={handleTopRightClick}
+        fromTransactions={fromTransactions}
+        showPhoto={showPhoto}
+        onClosePhoto={() => setShowPhoto(false)}
+      />
+    </>
   );
 };
 

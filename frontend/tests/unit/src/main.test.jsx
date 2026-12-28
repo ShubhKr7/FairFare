@@ -100,8 +100,8 @@ describe("main entry point", () => {
     const rootEl = document.getElementById("root");
     expect(mockCreateRoot).toHaveBeenCalledWith(rootEl);
 
-    // …and the tree is StrictMode > QueryClientProvider > AppLockGate >
-    // RouterProvider, rendered with a QueryClient.
+    // …and the tree is StrictMode > QueryClientProvider > RouterProvider,
+    // rendered with a QueryClient. AppLockGate is part of AppLayout.
     expect(mockRender).toHaveBeenCalledTimes(1);
     const [tree] = mockRender.mock.calls[0];
     expect(tree.type).toBe(StrictMode);
@@ -110,10 +110,7 @@ describe("main entry point", () => {
     expect(providerEl.type).toBe(QueryClientProvider);
     expect(providerEl.props.client).toBeInstanceOf(QueryClient);
 
-    const [gateEl] = [providerEl.props.children];
-    expect(gateEl.type).toBeDefined();
-
-    const [routerEl] = [gateEl.props.children];
+    const routerEl = providerEl.props.children;
     expect(routerEl.type).toBe(RouterProvider);
     expect(routerEl.props.router).toBe(mockRouter);
   });

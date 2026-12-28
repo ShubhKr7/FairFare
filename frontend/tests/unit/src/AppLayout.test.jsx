@@ -48,6 +48,12 @@ vi.mock("js-cookie", () => ({
 
 vi.mock("../../../src/utils/api", () => ({ default: mockApi }));
 
+// App-lock behavior is covered by AppLockGate tests; keep these tests scoped
+// to AppLayout's terms and navigation behavior.
+vi.mock("../../../src/components/AppLockGate", () => ({
+  default: ({ children }) => children,
+}));
+
 vi.mock("react-hot-toast", () => ({
   Toaster: mockToaster,
   default: mockToaster,

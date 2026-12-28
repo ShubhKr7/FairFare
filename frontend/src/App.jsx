@@ -28,7 +28,7 @@ import Categories from "./components/Categories";
 import Analytics from "./components/Analytics";
 import Subcategories from "./components/Subcategories";
 import Expenses from "./components/Expenses";
-import AllFriends from "./components/AllFriends";
+import AllFriends from "./pages/AllFriends";
 import SetupProfile from "./components/SetupProfile";
 import PersonalExpense from "./pages/PersonalExpense";
 import EditPersonalTransaction from "./pages/EditPersonalTransaction";

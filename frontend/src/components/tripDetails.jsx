@@ -648,12 +648,12 @@ const TripDetails = () => {
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
   return (
-    <Helmet>
-      <title>{tripDetails?.name || 'FairFare | Trip Details'}</title>
-      <meta name="description" content={tripDetails?.description || 'View trip expenses and details'} />
-      <link rel="canonical" href="https://fairfare-beta.vercel.app/tripDetails/:tripId" />
-    </Helmet>
     <div className="min-h-screen bg-zinc-950 text-zinc-100 relative font-sans selection:bg-indigo-500/30">
+      <Helmet>
+        <title>{tripDetails?.name || 'FairFare | Trip Details'}</title>
+        <meta name="description" content={tripDetails?.description || 'View trip expenses and details'} />
+        <link rel="canonical" href={`https://fairfare-beta.vercel.app/tripDetails/${tripId}`} />
+      </Helmet>
       {/* --- BACKGROUND ATMOSPHERE --- */}
       <div className="fixed inset-0 pointer-events-none z-0">
         <div className="absolute top-[-10%] left-[-10%] w-[60%] h-[60%] bg-indigo-900/20 rounded-full blur-[120px] animate-pulse-slow"></div>

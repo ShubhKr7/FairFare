@@ -17,7 +17,7 @@ export const useFriendsList = (friends, searchQuery) => {
     ...filteredFriends
       .filter((f) => f.balance === 0)
       .sort((a, b) =>
-        (a.friend?.username || "").localeCompare(b.friend?.username || "")
+        (a.friend.username || "").localeCompare(b.friend.username || "")
       ),
   ];
 

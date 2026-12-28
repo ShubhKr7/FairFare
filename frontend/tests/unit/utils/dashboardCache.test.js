@@ -1506,6 +1506,442 @@ describe("dashboardCache - IndexedDB operations", () => {
       const result = await module.clearTripSnapshot("trip-1");
       expect(result).toBe(false);
     });
+
+    it("returns false when the delete transaction errors", async () => {
+      const module = await importFreshModule();
+
+      mockDb.transaction = vi.fn(() => {
+        const tx = {
+          objectStore: vi.fn(() => mockStore),
+          oncomplete: null,
+          onerror: null,
+          onabort: null,
+          error: new Error("Delete failed"),
+        };
+        setTimeout(() => {
+          if (tx.onerror) tx.onerror({ target: tx });
+        }, 0);
+        return tx;
+      });
+
+      const result = await module.clearTripSnapshot("trip-1");
+      expect(result).toBe(false);
+    });
+  });
+
+  describe("openDashboardDb internals", () => {
+    it("memoizes the open promise across operations", async () => {
+      const module = await importFreshModule();
+
+      await module.saveDashboardSnapshot(mockUserId, mockUser);
+      await module.savePersonalExpensesCache(mockUserId, { transactions: [] });
+      await module.saveFriendExpensesCache(mockUserId, "f1", { transactions: [] });
+      await module.saveTripSnapshot("trip-1", { group: { _id: "trip-1" } });
+
+      // every call must reuse the memoized open promise
+      expect(mockIndexDB.open).toHaveBeenCalledTimes(1);
+    });
+
+    it("creates all missing stores when objectStoreNames.contains is false", async () => {
+      vi.resetModules();
+      const db = {
+        version: 3,
+        objectStoreNames: { contains: vi.fn(() => false) },
+        createObjectStore: vi.fn(() => ({})),
+      };
+      const openRequest = {
+        result: db,
+        onupgradeneeded: null,
+        onsuccess: null,
+        onerror: null,
+        onblocked: null,
+      };
+      global.indexedDB = { open: vi.fn(() => openRequest) };
+
+      const module = await import("../../../src/utils/dashboardCache.js");
+      const p = module.getDashboardSnapshot(mockUserId);
+
+      // pass an event object so the default-parameter and version-fallback
+      // legs of onupgradeneeded are exercised with defined values
+      openRequest.onupgradeneeded({ oldVersion: 2, newVersion: 4, target: { result: db } });
+
+      expect(db.createObjectStore).toHaveBeenCalledTimes(4);
+      expect(db.createObjectStore).toHaveBeenNthCalledWith(1, "dashboard");
+      expect(db.createObjectStore).toHaveBeenNthCalledWith(2, "trips");
+      expect(db.createObjectStore).toHaveBeenNthCalledWith(3, "expenses");
+      expect(db.createObjectStore).toHaveBeenNthCalledWith(4, "friendExpenses");
+
+      // db has no transaction() so runRead throws and the read resolves null
+      openRequest.onsuccess();
+      await expect(p).resolves.toBeNull();
+    });
+
+    it("warns when the trips store is missing after a successful open", async () => {
+      vi.resetModules();
+      const db = {
+        version: 3,
+        objectStoreNames: {
+          contains: vi.fn((name) => name !== "trips"),
+        },
+      };
+      const openRequest = {
+        result: db,
+        onupgradeneeded: null,
+        onsuccess: null,
+        onerror: null,
+        onblocked: null,
+      };
+      global.indexedDB = { open: vi.fn(() => openRequest) };
+
+      const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const module = await import("../../../src/utils/dashboardCache.js");
+      const p = module.getDashboardSnapshot(mockUserId);
+
+      openRequest.onsuccess();
+      await expect(p).resolves.toBeNull();
+
+      expect(warnSpy).toHaveBeenCalledWith(
+        expect.stringContaining("trips")
+      );
+    });
+
+    it("rejects the open promise after the 5s timeout when no event fires", async () => {
+      vi.resetModules();
+      vi.useFakeTimers();
+      global.indexedDB = {
+        open: vi.fn(() => ({
+          onupgradeneeded: null,
+          onsuccess: null,
+          onerror: null,
+          onblocked: null,
+          result: null,
+        })),
+      };
+
+      const module = await import("../../../src/utils/dashboardCache.js");
+      const p = module.getDashboardSnapshot(mockUserId);
+
+      vi.advanceTimersByTime(5000);
+      vi.useRealTimers();
+
+      // the timeout rejected the open promise; the read resolves null
+      await expect(p).resolves.toBeNull();
+    });
+  });
+
+  describe("trip snapshot error paths", () => {
+    it("returns false when the saveTripSnapshot write transaction fails", async () => {
+      vi.resetModules();
+      const errorDb = {
+        transaction: vi.fn(() => {
+          const tx = {
+            objectStore: vi.fn(() => ({ put: vi.fn() })),
+            oncomplete: null,
+            onerror: null,
+            onabort: null,
+            error: new Error("Write failed"),
+          };
+          setTimeout(() => {
+            if (tx.onerror) tx.onerror({ target: tx });
+          }, 0);
+          return tx;
+        }),
+        objectStoreNames: { contains: vi.fn(() => true) },
+        createObjectStore: vi.fn(),
+      };
+      global.indexedDB = {
+        open: vi.fn().mockImplementation(() => {
+          const req = { result: errorDb, onsuccess: null, onerror: null };
+          setTimeout(() => req.onsuccess?.(), 0);
+          return req;
+        }),
+      };
+
+      const module = await import("../../../src/utils/dashboardCache.js");
+      const result = await module.saveTripSnapshot("trip-1", {
+        group: { _id: "trip-1" },
+      });
+      expect(result).toBe(false);
+    });
+
+    it("skips null and _id-less expenses when deduping", async () => {
+      const module = await importFreshModule();
+
+      const result = await module.saveTripSnapshot("trip-1", {
+        group: { _id: "trip-1" },
+        members: [],
+        expenses: [
+          null,
+          { title: "no id" },
+          { _id: "a", createdAt: "2024-01-02" },
+          { _id: "b", date: "2024-01-01" },
+        ],
+      });
+      expect(result).toBe(true);
+    });
+
+    it("returns false when updateTripSnapshot cannot open the db", async () => {
+      vi.resetModules();
+      global.indexedDB = {
+        open: vi.fn(() => {
+          throw new Error("Critical DB failure");
+        }),
+      };
+
+      const module = await import("../../../src/utils/dashboardCache.js");
+      const result = await module.updateTripSnapshot("trip-1", {
+        group: { _id: "trip-1" },
+      });
+      expect(result).toBe(false);
+    });
+
+    it("returns false when the inner get request of updateTripSnapshot fails", async () => {
+      const module = await importFreshModule();
+
+      const resultPromise = module.updateTripSnapshot("trip-1", {
+        group: { _id: "trip-1", name: "Merged" },
+      });
+
+      await new Promise(r => setTimeout(r, 10));
+      if (testCallbacks.getRequest?.request) {
+        const req = testCallbacks.getRequest.request;
+        if (req.onerror) req.onerror({ target: { error: new Error("Get failed") } });
+      }
+
+      const result = await resultPromise;
+      expect(result).toBe(false);
+    });
+  });
+
+  describe("transaction onerror/onabort handler bodies", () => {
+    it("fires the onabort handler of clearDashboardSnapshot's delete transaction", async () => {
+      const module = await importFreshModule();
+
+      let callCount = 0;
+      mockDb.transaction = vi.fn(() => {
+        callCount++;
+        if (callCount === 1) {
+          // runRead (readonly)
+          const req = { onsuccess: null, result: null };
+          setTimeout(() => {
+            if (req.onsuccess) req.onsuccess({ target: req });
+          }, 0);
+          return { objectStore: () => ({ get: () => req }) };
+        }
+        // the clear's delete transaction
+        const tx = {
+          objectStore: vi.fn(() => mockStore),
+          oncomplete: null,
+          onerror: null,
+          onabort: null,
+          error: new Error("Aborted"),
+        };
+        setTimeout(() => {
+          if (tx.onabort) tx.onabort({ target: tx });
+        }, 0);
+        return tx;
+      });
+
+      const result = await module.clearDashboardSnapshot(mockUserId);
+      expect(result).toBe(false);
+    });
+
+    it("fires the onerror handler of updateTripSnapshot's transaction", async () => {
+      const module = await importFreshModule();
+
+      mockDb.transaction = vi.fn(() => {
+        const tx = {
+          objectStore: vi.fn(() => ({
+            get: () => ({ onsuccess: null, onerror: null }),
+          })),
+          oncomplete: null,
+          onerror: null,
+          onabort: null,
+          error: new Error("Write error"),
+        };
+        setTimeout(() => {
+          if (tx.onerror) tx.onerror({ target: tx });
+        }, 0);
+        return tx;
+      });
+
+      const result = await module.updateTripSnapshot("trip-1", {
+        group: { _id: "trip-1" },
+      });
+      expect(result).toBe(false);
+    });
+
+    it("fires the onabort handler of updateTripSnapshot's transaction", async () => {
+      const module = await importFreshModule();
+
+      mockDb.transaction = vi.fn(() => {
+        const tx = {
+          objectStore: vi.fn(() => ({
+            get: () => ({ onsuccess: null, onerror: null }),
+          })),
+          oncomplete: null,
+          onerror: null,
+          onabort: null,
+          error: new Error("Aborted"),
+        };
+        setTimeout(() => {
+          if (tx.onabort) tx.onabort({ target: tx });
+        }, 0);
+        return tx;
+      });
+
+      const result = await module.updateTripSnapshot("trip-1", {
+        group: { _id: "trip-1" },
+      });
+      expect(result).toBe(false);
+    });
+
+    it("fires the onabort handler of clearTripSnapshot's delete transaction", async () => {
+      const module = await importFreshModule();
+
+      mockDb.transaction = vi.fn(() => {
+        const tx = {
+          objectStore: vi.fn(() => mockStore),
+          oncomplete: null,
+          onerror: null,
+          onabort: null,
+          error: new Error("Aborted"),
+        };
+        setTimeout(() => {
+          if (tx.onabort) tx.onabort({ target: tx });
+        }, 0);
+        return tx;
+      });
+
+      const result = await module.clearTripSnapshot("trip-1");
+      expect(result).toBe(false);
+    });
+
+    it("fires the onerror handler of clearPersonalExpensesCache's delete transaction", async () => {
+      const module = await importFreshModule();
+
+      let callCount = 0;
+      mockDb.transaction = vi.fn(() => {
+        callCount++;
+        if (callCount === 1) {
+          // runRead (readonly)
+          const req = { onsuccess: null, result: null };
+          setTimeout(() => {
+            if (req.onsuccess) req.onsuccess({ target: req });
+          }, 0);
+          return { objectStore: () => ({ get: () => req }) };
+        }
+        // the delete transaction
+        const tx = {
+          objectStore: vi.fn(() => mockStore),
+          oncomplete: null,
+          onerror: null,
+          onabort: null,
+          error: new Error("Write error"),
+        };
+        setTimeout(() => {
+          if (tx.onerror) tx.onerror({ target: tx });
+        }, 0);
+        return tx;
+      });
+
+      const result = await module.clearPersonalExpensesCache(mockUserId);
+      expect(result).toBe(false);
+    });
+
+    it("fires the onabort handler of clearFriendExpensesCache's delete transaction", async () => {
+      const module = await importFreshModule();
+
+      mockDb.transaction = vi.fn((store, mode) => {
+        if (mode === "readonly") {
+          // getAllKeys must return a matching key so the delete
+          // transaction is created at all
+          const req = { onsuccess: null, result: [`${mockUserId}:f1`] };
+          setTimeout(() => {
+            if (req.onsuccess) req.onsuccess({ target: req });
+          }, 0);
+          return { objectStore: () => ({ getAllKeys: () => req }) };
+        }
+        const tx = {
+          objectStore: vi.fn(() => mockStore),
+          oncomplete: null,
+          onerror: null,
+          onabort: null,
+          error: new Error("Aborted"),
+        };
+        setTimeout(() => {
+          if (tx.onabort) tx.onabort({ target: tx });
+        }, 0);
+        return tx;
+      });
+
+      const result = await module.clearFriendExpensesCache(mockUserId);
+      expect(result).toBe(false);
+    });
+  });
+
+  describe("fallback operand coverage", () => {
+    it("falls back to the cached group when the patch group is null", async () => {
+      const module = await importFreshModule();
+
+      const resultPromise = module.updateTripSnapshot("trip-1", {
+        group: null,
+      });
+
+      await new Promise(r => setTimeout(r, 10));
+      if (testCallbacks.getRequest) {
+        testCallbacks.getRequest.resolve({
+          group: { _id: "trip-1", name: "Original" },
+          members: [{ _id: "u1", username: "me" }],
+          expenses: [{ _id: "e1" }],
+        });
+      }
+
+      const result = await resultPromise;
+      expect(result).toBe(true);
+    });
+
+    it("defaults expenses to [] when neither patch nor cache has any", async () => {
+      const module = await importFreshModule();
+
+      const resultPromise = module.updateTripSnapshot("trip-1", {
+        group: { _id: "trip-1", name: "Meta Only" },
+      });
+
+      await new Promise(r => setTimeout(r, 10));
+      if (testCallbacks.getRequest) {
+        testCallbacks.getRequest.resolve(null);
+      }
+
+      const result = await resultPromise;
+      expect(result).toBe(true);
+      expect(mockStore.put).toHaveBeenCalledWith(
+        expect.objectContaining({ expenses: [] }),
+        "trip-1"
+      );
+    });
+
+    it("defaults personal expenses transactions to [] when absent", async () => {
+      const module = await importFreshModule();
+
+      const result = await module.savePersonalExpensesCache(mockUserId, {});
+      expect(result).toBe(true);
+      expect(mockStore.put).toHaveBeenCalledWith(
+        expect.objectContaining({ transactions: [], totalSpending: 0, totalCount: 0 }),
+        mockUserId
+      );
+    });
+
+    it("defaults friend expenses transactions to [] when absent", async () => {
+      const module = await importFreshModule();
+
+      const result = await module.saveFriendExpensesCache(mockUserId, "f1", {});
+      expect(result).toBe(true);
+      expect(mockStore.put).toHaveBeenCalledWith(
+        expect.objectContaining({ transactions: [], friendName: null, netBalance: 0, activityInfo: null }),
+        `${mockUserId}:f1`
+      );
+    });
   });
 });
 

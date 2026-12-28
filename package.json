@@ -23,6 +23,7 @@
     "gapi-script": "^1.2.0",
     "groq-sdk": "^0.37.0",
     "lucide-react": "^0.545.0",
+    "react-helmet": "^6.1.0",
     "react-router-dom": "^7.9.4",
     "sweetalert2": "^11.26.2",
     "tailwindcss": "^4.1.14"

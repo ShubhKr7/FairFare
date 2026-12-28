@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import Cookies from "js-cookie";
+import { Helmet } from "react-helmet";
 
 import { useSettingsStates } from "../hooks/settings/useSettingsStates";
 
@@ -66,6 +67,11 @@ const Settings = () => {
   // --- JSX ---
   return (
     <div className="relative bg-zinc-950 flex items-center justify-center min-h-screen overflow-hidden p-2 font-sans selection:bg-indigo-500/30 text-zinc-100">
+      <Helmet>
+        <title>FairFare | Settings</title>
+        <meta name="description" content="Configure your FairFare account settings and preferences" />
+        <link rel="canonical" href="https://fairfare-beta.vercel.app/settings" />
+      </Helmet>
       <BackgroundEffects />
 
       {/* --- BACK NAVIGATION --- */}

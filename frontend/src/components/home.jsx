@@ -6,6 +6,7 @@ import { Link, useNavigate } from "react-router-dom";
 import Documentation from "./documentation";
 import FAQ from "./FaqSection";
 import Navbar from "./Navbar";
+import { Helmet } from "react-helmet";
 
 const handleScrollTop = () => {
   window.scrollTo({
@@ -86,6 +87,13 @@ const LandingPage = () => {
 
   return (
     <div className="min-h-screen bg-slate-950 text-white selection:bg-indigo-500/30 selection:text-indigo-200 overflow-x-hidden font-sans">
+      <Helmet>
+        <title>FairFare | Split Expenses with Friends Easily</title>
+        <meta name="description" content="FairFare is the easiest way to split bills and track shared expenses with friends. No complex spreadsheets, just fair sharing." />
+        <meta name="keywords" content="split bills, group expenses, share costs, friend expenses, bill splitter" />
+        {/* <link rel="icon" type="image/x-icon" href="/favicon.ico" /> */}
+        <link rel="canonical" href="https://fairfare-beta.vercel.app/" />
+      </Helmet>
       {/* --- BACKGROUND FX LAYER --- */}
       {/* This creates the 'expensive' financing app atmosphere */}
       <div className="fixed inset-0 z-0 pointer-events-none">

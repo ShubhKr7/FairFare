@@ -1,8 +1,9 @@
 {
   "scripts": {
-    "start": "concurrently \"npm run jarvis\" \"npm run friday\"",
+    "start": "concurrently --names \"localdb,backend,frontend\" \"npm run localdb\" \"npm run jarvis\" \"npm run friday\"",
     "test": "cd frontend && npm run test:coverage && cd ..\\backend && npm run test:ci && cd .. && python view-coverage.py",
-    "jarvis": "cd backend && npm start",
+    "jarvis": "cd backend && npm run start:local",
+    "localdb": "cd backend && npm run db:local",
     "friday": "cd frontend && npm run dev",
     "build": "cd frontend && npm run build",
     "preview": "concurrently \"npm run jarvis\" \"cd frontend && npm run preview\""

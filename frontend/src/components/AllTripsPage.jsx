@@ -147,11 +147,6 @@ const AllTripsPage = () => {
   );
 
   return (
-    <Helmet>
-      <title>FairFare | Trips</title>
-      <meta name="description" content="View and manage your trip history and group expenses" />
-      <link rel="canonical" href="https://fairfare-beta.vercel.app/all-trips" />
-    </Helmet>
     <div className="relative bg-zinc-950 min-h-screen flex flex-col font-sans selection:bg-indigo-500/30 overflow-x-hidden text-zinc-100">
       <Helmet>
         <title>FairFare | Trips</title>

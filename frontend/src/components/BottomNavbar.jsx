@@ -69,7 +69,7 @@ const NavItem = ({ to, label, Icon, matchPrefixes }) => {
     <NavLink
       to={to}
       onClick={(event) => {
-        if (isOffline && to === "/friends") return;
+        if (isOffline && (to === "/dash" || to === "/friends")) return;
         if (!guardOfflineAction(event)) return;
       }}
       aria-disabled={isOffline}

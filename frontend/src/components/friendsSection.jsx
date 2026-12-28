@@ -17,11 +17,11 @@ const FriendsSection = ({ user }) => {
   const getInitials = (name) =>
     name
       ? name
-          .trim()
-          .split(" ")
-          .map((word) => word[0]?.toUpperCase())
-          .slice(0, 2)
-          .join("")
+        .trim()
+        .split(" ")
+        .map((word) => word[0]?.toUpperCase())
+        .slice(0, 2)
+        .join("")
       : "U";
 
   // Use user.friends directly from props (data comes from Dashboard via React Query)
@@ -91,42 +91,63 @@ const FriendsSection = ({ user }) => {
           <h2 className="text-lg md:text-xl font-bold text-white flex items-center gap-2">
             Friends & Contacts
           </h2>
-
-          <Link
-            to="/addFriend"
-            onClick={(event) => {
-              guardOfflineAction(event);
-            }}
-            aria-disabled={typeof navigator !== "undefined" && !navigator.onLine}
-            className="relative group"
-          >
-            <button
-              type="button"
-              className="w-9 h-9 md:w-8 md:h-8 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white flex items-center justify-center transition-all shadow-lg shadow-indigo-500/20 hover:scale-105 active:scale-95"
-              title="Add New Friend"
+          <div className="flex items-center gap-3 md:gap-4">
+            <Link
+              to="/friends"
+              onClick={(event) => {
+                guardOfflineAction(event);
+              }}
             >
-              {/* Notification Badge */}
-              {user?.requests > 0 && (
-                <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white ring-2 ring-zinc-900 z-10 animate-pulse">
-                  {user?.requests}
-                </span>
-              )}
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                className="h-5 w-5 md:h-4 md:w-4"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth={2.5}
+              <button
+                type="button"
+                onClick={(event) => {
+                  guardOfflineAction(event);
+                }}
+                className="text-xs font-medium text-zinc-400 hover:text-white transition-colors flex items-center gap-1 group py-1"
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M12 4v16m8-8H4"
-                />
-              </svg>
-            </button>
-          </Link>
+                View All
+                <span className="hidden sm:inline-block group-hover:translate-x-0.5 transition-transform">
+                  →
+                </span>
+              </button>
+            </Link>
+
+            <Link
+              to="/addFriend"
+              onClick={(event) => {
+                guardOfflineAction(event);
+              }}
+              aria-disabled={typeof navigator !== "undefined" && !navigator.onLine}
+              className="relative group"
+            >
+              <button
+                type="button"
+                className="w-9 h-9 md:w-8 md:h-8 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white flex items-center justify-center transition-all shadow-lg shadow-indigo-500/20 hover:scale-105 active:scale-95"
+                title="Add New Friend"
+              >
+                {/* Notification Badge */}
+                {user?.requests > 0 && (
+                  <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white ring-2 ring-zinc-900 z-10 animate-pulse">
+                    {user?.requests}
+                  </span>
+                )}
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="h-5 w-5 md:h-4 md:w-4"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  strokeWidth={2.5}
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M12 4v16m8-8H4"
+                  />
+                </svg>
+              </button>
+            </Link>
+          </div>
         </div>
 
         {/* Search Bar */}
@@ -159,11 +180,10 @@ const FriendsSection = ({ user }) => {
       {/* --- Friends List Container --- */}
       {/* UX CHANGE: Restrict height to show ~4 items, then scroll */}
       <div
-        className={`space-y-3 ${
-          sortedFriends.length > 4
+        className={`space-y-3 ${sortedFriends.length > 4
             ? "max-h-[250px] overflow-y-auto pr-2 custom-scrollbar"
             : ""
-        }`}
+          }`}
       >
         {/* --- "You" Self Card --- */}
         <div

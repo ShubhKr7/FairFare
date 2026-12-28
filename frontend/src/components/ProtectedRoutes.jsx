@@ -9,7 +9,8 @@ const ProtectedRoute = ({ children }) => {
   if (typeof navigator !== "undefined" && !navigator.onLine) {
     if (!token) return null;
     const canRenderOffline =
-      location.pathname === "/dash" && !location.pathname.startsWith("/tripDetails/") ||
+      location.pathname === "/dash" ||
+      /^\/tripDetails\/[^/]+\/?$/.test(location.pathname) ||
       location.pathname === "/personal-expenses" ||
       location.pathname === "/friends" ||
       /^\/transaction-history\/[^/]+\/?$/.test(location.pathname);

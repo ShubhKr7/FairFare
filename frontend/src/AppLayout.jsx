@@ -62,10 +62,11 @@ const isPublicRoute = (pathname) => {
 // Routes that keep rendering (from cached data) while offline;
 // every other offline route is redirected to /dash.
 const OFFLINE_ROUTES = ["/dash", "/personal-expenses", "/friends"];
-// Match /transaction-history/:id  (optionally with trailing slash / search params)
+// Match cached detail pages as well as their dashboard entry points.
 const isOfflineRoute = (pathname) =>
   OFFLINE_ROUTES.includes(pathname) ||
-  /^\/transaction-history\/[^/]+/.test(pathname.replace(/[?#].*$/, ""));
+  /^\/tripDetails\/[^/]+\/?$/.test(pathname) ||
+  /^\/transaction-history\/[^/]+\/?$/.test(pathname);
 
 const AppLayout = () => {
   usePageTracking();
@@ -182,7 +183,7 @@ const AppLayout = () => {
     setQuickAddPrefill(null);
   };
 
-  if (isOffline && location.pathname !== "/dash" && !location.pathname.startsWith("/tripDetails/")) {
+  if (isOffline && !isOfflineRoute(location.pathname)) {
     return (
       <>
         <div

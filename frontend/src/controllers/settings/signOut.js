@@ -29,20 +29,19 @@ export const useSignOut = (userId, setShowSignOutConfirm, navigate) => {
     }
 
     try {
-      const response = await axios.post(`${API_BASE}/user/remove-fcm-token`, {
-        userId,
-      });
-      if (response.status === 200) {
-        await performLocalCleanup();
-      } else if (response.status === 401) {
-        // Even if unauthenticated, still perform local cleanup
-        await performLocalCleanup();
-      }
-      // For other error statuses (500, etc.), do not perform local cleanup
+      const token = Cookies.get("authToken");
+      await axios.post(
+        `${API_BASE}/user/remove-fcm-token`,
+        { userId },
+        { headers: token ? { Authorization: `Bearer ${token}` } : {} }
+      );
     } catch (error) {
-      console.error("Sign out error", error);
-      // Network errors also do not trigger local cleanup to preserve existing behavior
+      // Removing the push token is best effort. A stale/expired session must
+      // never prevent the user from clearing local credentials and signing out.
+      console.warn("Could not remove FCM token during sign out", error);
     }
+
+    await performLocalCleanup();
   }, [userId, setShowSignOutConfirm, navigate]);
 
   return { handleSignOut };

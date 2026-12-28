@@ -76,7 +76,8 @@ describe("useSignOut controller (settings)", () => {
 
       expect(axios.post).toHaveBeenCalledWith(
         expect.stringContaining("/user/remove-fcm-token"),
-        { userId: "user_123" }
+        { userId: "user_123" },
+        { headers: { Authorization: "Bearer user_123" } }
       );
       // handleSignOut returns undefined (no explicit return value)
       expect(out).toBeUndefined();
@@ -123,7 +124,7 @@ describe("useSignOut controller (settings)", () => {
   });
 
   describe("handleSignOut (FCM token removal fails)", () => {
-    it("returns an error when the endpoint responds non-200", async () => {
+    it("still signs out when the endpoint responds non-200", async () => {
       axios.post.mockResolvedValue({ status: 500 });
       const { result } = setupHook();
 
@@ -132,13 +133,12 @@ describe("useSignOut controller (settings)", () => {
         out = await result.current.handleSignOut();
       });
 
-      // handleSignOut returns undefined; toasts error but doesn't return object
       expect(out).toBeUndefined();
-      expect(Cookies.remove).not.toHaveBeenCalled();
-      expect(navigate).not.toHaveBeenCalled();
+      expect(Cookies.remove).toHaveBeenCalledWith("authToken");
+      expect(navigate).toHaveBeenCalledWith("/");
     });
 
-    it("returns an error when the endpoint rejects", async () => {
+    it("still signs out when the endpoint rejects", async () => {
       axios.post.mockRejectedValue(new Error("Network error"));
       const { result } = setupHook();
 
@@ -147,8 +147,9 @@ describe("useSignOut controller (settings)", () => {
         out = await result.current.handleSignOut();
       });
 
-      // handleSignOut returns undefined; toasts error but doesn't return object
       expect(out).toBeUndefined();
+      expect(Cookies.remove).toHaveBeenCalledWith("authToken");
+      expect(navigate).toHaveBeenCalledWith("/");
     });
   });
 });

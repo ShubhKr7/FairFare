@@ -69,7 +69,7 @@ const Navbar = () => {
             {/* Auth Buttons */}
             <div className="flex items-center gap-3">
               <a
-                href="/login"
+                href="/log-in"
                 className="px-4 py-2 text-sm font-medium text-zinc-400 hover:text-white transition-colors flex items-center gap-2 group"
               >
                 <Lock
@@ -80,7 +80,7 @@ const Navbar = () => {
               </a>
 
               <a
-                href="/signup"
+                href="/sign-up"
                 className="group relative px-5 py-2.5 bg-zinc-100 text-zinc-950 font-bold text-sm rounded-full overflow-hidden transition-all duration-300 hover:scale-105 hover:shadow-[0_0_20px_rgba(255,255,255,0.3)]"
               >
                 <div className="absolute inset-0 bg-gradient-to-r from-indigo-400 via-fuchsia-400 to-indigo-400 opacity-0 group-hover:opacity-20 transition-opacity duration-500 bg-[length:200%_auto] animate-gradient"></div>
@@ -137,14 +137,14 @@ const Navbar = () => {
 
           <div className="grid grid-cols-2 gap-3 pt-2">
             <a
-              href="/login"
+              href="/log-in"
               className="px-4 py-3 rounded-xl text-center text-sm font-bold text-zinc-300 bg-zinc-900/50 border border-white/5 hover:border-white/20 transition-all"
               onClick={() => setIsMobileMenuOpen(false)}
             >
               Login
             </a>
             <a
-              href="/signup"
+              href="/sign-up"
               className="px-4 py-3 rounded-xl text-center text-sm font-bold text-white bg-gradient-to-r from-indigo-600 to-fuchsia-600 hover:from-indigo-500 hover:to-fuchsia-500 shadow-lg shadow-indigo-900/20 transition-all"
               onClick={() => setIsMobileMenuOpen(false)}
             >

@@ -2,7 +2,7 @@
 // frontend/tests/unit/ShareTarget.test.jsx
 // -----------------------------------------------------------------------------
 // UNIT tests for frontend/src/ShareTarget.jsx — the Web Share Target landing
-// route that immediately redirects to /dash (replace).
+// route that immediately redirects to /dashboard (replace).
 // =============================================================================
 
 // @vitest-environment jsdom
@@ -38,11 +38,11 @@ describe("ShareTarget component", () => {
     Object.defineProperty(navigator, "onLine", originalOnLineDescriptor);
   });
 
-  it("redirects to /dash", () => {
+  it("redirects to /dashboard", () => {
     render(
       <MemoryRouter initialEntries={["/share-target"]}>
         <Routes>
-          <Route path="/dash" element={<div data-testid="dash">Dashboard</div>} />
+          <Route path="/dashboard" element={<div data-testid="dash">Dashboard</div>} />
           <Route path="/share-target" element={<ShareTarget />} />
         </Routes>
       </MemoryRouter>
@@ -55,7 +55,7 @@ describe("ShareTarget component", () => {
     const { container } = render(
       <MemoryRouter initialEntries={["/share-target"]}>
         <Routes>
-          <Route path="/dash" element={<div data-testid="dash">Dashboard</div>} />
+          <Route path="/dashboard" element={<div data-testid="dash">Dashboard</div>} />
           <Route path="/share-target" element={<ShareTarget />} />
         </Routes>
       </MemoryRouter>

@@ -7,7 +7,7 @@ export const useNavigation = (navigate, location) => {
   const handleBack = () => {
     // Always prefer actual browser history if there is one
     if (window.history.length > 1) {
-      navigate("/dash");
+      navigate("/dashboard");
       return;
     }
 
@@ -16,7 +16,7 @@ export const useNavigation = (navigate, location) => {
     if (from) {
       navigate(from, { replace: true });
     } else {
-      navigate("/dash", { replace: true });
+      navigate("/dashboard", { replace: true });
     }
   };
 

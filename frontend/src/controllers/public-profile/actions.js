@@ -19,7 +19,7 @@ export const useProfileActions = (deps) => {
   const handleTopRightClick = async () => {
     if (!currentUserId) {
       const currentPath = window.location.pathname;
-      navigate(`/login?redirect=${encodeURIComponent(currentPath)}`);
+      navigate(`/log-in?redirect=${encodeURIComponent(currentPath)}`);
       return;
     }
 

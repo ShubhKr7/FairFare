@@ -211,7 +211,7 @@ const ActivityPage = () => {
   };
 
   const handleBack = () => {
-    navigate("/dash");
+    navigate("/dashboard");
   };
 
   return (

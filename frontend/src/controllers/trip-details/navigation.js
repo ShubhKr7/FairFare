@@ -13,7 +13,7 @@ export const useNavigation = (tripId, members, navigate) => {
   const handleBackClick = useCallback(() => {
     localStorage.removeItem("tripMembers");
     localStorage.removeItem("currentGroup");
-    navigate(`/dash`);
+    navigate(`/dashboard`);
   }, [navigate]);
 
   const handleAddMember = useCallback(() => {
@@ -74,7 +74,7 @@ export const useArchiveToggle = (
           toast.success("Group archived. Find it anytime in Archived Trips.");
           localStorage.removeItem("tripMembers");
           localStorage.removeItem("currentGroup");
-          navigate("/dash");
+          navigate("/dashboard");
         }
       } catch (err) {
         console.error("Archive toggle error:", err);
@@ -119,7 +119,7 @@ export const useLeaveGroup = (tripId, members, navigate) => {
         toast.success("You left the group successfully!");
         localStorage.removeItem("tripMembers");
         localStorage.removeItem("currentGroup");
-        navigate("/dash");
+        navigate("/dashboard");
       } catch (error) {
         console.error("Leave Group Error:", error);
         toast.error("An error occurred while leaving the group.");

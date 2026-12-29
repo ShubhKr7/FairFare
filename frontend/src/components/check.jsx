@@ -107,7 +107,7 @@ const ComparisonTable = () => {
         {/* Footer / CTA */}
         <div className="text-center mt-16">
           <button
-            onClick={() => navigate("/signup")}
+            onClick={() => navigate("/sign-up")}
             className="group relative inline-flex items-center gap-3 px-8 py-4 bg-white text-slate-950 font-bold rounded-xl transition-all duration-300 hover:scale-105 hover:bg-indigo-50 hover:shadow-[0_0_40px_-10px_rgba(255,255,255,0.4)]"
           >
             <Sparkles className="w-5 h-5 text-indigo-600 group-hover:rotate-12 transition-transform duration-300" />

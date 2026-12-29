@@ -3,7 +3,7 @@ import Cookies from "js-cookie";
 
 const navigateToDash = (navigate) => {
   try {
-    navigate("/dash");
+    navigate("/dashboard");
   } catch (err) {
     console.error("Error navigating after cookie check:", err);
   }

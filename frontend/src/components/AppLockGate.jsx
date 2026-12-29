@@ -22,7 +22,7 @@ import {
 } from "../utils/appLock";
 
 // Full-screen biometric gate. Rendered above the router in main.jsx so it
-// covers every route (including /dash). It only activates when app lock is
+// covers every route (including /dashboard). It only activates when app lock is
 // enabled, the user is signed in, and the configured "lock after" idle
 // window has elapsed — not on every launch while the user has been active.
 const AppLockGate = ({ children }) => {
@@ -233,7 +233,7 @@ const AppLockGate = ({ children }) => {
       // Notify any listeners
       window.dispatchEvent(new Event("fairfare-applock-state"));
       // Redirect to login page
-      window.location.href = "/login";
+      window.location.href = "/log-in";
     } catch (err) {
       console.error("Failed to sign out:", err);
       setError("Failed to sign out. Please try again.");

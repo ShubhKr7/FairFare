@@ -38,7 +38,7 @@
       "name": "Quick Add (Voice)",
       "short_name": "Voice Add",
       "description": "Quickly add an expense using your voice",
-      "url": "/dash?voice=true",
+      "url": "/dashboard?voice=true",
       "icons": [
         {
           "src": "/newIconV3-512x512.png",

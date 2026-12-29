@@ -114,7 +114,7 @@ const router = createBrowserRouter([
         ),
       },
       {
-path: "personal-expenses",
+        path: "personal-expenses",
         element: (
           <ProtectedRoute>
             <PersonalExpense />
@@ -237,7 +237,7 @@ path: "personal-expenses",
         // Web Share Target route (manifest share_target → POST /share-target).
         // The service worker stashes the shared image in IndexedDB and serves
         // the SPA shell for this navigation; the component then routes the
-        // user to /dash, where the pending image is consumed.
+        // user to /dashboard, where the pending image is consumed.
         path: "share-target",
         element: <ShareTarget />,
       },

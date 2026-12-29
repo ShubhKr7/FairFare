@@ -387,7 +387,7 @@ function CashMapAI() {
       {/* ── Header ── */}
       <header className="cashmap-header">
         <div className="cashmap-header-inner">
-          <Link to="/dash" className="cashmap-back">
+          <Link to="/dashboard" className="cashmap-back">
             <ArrowLeft className="w-5 h-5" />
             <span>Back</span>
           </Link>

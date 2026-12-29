@@ -161,9 +161,9 @@ describe("useUpdateProfile controller", () => {
       expect(out).toEqual({
         ok: true,
         message: "Profile updated successfully!",
-        redirect: "/dash",
+        redirect: "/dashboard",
       });
-      expect(navigate).toHaveBeenCalledWith("/dash");
+      expect(navigate).toHaveBeenCalledWith("/dashboard");
     });
   });
 
@@ -299,9 +299,9 @@ describe("useUpdateProfile controller", () => {
       expect(out).toEqual({
         ok: true,
         message: "Profile updated successfully!",
-        redirect: "/dash",
+        redirect: "/dashboard",
       });
-      expect(navigate).toHaveBeenCalledWith("/dash");
+      expect(navigate).toHaveBeenCalledWith("/dashboard");
       expect(setUser).toHaveBeenCalledWith(baseProfile);
     });
 
@@ -324,9 +324,9 @@ describe("useUpdateProfile controller", () => {
       expect(out).toEqual({
         ok: true,
         message: "Profile updated successfully!",
-        redirect: "/dash",
+        redirect: "/dashboard",
       });
-      expect(navigate).toHaveBeenCalledWith("/dash");
+      expect(navigate).toHaveBeenCalledWith("/dashboard");
       expect(setUser).toHaveBeenCalledWith(baseProfile);
       expect(setUploading).toHaveBeenCalledWith(true);
       expect(setUploading).toHaveBeenCalledWith(false);

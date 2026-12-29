@@ -8,7 +8,7 @@ const QuickActions = ({ onQuickExpenseClick }) => {
     <div className="w-full mb-2 flex items-center justify-between gap-2">
       {/* Action 1: Add Friend (left) */}
       <Link
-        to="/addFriend"
+        to="/add-friend"
         onClick={(event) => {
           guardOfflineAction(event);
         }}

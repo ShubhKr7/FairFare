@@ -73,7 +73,7 @@ describe("useLoginMount", () => {
     renderHook(() => useLoginMount(navigateMock, handleScrollTopMock));
 
     expect(navigateMock).toHaveBeenCalledTimes(1);
-    expect(navigateMock).toHaveBeenCalledWith("/dash");
+    expect(navigateMock).toHaveBeenCalledWith("/dashboard");
     expect(consoleErrorSpy).not.toHaveBeenCalled();
   });
 
@@ -85,7 +85,7 @@ describe("useLoginMount", () => {
 
     renderHook(() => useLoginMount(navigateMock, handleScrollTopMock));
 
-    expect(navigateMock).toHaveBeenCalledWith("/dash");
+    expect(navigateMock).toHaveBeenCalledWith("/dashboard");
     expect(consoleErrorSpy).toHaveBeenCalledTimes(1);
     expect(consoleErrorSpy.mock.calls[0][0]).toBe(
       "Error navigating after cookie check:"

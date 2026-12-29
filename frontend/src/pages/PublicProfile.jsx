@@ -91,7 +91,7 @@ const PublicProfile = () => {
   }
 
   if (hasError) {
-    return <ErrorState onReturnClick={() => navigate("/dash")} />;
+    return <ErrorState onReturnClick={() => navigate("/dashboard")} />;
   }
 
   return (

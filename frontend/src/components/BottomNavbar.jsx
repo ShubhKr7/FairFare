@@ -11,18 +11,18 @@ const SLOT_WIDTH = 100 / 7;
 
 const NAV_ITEMS_LEFT = [
   {
-    to: "/dash",
+    to: "/dashboard",
     label: "Home",
     Icon: Home,
     slotIndex: 0,
-    matchPrefixes: ["/dash"],
+    matchPrefixes: ["/dashboard"],
   },
   {
     to: "/friends",
     label: "Friends",
     Icon: Users,
     slotIndex: 1,
-    matchPrefixes: ["/friends", "/addFriend"],
+    matchPrefixes: ["/friends", "/add-friend"],
   },
   {
     to: "/allTrips",
@@ -35,11 +35,11 @@ const NAV_ITEMS_LEFT = [
 
 const NAV_ITEMS_RIGHT = [
   {
-    to: "/allExpenses",
+    to: "/all-expenses",
     label: "Expenses",
     Icon: Receipt,
     slotIndex: 4,
-    matchPrefixes: ["/allExpenses"],
+    matchPrefixes: ["/all-expenses"],
   },
   {
     to: "/analytics",
@@ -69,7 +69,7 @@ const NavItem = ({ to, label, Icon, matchPrefixes }) => {
     <NavLink
       to={to}
       onClick={(event) => {
-        if (isOffline && (to === "/dash" || to === "/friends")) return;
+        if (isOffline && (to === "/dashboard" || to === "/friends")) return;
         if (!guardOfflineAction(event)) return;
       }}
       aria-disabled={isOffline}

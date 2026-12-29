@@ -15,7 +15,7 @@ const loginErrorMessage = (error) =>
  *
  * useHandleLoginSubmit(email, password, navigate, redirectPath, setLoading)
  *   - handleSubmit(e): validates the form, posts the credentials to
- *     `${API_BASE}/user/login`, stores the user id + JWT in cookies,
+ *     `${API_BASE}/user/log-in`, stores the user id + JWT in cookies,
  *     restores the app-lock credentialId, and redirects.
  */
 export const useHandleLoginSubmit = (
@@ -52,7 +52,7 @@ export const useHandleLoginSubmit = (
   // Posts the credentials and reports failures; success completes the login.
   const postLogin = async () => {
     try {
-      const response = await axios.post(`${API_BASE}/user/login`, {
+      const response = await axios.post(`${API_BASE}/user/log-in`, {
         email,
         password,
       });

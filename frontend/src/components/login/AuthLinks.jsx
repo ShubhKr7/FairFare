@@ -12,7 +12,7 @@ export const AuthLinks = () => (
     className="flex items-center justify-between pt-2"
   >
     <Link
-      to="/signup"
+      to="/sign-up"
       className="text-sm text-white/40 hover:text-white transition-colors"
     >
       Create account

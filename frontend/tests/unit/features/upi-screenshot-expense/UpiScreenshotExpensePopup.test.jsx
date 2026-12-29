@@ -899,7 +899,7 @@ describe("UpiScreenshotExpensePopup", () => {
       fireEvent.click(screen.getByRole("button", { name: /Split with Friend/ }));
 
       await waitFor(() =>
-        expect(mockNavigate).toHaveBeenCalledWith("/dash?quickAdd=true")
+        expect(mockNavigate).toHaveBeenCalledWith("/dashboard?quickAdd=true")
       );
 
       const prefill = JSON.parse(sessionStorage.getItem("quickAddPrefill"));
@@ -931,7 +931,7 @@ describe("UpiScreenshotExpensePopup", () => {
           "Could not save your details. Please try again."
         )
       );
-      expect(mockNavigate).toHaveBeenCalledWith("/dash?quickAdd=true");
+      expect(mockNavigate).toHaveBeenCalledWith("/dashboard?quickAdd=true");
       expect(props.onClose).toHaveBeenCalledTimes(1);
       setItemSpy.mockRestore();
     });

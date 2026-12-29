@@ -113,7 +113,7 @@ const FriendsSection = ({ user }) => {
             </Link>
 
             <Link
-              to="/addFriend"
+              to="/add-friend"
               onClick={(event) => {
                 guardOfflineAction(event);
               }}

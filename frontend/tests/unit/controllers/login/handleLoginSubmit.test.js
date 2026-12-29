@@ -102,7 +102,7 @@ describe("useHandleLoginSubmit", () => {
   describe("missing credentials", () => {
     it("rejects an empty email with a toast and no API call", async () => {
       const { result } = renderHook(() =>
-        useHandleLoginSubmit("", "secret", navigate, "/dash", setLoading)
+        useHandleLoginSubmit("", "secret", navigate, "/dashboard", setLoading)
       );
 
       await runSubmit(result, navigate, "", "secret", setLoading);
@@ -114,7 +114,7 @@ describe("useHandleLoginSubmit", () => {
 
     it("rejects an empty password with a toast and no API call", async () => {
       const { result } = renderHook(() =>
-        useHandleLoginSubmit("user@example.com", "", navigate, "/dash", setLoading)
+        useHandleLoginSubmit("user@example.com", "", navigate, "/dashboard", setLoading)
       );
 
       await runSubmit(result, navigate, "user@example.com", "", setLoading);
@@ -131,7 +131,7 @@ describe("useHandleLoginSubmit", () => {
           "user@example.com",
           "secret",
           navigate,
-          "/dash",
+          "/dashboard",
           setLoading
         )
       );
@@ -147,7 +147,7 @@ describe("useHandleLoginSubmit", () => {
       expect(event.preventDefault).toHaveBeenCalled();
       expect(axiosPostMock).toHaveBeenCalledTimes(1);
       expect(axiosPostMock).toHaveBeenCalledWith(
-        expect.stringContaining("/user/login"),
+        expect.stringContaining("/user/log-in"),
         { email: "user@example.com", password: "secret" }
       );
       expect(cookieSetMock).toHaveBeenCalledWith("id", "user_123", {
@@ -164,7 +164,7 @@ describe("useHandleLoginSubmit", () => {
       );
       expect(fetchAppLockStateMock).toHaveBeenCalledTimes(1);
       expect(navigate).toHaveBeenCalledTimes(1);
-      expect(navigate).toHaveBeenCalledWith("/dash");
+      expect(navigate).toHaveBeenCalledWith("/dashboard");
       expect(setLoading).toHaveBeenCalledTimes(2);
       expect(setLoading.mock.calls[0][0]).toBe(true);
       expect(setLoading.mock.calls[1][0]).toBe(false);
@@ -180,7 +180,7 @@ describe("useHandleLoginSubmit", () => {
           "user@example.com",
           "secret",
           navigate,
-          "/dash",
+          "/dashboard",
           setLoading
         )
       );
@@ -191,7 +191,7 @@ describe("useHandleLoginSubmit", () => {
       expect(cookieSetMock).toHaveBeenCalledWith("id", "user_123", {
         expires: 365,
       });
-      expect(navigate).toHaveBeenCalledWith("/dash");
+      expect(navigate).toHaveBeenCalledWith("/dashboard");
     });
 
     it("stops gracefully when the response carries no user object", async () => {
@@ -202,7 +202,7 @@ describe("useHandleLoginSubmit", () => {
           "user@example.com",
           "secret",
           navigate,
-          "/dash",
+          "/dashboard",
           setLoading
         )
       );
@@ -228,7 +228,7 @@ describe("useHandleLoginSubmit", () => {
           "user@example.com",
           "secret",
           navigate,
-          "/dash",
+          "/dashboard",
           setLoading
         )
       );
@@ -249,7 +249,7 @@ describe("useHandleLoginSubmit", () => {
           "user@example.com",
           "secret",
           navigate,
-          "/dash",
+          "/dashboard",
           setLoading
         )
       );

@@ -103,7 +103,7 @@ describe("useLoginRedirectState", () => {
     const location = { search: "" };
     const { result } = renderHook(() => useLoginRedirectState(location));
 
-    expect(result.current.redirectPath).toBe("/dash");
+    expect(result.current.redirectPath).toBe("/dashboard");
   });
 
   it("resolves the ?redirect= parameter when one is provided", () => {

@@ -145,7 +145,7 @@ export const useSubmitExpense = ({
                 setTimeout(() => {
                     setSuccessOverlay(null);
                     onClose();
-                    navigate(mode === "personal" ? "/personal-expenses" : "/dash");
+                    navigate(mode === "personal" ? "/personal-expenses" : "/dashboard");
                 }, 2500);
             }
         } catch (error) {

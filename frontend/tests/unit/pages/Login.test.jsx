@@ -23,7 +23,7 @@ import "@testing-library/jest-dom/vitest";
 // ---------------------------------------------------------------------------
 const state = vi.hoisted(() => ({
   location: { search: "" },
-  redirectPath: "/dash",
+  redirectPath: "/dashboard",
   scroll: vi.fn(),
   submit: vi.fn((e) => e.preventDefault()),
   google: vi.fn(),
@@ -110,7 +110,7 @@ describe("Login page", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     state.location = { search: "" };
-    state.redirectPath = "/dash";
+    state.redirectPath = "/dashboard";
     state.lastFormProps = null;
   });
 
@@ -166,7 +166,7 @@ describe("Login page", () => {
 
   it("falls back to the dashboard when no redirect param is present", () => {
     state.location = { search: "" };
-    state.redirectPath = "/dash";
+    state.redirectPath = "/dashboard";
 
     render(<Login />);
 

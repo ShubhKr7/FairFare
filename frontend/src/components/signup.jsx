@@ -361,7 +361,7 @@ const SignUp = () => {
       <Helmet>
         <title>FairFare | Sign Up</title>
         <meta name="description" content="Create a FairFare account to split bills and track shared expenses with friends" />
-        <link rel="canonical" href="https://fairfare-beta.vercel.app/signup" />
+        <link rel="canonical" href="https://fairfare-beta.vercel.app/sign-up" />
       </Helmet>
       {/* --- BACKGROUND: The Digital Aurora --- */}
       <div className="absolute inset-0 z-0 pointer-events-none">
@@ -590,7 +590,7 @@ const SignUp = () => {
                 Already have an account?{" "}
               </span>
               <Link
-                to="/login"
+                to="/log-in"
                 className="text-white font-medium hover:underline decoration-white/30 underline-offset-4"
               >
                 Log In

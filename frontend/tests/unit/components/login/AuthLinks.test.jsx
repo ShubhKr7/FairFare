@@ -26,11 +26,11 @@ import { AuthLinks } from "../../../../src/components/login/AuthLinks";
 // Suite
 // ---------------------------------------------------------------------------
 describe("AuthLinks", () => {
-  it("renders a signup link targeting /signup", () => {
+  it("renders a signup link targeting /sign-up", () => {
     render(<AuthLinks />);
 
     const signup = screen.getByText("Create account");
-    expect(signup.closest("a")).toHaveAttribute("href", "/signup");
+    expect(signup.closest("a")).toHaveAttribute("href", "/sign-up");
   });
 
   it("renders a forgot-password link targeting /forgot-password", () => {

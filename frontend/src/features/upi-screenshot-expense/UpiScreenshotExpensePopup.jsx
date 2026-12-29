@@ -256,7 +256,7 @@ const UpiScreenshotExpensePopup = ({ isOpen, onClose, initialFile }) => {
     }
 
     onClose();
-    navigate("/dash?quickAdd=true");
+    navigate("/dashboard?quickAdd=true");
   };
 
   const handleSubmit = async () => {

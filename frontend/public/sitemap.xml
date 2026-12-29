@@ -9,14 +9,14 @@
   </url>
 
   <url>
-    <loc>https://fairfare-beta.vercel.app/login</loc>
+    <loc>https://fairfare-beta.vercel.app/log-in</loc>
     <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
 
   <url>
-    <loc>https://fairfare-beta.vercel.app/signup</loc>
+    <loc>https://fairfare-beta.vercel.app/sign-up</loc>
     <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -82,7 +82,7 @@
 
   <!-- Protected Routes (typically require auth, but included for completeness) -->
   <url>
-    <loc>https://fairfare-beta.vercel.app/dash</loc>
+    <loc>https://fairfare-beta.vercel.app/dashboard</loc>
     <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
@@ -103,7 +103,7 @@
   </url>
 
   <url>
-    <loc>https://fairfare-beta.vercel.app/allExpenses</loc>
+    <loc>https://fairfare-beta.vercel.app/all-expenses</loc>
     <lastmod>2026-12-28</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>

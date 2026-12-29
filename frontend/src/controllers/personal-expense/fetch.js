@@ -44,7 +44,7 @@ export const useFetchData = (
       try {
         if (!currentUserId) {
           toast.error("User session expired. Please log in again.");
-          navigate("/login");
+          navigate("/log-in");
           return;
         }
 

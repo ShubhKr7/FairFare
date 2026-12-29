@@ -69,7 +69,7 @@ export const Header = ({
         <div className="flex items-center gap-1.5">
 
           <button
-            onClick={() => navigate(isMobile ? "/friends" : "/dash")}
+            onClick={() => navigate(isMobile ? "/friends" : "/dashboard")}
             className="p-1 rounded-full hover:bg-white/10 text-zinc-400 hover:text-white transition-colors"
           >
             <svg

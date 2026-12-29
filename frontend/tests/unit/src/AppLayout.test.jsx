@@ -147,9 +147,9 @@ function renderAt(initialPath) {
     <MemoryRouter initialEntries={[initialPath]}>
       <Routes>
         <Route element={<AppLayout />}>
-          <Route path="login" element={<div data-testid="page-login">login page</div>} />
-          <Route path="dash" element={<div data-testid="page-dash">dash page</div>} />
-          <Route path="signup/:referId" element={<div data-testid="page-signup">signup</div>} />
+          <Route path="log-in" element={<div data-testid="page-login">login page</div>} />
+          <Route path="dashboard" element={<div data-testid="page-dash">dash page</div>} />
+          <Route path="sign-up/:referId" element={<div data-testid="page-signup">signup</div>} />
           <Route path="public-profile/:userId" element={<div data-testid="page-public-profile">public profile</div>} />
           <Route path="transaction-history/:friendId" element={<div data-testid="page-transaction-history">history</div>} />
           <Route path="tripDetails/:tripId" element={<div data-testid="page-trip-details">trip details</div>} />

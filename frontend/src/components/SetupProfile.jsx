@@ -77,7 +77,7 @@ const SetupProfile = () => {
             localStorage.setItem("user", JSON.stringify(data.user));
 
             toast.success("Profile setup complete!");
-            navigate("/profile");
+            navigate("/dashboard");
 
         } catch (error) {
             console.error("Setup error:", error);

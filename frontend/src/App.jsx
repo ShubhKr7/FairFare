@@ -3,7 +3,7 @@ import Dashboard from "./components/DashBoard";
 import LandingPage from "./components/home";
 import Login from "./pages/Login";
 import SignUp from "./components/signup";
-import ReferralSignUp from "./components/referralSignUp";
+import ReferralSignUp from "./pages/referralSignUp";
 import Features from "./components/features";
 import Profile from "./pages/Profile";
 import ProtectedRoute from "./components/ProtectedRoutes";
@@ -242,7 +242,7 @@ const router = createBrowserRouter([
         element: <ShareTarget />,
       },
       {
-        path: "signup/:referId",
+        path: "sign-up/:referId",
         element: <ReferralSignUp />,
       },
       {

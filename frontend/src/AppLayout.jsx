@@ -46,6 +46,7 @@ const PUBLIC_ROUTES = [
   "/addTrip",
   "/settings",
   "/share-target",
+  "/setup-profile",
 ];
 
 const isPublicRoute = (pathname) => {

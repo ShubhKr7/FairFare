@@ -9,6 +9,14 @@ export function fnv1a(str, seed = 0) {
   return hash >>> 0;
 }
 
+/**
+ * Canonical username form used for uniqueness: trimmed and lowercased so the
+ * filter (and any DB lookup that shares it) is case-insensitive.
+ * "stacy", "Stacy" and "STACY" all collapse to "stacy".
+ */
+export const normalizeUsername = (raw) =>
+  String(raw ?? "").trim().toLowerCase();
+
 export class BloomFilter {
   constructor(expectedElements = 100000, falsePositiveRate = 0.01) {
     this.n = expectedElements;
@@ -40,11 +48,13 @@ export class BloomFilter {
   }
   
   /**
-   * Adds an item to the Bloom Filter
+   * Adds an item to the Bloom Filter.
+   * Keys are canonicalized (case-insensitive) so "stacy" and "Stacy"
+   * occupy the same slots.
    */
   add(key) {
     if (!key) return;
-    const indices = this._getIndices(key);
+    const indices = this._getIndices(normalizeUsername(key));
     for (const idx of indices) {
       const byteIdx = Math.floor(idx / 8);
       const bitIdx = idx % 8;
@@ -52,14 +62,14 @@ export class BloomFilter {
     }
     this.count++;
   }
-  
+
   /**
-   * Tests if an item is in the Bloom Filter
+   * Tests if an item is in the Bloom Filter (case-insensitive).
    * Returns true (possibly in set) or false (definitely not in set)
    */
   test(key) {
     if (!key) return false;
-    const indices = this._getIndices(key);
+    const indices = this._getIndices(normalizeUsername(key));
     for (const idx of indices) {
       const byteIdx = Math.floor(idx / 8);
       const bitIdx = idx % 8;

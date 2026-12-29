@@ -23,7 +23,7 @@ describe("SearchBar", () => {
     expect(screen.getByPlaceholderText("Search friend...")).toBeInTheDocument();
     const addFriend = screen.getByRole("button", { title: "Add New Friend" });
     expect(addFriend).toBeInTheDocument();
-    expect(screen.getByRole("link")).toHaveAttribute("href", "/addFriend");
+    expect(screen.getByRole("link")).toHaveAttribute("href", "/add-friend");
   });
 
   it("calls setSearchQuery with the input value on change", () => {

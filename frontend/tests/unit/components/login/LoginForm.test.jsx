@@ -133,7 +133,7 @@ describe("LoginForm", () => {
 
     expect(screen.getByText("Create account").closest("a")).toHaveAttribute(
       "href",
-      "/signup"
+      "/sign-up"
     );
     expect(
       screen.getByText("Forgot password?").closest("a")

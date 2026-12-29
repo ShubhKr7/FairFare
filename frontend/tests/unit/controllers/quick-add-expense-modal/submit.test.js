@@ -290,7 +290,7 @@ describe("useSubmitExpense controller", () => {
     expect(mockSetSuccessOverlay).toHaveBeenCalledWith({ amount: 100, description: "Coffee" });
     // navigate is inside setTimeout(2500), need to advance timers
     vi.advanceTimersByTime(2500);
-    expect(mockNavigate).toHaveBeenCalledWith("/dash");
+    expect(mockNavigate).toHaveBeenCalledWith("/dashboard");
   });
 
   it("validates unequal split totals match", () => {
@@ -357,7 +357,7 @@ describe("useSubmitExpense controller", () => {
     expect(mockSetSuccessOverlay).toHaveBeenCalledWith({ amount: 100, description: "Coffee" });
     // navigate is inside setTimeout(2500), need to advance timers
     vi.advanceTimersByTime(2500);
-    expect(mockNavigate).toHaveBeenCalledWith("/dash");
+    expect(mockNavigate).toHaveBeenCalledWith("/dashboard");
   });
 
   it("shows the server error message when the API rejects with one", async () => {
@@ -480,7 +480,7 @@ describe("useSubmitExpense controller", () => {
 
     expect(mockSetSuccessOverlay).toHaveBeenCalledWith({ amount: 100, description: "Coffee" });
     vi.advanceTimersByTime(2500);
-    expect(mockNavigate).toHaveBeenCalledWith("/dash");
+    expect(mockNavigate).toHaveBeenCalledWith("/dashboard");
   });
 
   it("attaches the image with an octet-stream fallback when the data URL has no mime type", async () => {
@@ -649,6 +649,6 @@ describe("useSubmitExpense controller", () => {
     expect(api.post).toHaveBeenCalledWith(undefined, undefined, undefined);
     expect(mockSetSuccessOverlay).toHaveBeenCalledWith({ amount: 100, description: "Coffee" });
     vi.advanceTimersByTime(2500);
-    expect(mockNavigate).toHaveBeenCalledWith("/dash");
+    expect(mockNavigate).toHaveBeenCalledWith("/dashboard");
   });
 });

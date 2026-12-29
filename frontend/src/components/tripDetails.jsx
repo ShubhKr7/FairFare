@@ -496,7 +496,7 @@ const TripDetails = () => {
     localStorage.removeItem("currentGroup");
 
     // Navigate back to the dashboard
-    navigate(`/dash`);
+    navigate(`/dashboard`);
   };
 
   const HandleLeaveGroup = async () => {
@@ -529,7 +529,7 @@ const TripDetails = () => {
       localStorage.removeItem("currentGroup");
 
       // Redirect to dashboard
-      navigate("/dash");
+      navigate("/dashboard");
     } catch (error) {
       console.error("Leave Group Error:", error);
       toast.error("An error occurred while leaving the group.");
@@ -542,7 +542,7 @@ const TripDetails = () => {
       const storedUser = localStorage.getItem("user");
       if (!storedUser) {
         toast.error("User not logged in. Please log in again.");
-        navigate("/login");
+        navigate("/log-in");
         return;
       }
       const user = JSON.parse(storedUser);
@@ -563,7 +563,7 @@ const TripDetails = () => {
       localStorage.removeItem("currentGroup");
 
       // Redirect to dashboard
-      navigate("/dash");
+      navigate("/dashboard");
     } catch (error) {
       console.error("Delete Group Error:", error);
       toast.error("An error occurred while deleting the group.");
@@ -593,7 +593,7 @@ const TripDetails = () => {
         toast.success("Group archived. Find it anytime in Archived Trips.");
         localStorage.removeItem("tripMembers");
         localStorage.removeItem("currentGroup");
-        navigate("/dash");
+        navigate("/dashboard");
       }
     } catch (err) {
       console.error("Archive toggle error:", err);

@@ -39,7 +39,7 @@ function renderComingSoon() {
   return render(
     <MemoryRouter initialEntries={["/some-feature"]}>
       <Routes>
-        <Route path="/dash" element={<div data-testid="dash">Dashboard</div>} />
+        <Route path="/dashboard" element={<div data-testid="dash">Dashboard</div>} />
         <Route path="*" element={<ComingSoon />} />
       </Routes>
     </MemoryRouter>
@@ -63,7 +63,7 @@ describe("ComingSoon page", () => {
     expect(screen.getByTestId("hourglass-icon")).toBeInTheDocument();
   });
 
-  it("navigates to /dash when the back-to-dashboard button is clicked", () => {
+  it("navigates to /dashboard when the back-to-dashboard button is clicked", () => {
     renderComingSoon();
 
     fireEvent.click(screen.getByRole("button", { name: /Take me back to dashboard/i }));

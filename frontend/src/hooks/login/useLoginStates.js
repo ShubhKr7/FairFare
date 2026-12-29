@@ -39,7 +39,7 @@ export const useLoginLoadingState = () => {
 // post-login destination.
 export const useLoginRedirectState = (location) => {
   const queryParams = new URLSearchParams(location.search);
-  const redirectPath = queryParams.get("redirect") || "/dash";
+  const redirectPath = queryParams.get("redirect") || "/dashboard";
 
   return { redirectPath };
 };

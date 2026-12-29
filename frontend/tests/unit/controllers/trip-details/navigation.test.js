@@ -82,7 +82,7 @@ describe("useNavigation controller", () => {
 
       expect(localStorage.getItem("tripMembers")).toBeNull();
       expect(localStorage.getItem("currentGroup")).toBeNull();
-      expect(mockNavigate).toHaveBeenCalledWith("/dash");
+      expect(mockNavigate).toHaveBeenCalledWith("/dashboard");
     });
   });
 
@@ -190,7 +190,7 @@ describe("useArchiveToggle controller", () => {
       });
 
       expect(api.put).toHaveBeenCalled();
-      expect(mockNavigate).toHaveBeenCalledWith("/dash");
+      expect(mockNavigate).toHaveBeenCalledWith("/dashboard");
     });
   });
 
@@ -285,7 +285,7 @@ describe("useLeaveGroup controller", () => {
     });
 
     expect(vi.mocked(api.post)).toHaveBeenCalled();
-    expect(mockNavigate).toHaveBeenCalledWith("/dash");
+    expect(mockNavigate).toHaveBeenCalledWith("/dashboard");
   });
 
   it("skips navigation when the leave response is not 200", async () => {

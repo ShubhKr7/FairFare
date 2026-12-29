@@ -37,7 +37,7 @@ describe("PublicProfile Page Integration", () => {
       <MemoryRouter initialEntries={[`/public-profile/${id}`]}>
         <Routes>
           <Route path="/public-profile/:userId" element={<PublicProfile />} />
-          <Route path="/dash" element={<div>Dashboard</div>} />
+          <Route path="/dashboard" element={<div>Dashboard</div>} />
         </Routes>
       </MemoryRouter>
     );

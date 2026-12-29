@@ -125,7 +125,7 @@ describe("useHandleGoogleAuth", () => {
     it("exchanges the token, stores cookies and navigates", async () => {
       const navigate = vi.fn();
       const { result } = renderHook(() =>
-        useHandleGoogleAuth(navigate, "/dash", setLoading)
+        useHandleGoogleAuth(navigate, "/dashboard", setLoading)
       );
 
       await runAuth(result);
@@ -159,7 +159,7 @@ describe("useHandleGoogleAuth", () => {
       );
       expect(fetchAppLockStateMock).toHaveBeenCalledTimes(1);
       expect(navigate).toHaveBeenCalledTimes(1);
-      expect(navigate).toHaveBeenCalledWith("/dash");
+      expect(navigate).toHaveBeenCalledWith("/dashboard");
     });
 
     it("skips the id cookie when the server omits a user id", async () => {
@@ -170,7 +170,7 @@ describe("useHandleGoogleAuth", () => {
 
       const navigate = vi.fn();
       const { result } = renderHook(() =>
-        useHandleGoogleAuth(navigate, "/dash", setLoading)
+        useHandleGoogleAuth(navigate, "/dashboard", setLoading)
       );
 
       await runAuth(result);
@@ -181,7 +181,7 @@ describe("useHandleGoogleAuth", () => {
         "jwt-token",
         expect.objectContaining({ expires: 365 })
       );
-      expect(navigate).toHaveBeenCalledWith("/dash");
+      expect(navigate).toHaveBeenCalledWith("/dashboard");
     });
 
     it("skips the authToken cookie when the server omits a token", async () => {
@@ -192,7 +192,7 @@ describe("useHandleGoogleAuth", () => {
 
       const navigate = vi.fn();
       const { result } = renderHook(() =>
-        useHandleGoogleAuth(navigate, "/dash", setLoading)
+        useHandleGoogleAuth(navigate, "/dashboard", setLoading)
       );
 
       await runAuth(result);
@@ -201,7 +201,7 @@ describe("useHandleGoogleAuth", () => {
       expect(cookieSetMock).toHaveBeenCalledWith("id", "user_123", {
         expires: 365,
       });
-      expect(navigate).toHaveBeenCalledWith("/dash");
+      expect(navigate).toHaveBeenCalledWith("/dashboard");
     });
 
     it("does nothing when the backend returns a non-200 status", async () => {
@@ -209,7 +209,7 @@ describe("useHandleGoogleAuth", () => {
 
       const navigate = vi.fn();
       const { result } = renderHook(() =>
-        useHandleGoogleAuth(navigate, "/dash", setLoading)
+        useHandleGoogleAuth(navigate, "/dashboard", setLoading)
       );
 
       await runAuth(result);
@@ -231,7 +231,7 @@ describe("useHandleGoogleAuth", () => {
 
       const navigate = vi.fn();
       const { result } = renderHook(() =>
-        useHandleGoogleAuth(navigate, "/dash", setLoading)
+        useHandleGoogleAuth(navigate, "/dashboard", setLoading)
       );
 
       await runAuth(result);
@@ -248,7 +248,7 @@ describe("useHandleGoogleAuth", () => {
 
       const navigate = vi.fn();
       const { result } = renderHook(() =>
-        useHandleGoogleAuth(navigate, "/dash", setLoading)
+        useHandleGoogleAuth(navigate, "/dashboard", setLoading)
       );
 
       await runAuth(result);
@@ -267,7 +267,7 @@ describe("useHandleGoogleAuth", () => {
 
       const navigate = vi.fn();
       const { result } = renderHook(() =>
-        useHandleGoogleAuth(navigate, "/dash", setLoading)
+        useHandleGoogleAuth(navigate, "/dashboard", setLoading)
       );
 
       await runAuth(result);
@@ -281,7 +281,7 @@ describe("useHandleGoogleAuth", () => {
   it("returns a stable handler identity across renders", () => {
     const navigate = vi.fn();
     const { result, rerender } = renderHook(() =>
-      useHandleGoogleAuth(navigate, "/dash", setLoading)
+      useHandleGoogleAuth(navigate, "/dashboard", setLoading)
     );
     const stable = result.current.handleGoogleAuth;
     rerender();

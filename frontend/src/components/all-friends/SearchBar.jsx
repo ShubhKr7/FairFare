@@ -33,7 +33,7 @@ const SearchBar = ({ searchQuery, setSearchQuery, user }) => (
         className="w-full bg-transparent text-white text-sm placeholder-zinc-500 focus:outline-none"
       />
     </div>
-    <Link to="/addFriend" className="relative group">
+    <Link to="/add-friend" className="relative group">
       <button
         type="button"
         className="w-9 h-9 md:w-8 md:h-8 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white flex items-center justify-center transition-all shadow-lg shadow-indigo-500/20 hover:scale-105 active:scale-95"

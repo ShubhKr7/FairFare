@@ -264,7 +264,7 @@ const AddTrip = () => {
         >
           {/* --- HEADER --- */}
           <div className="flex items-center gap-4 mb-8">
-            <Link to="/dash">
+            <Link to="/dashboard">
               <button className="p-3 rounded-full bg-zinc-900 border border-white/5 hover:bg-zinc-800 hover:border-white/10 text-zinc-400 hover:text-white transition-all duration-300 shadow-lg shadow-black/20 group">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"

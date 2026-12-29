@@ -56,7 +56,7 @@ api.interceptors.response.use(
       Cookies.remove("authToken");
       Cookies.remove("id");
       toast.error("Session expired. Please log in again.");
-      window.location.href = "/login";
+      window.location.href = "/log-in";
     }
     return Promise.reject(error);
   }

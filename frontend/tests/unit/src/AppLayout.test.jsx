@@ -183,7 +183,7 @@ describe("AppLayout", () => {
       const gtag = vi.fn();
       window.gtag = gtag;
 
-      renderAt("/dash");
+      renderAt("/dashboard");
 
       expect(window.scrollTo).toHaveBeenCalledWith({
         top: 0,
@@ -191,24 +191,24 @@ describe("AppLayout", () => {
         behavior: "smooth",
       });
       expect(gtag).toHaveBeenCalledWith("config", "G-Z1QKE3M5CQ", {
-        page_path: "/dash",
+        page_path: "/dashboard",
       });
     });
 
     it("does not crash when gtag is absent", () => {
-      renderAt("/dash");
+      renderAt("/dashboard");
       expect(screen.getByTestId("page-dash")).toBeInTheDocument();
     });
 
     it("hides the bottom navbar on public routes", () => {
-      renderAt("/login");
+      renderAt("/log-in");
 
       expect(screen.getByTestId("page-login")).toBeInTheDocument();
       expect(screen.queryByTestId("bottom-navbar")).not.toBeInTheDocument();
     });
 
     it("shows the bottom navbar on protected routes", () => {
-      renderAt("/dash");
+      renderAt("/dashboard");
 
       expect(screen.getByTestId("page-dash")).toBeInTheDocument();
       expect(screen.getByTestId("bottom-navbar")).toBeInTheDocument();
@@ -217,7 +217,7 @@ describe("AppLayout", () => {
 
   describe("dynamic public routes (isPublicRoute regexes)", () => {
     it.each([
-      ["/signup/abc", "page-signup"],
+      ["/sign-up/abc", "page-signup"],
       ["/public-profile/u1", "page-public-profile"],
       ["/transaction-history/f1", "page-transaction-history"],
       ["/tripDetails/t1", "page-trip-details"],
@@ -236,7 +236,7 @@ describe("AppLayout", () => {
 
   describe("terms popup", () => {
     it("does not check terms when the user is not authenticated", async () => {
-      renderAt("/dash");
+      renderAt("/dashboard");
       await act(async () => { });
 
       expect(mockApi.get).not.toHaveBeenCalled();
@@ -255,7 +255,7 @@ describe("AppLayout", () => {
         },
       });
 
-      renderAt("/dash");
+      renderAt("/dashboard");
       await screen.findByTestId("terms-popup");
 
       expect(screen.getByTestId("accept-term-t1")).toBeInTheDocument();
@@ -269,7 +269,7 @@ describe("AppLayout", () => {
         data: { mustSign: false, terms: [] },
       });
 
-      renderAt("/dash");
+      renderAt("/dashboard");
       await waitFor(() => expect(mockApi.get).toHaveBeenCalledTimes(1));
 
       expect(screen.queryByTestId("terms-popup")).not.toBeInTheDocument();
@@ -279,7 +279,7 @@ describe("AppLayout", () => {
       setCookies({ authToken: "token", id: "user_1" });
       mockApi.get.mockResolvedValue({ data: null });
 
-      renderAt("/dash");
+      renderAt("/dashboard");
       await waitFor(() => expect(mockApi.get).toHaveBeenCalledTimes(1));
 
       expect(screen.queryByTestId("terms-popup")).not.toBeInTheDocument();
@@ -289,7 +289,7 @@ describe("AppLayout", () => {
       setCookies({ authToken: "token", id: "user_1" });
       setOnline(false);
 
-      renderAt("/dash");
+      renderAt("/dashboard");
       await act(async () => { });
 
       expect(mockApi.get).not.toHaveBeenCalled();
@@ -308,7 +308,7 @@ describe("AppLayout", () => {
       });
       mockApi.post.mockResolvedValue({ data: {} });
 
-      renderAt("/dash");
+      renderAt("/dashboard");
       await screen.findByTestId("accept-term-t1");
 
       fireEvent.click(screen.getByTestId("accept-term-t1"));
@@ -334,7 +334,7 @@ describe("AppLayout", () => {
       });
       mockApi.post.mockResolvedValue({ data: {} });
 
-      renderAt("/dash");
+      renderAt("/dashboard");
       await screen.findByTestId("accept-term-t1");
 
       fireEvent.click(screen.getByTestId("accept-term-t1"));
@@ -349,7 +349,7 @@ describe("AppLayout", () => {
       mockApi.get.mockRejectedValue(new Error("network down"));
       const errorSpy = vi.spyOn(console, "error").mockImplementation(() => { });
 
-      renderAt("/dash");
+      renderAt("/dashboard");
       await waitFor(() => expect(mockApi.get).toHaveBeenCalledTimes(1));
 
       expect(errorSpy).toHaveBeenCalledWith(
@@ -375,7 +375,7 @@ describe("AppLayout", () => {
       mockApi.post.mockRejectedValue(new Error("accept failed"));
       const errorSpy = vi.spyOn(console, "error").mockImplementation(() => { });
 
-      renderAt("/dash");
+      renderAt("/dashboard");
       await screen.findByTestId("accept-term-t1");
 
       fireEvent.click(screen.getByTestId("accept-term-t1"));
@@ -394,7 +394,7 @@ describe("AppLayout", () => {
 
   describe("quick-add shortcuts", () => {
     it("auto-starts voice and opens the modal for ?voice=true", () => {
-      renderAt("/dash?voice=true");
+      renderAt("/dashboard?voice=true");
 
       const modal = screen.getByTestId("quick-modal");
       expect(modal.getAttribute("data-auto-start")).toBe("true");
@@ -409,7 +409,7 @@ describe("AppLayout", () => {
         JSON.stringify({ mode: "friends", amount: "100" })
       );
 
-      renderAt("/dash?quickAdd=true");
+      renderAt("/dashboard?quickAdd=true");
 
       const modal = screen.getByTestId("quick-modal");
       expect(JSON.parse(modal.getAttribute("data-prefill"))).toEqual({
@@ -422,7 +422,7 @@ describe("AppLayout", () => {
     });
 
     it("does not open the modal for ?quickAdd=true when no prefill is stored", () => {
-      renderAt("/dash?quickAdd=true");
+      renderAt("/dashboard?quickAdd=true");
 
       expect(screen.queryByTestId("quick-modal")).not.toBeInTheDocument();
       expect(sessionStorage.getItem("quickAddPrefill")).toBeNull();
@@ -433,7 +433,7 @@ describe("AppLayout", () => {
       sessionStorage.setItem("quickAddPrefill", "{not json");
       const errorSpy = vi.spyOn(console, "error").mockImplementation(() => { });
 
-      renderAt("/dash?quickAdd=true");
+      renderAt("/dashboard?quickAdd=true");
 
       expect(errorSpy).toHaveBeenCalledWith(
         "Could not read quick-add prefill:",
@@ -447,20 +447,20 @@ describe("AppLayout", () => {
   });
 
   describe("offline handling", () => {
-    it("shows the banner and redirects to /dash when offline on a public route", () => {
+    it("shows the banner and redirects to /dashboard when offline on a public route", () => {
       setOnline(false);
 
-      renderAt("/login");
+      renderAt("/log-in");
 
       expect(screen.getByText(/offline/i)).toBeInTheDocument();
       expect(screen.getByTestId("page-dash")).toBeInTheDocument();
       expect(screen.queryByTestId("page-login")).not.toBeInTheDocument();
     });
 
-    it("shows the offline banner on /dash while offline", () => {
+    it("shows the offline banner on /dashboard while offline", () => {
       setOnline(false);
 
-      renderAt("/dash");
+      renderAt("/dashboard");
 
       expect(screen.getByText(/offline/i)).toBeInTheDocument();
       expect(screen.getByTestId("page-dash")).toBeInTheDocument();
@@ -469,7 +469,7 @@ describe("AppLayout", () => {
     it("clears the banner when the connection comes back online", () => {
       setOnline(false);
 
-      renderAt("/dash");
+      renderAt("/dashboard");
       expect(screen.getByText(/offline/i)).toBeInTheDocument();
 
       setOnline(true);
@@ -483,7 +483,7 @@ describe("AppLayout", () => {
     it("re-syncs the connection status on focus and visibilitychange", () => {
       setOnline(false);
 
-      renderAt("/dash");
+      renderAt("/dashboard");
 
       fireEvent(window, new Event("focus"));
       expect(screen.getByText(/offline/i)).toBeInTheDocument();
@@ -495,7 +495,7 @@ describe("AppLayout", () => {
 
   describe("quick-add modal via navbar", () => {
     it("opens the modal from the navbar add button and resets state on close", () => {
-      renderAt("/dash");
+      renderAt("/dashboard");
 
       expect(screen.queryByTestId("quick-modal")).not.toBeInTheDocument();
 

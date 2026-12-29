@@ -355,7 +355,7 @@ describe("useFetchData", () => {
       await result.current.fetchData(null, false);
     });
 
-    expect(mockNavigate).toHaveBeenCalledWith("/login");
+    expect(mockNavigate).toHaveBeenCalledWith("/log-in");
   });
 
   it("sets activityInfo to null when no lastUpdatedAt data", async () => {
@@ -1364,7 +1364,7 @@ describe("useLoadMoreTransactions", () => {
   });
 
   it("handles API error gracefully in loadMoreTransactions", async () => {
-    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => { });
     mockApi.get.mockRejectedValue(new Error("Network error"));
 
     const { result } = renderLoadMoreHook();

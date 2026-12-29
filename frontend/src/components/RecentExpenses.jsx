@@ -28,26 +28,26 @@ const RecentExpenses = ({ user }) => {
         <h2 className="text-lg md:text-xl font-bold text-white flex items-center gap-2">
           Recent Expenses
         </h2>
-<div className="flex items-center gap-3 md:gap-4">
-        <Link
-          to="/allExpenses"
-          onClick={(event) => {
-            guardOfflineAction(event);
-          }}
-        >
-          <button
-            type="button"
+        <div className="flex items-center gap-3 md:gap-4">
+          <Link
+            to="/all-expenses"
             onClick={(event) => {
               guardOfflineAction(event);
             }}
-            className="text-xs font-medium text-zinc-400 hover:text-white transition-colors flex items-center gap-1 group py-1"
           >
-            View All
-            <span className="hidden sm:inline-block group-hover:translate-x-0.5 transition-transform">
-              →
-            </span>
-          </button>
-        </Link>
+            <button
+              type="button"
+              onClick={(event) => {
+                guardOfflineAction(event);
+              }}
+              className="text-xs font-medium text-zinc-400 hover:text-white transition-colors flex items-center gap-1 group py-1"
+            >
+              View All
+              <span className="hidden sm:inline-block group-hover:translate-x-0.5 transition-transform">
+                →
+              </span>
+            </button>
+          </Link>
 
         <Link
           to="/personal-expenses"

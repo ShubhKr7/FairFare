@@ -213,7 +213,7 @@ describe("Header component", () => {
     const backButton = buttons[0];
     fireEvent.click(backButton);
 
-    expect(mockProps.navigate).toHaveBeenCalledWith("/dash");
+    expect(mockProps.navigate).toHaveBeenCalledWith("/dashboard");
   });
 
   it("navigates to public profile when avatar is clicked", () => {

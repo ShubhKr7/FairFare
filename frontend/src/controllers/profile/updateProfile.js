@@ -141,8 +141,8 @@ export const useUpdateProfile = (
       if (response.ok) {
         updateState(fetchedUser);
         toast.success("Profile updated successfully!");
-        navigate("/dash");
-        return { ok: true, message: "Profile updated successfully!", redirect: "/dash" };
+        navigate("/dashboard");
+        return { ok: true, message: "Profile updated successfully!", redirect: "/dashboard" };
       } else {
         console.error("Unexpected response:", response);
         return { ok: false, error: "Failed to update profile" };

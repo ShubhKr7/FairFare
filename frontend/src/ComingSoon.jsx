@@ -20,7 +20,7 @@ export default function ComingSoon() {
       <FaHourglassHalf className="text-5xl animate-pulse mb-6 text-yellow-400" />
 
       {/* Optional Notify Button */}
-      <Link to="/dash">
+      <Link to="/dashboard">
       <button className="px-6 py-2 rounded-lg bg-yellow-400 text-black font-semibold hover:bg-yellow-500 transition">
         Take me back to dashboard
       </button>

@@ -16,8 +16,8 @@ import {
 
 /**
  * Login page — wiring only.
- * All state lives in hooks/login, all behaviour in controllers/login,
- * all UI in components/login.
+ * All state lives in hooks/log-in, all behaviour in controllers/log-in,
+ * all UI in components/log-in.
  */
 const Login = () => {
   const navigate = useNavigate();
@@ -59,7 +59,7 @@ const Login = () => {
       <Helmet>
         <title>FairFare | Login</title>
         <meta name="description" content="Log in to FairFare to manage your group expenses and split bills with friends" />
-        <link rel="canonical" href="https://fairfare-beta.vercel.app/login" />
+        <link rel="canonical" href="https://fairfare-beta.vercel.app/log-in" />
       </Helmet>
       {/* --- BACKGROUND: The Digital Aurora --- */}
       <AuroraBackground />

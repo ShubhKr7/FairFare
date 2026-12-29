@@ -384,7 +384,7 @@ const ReferralSignUp = () => {
                 Already have an account?{" "}
               </span>
               <Link
-                to="/login"
+                to="/log-in"
                 className="text-white font-medium hover:underline decoration-white/30 underline-offset-4"
               >
                 Log In

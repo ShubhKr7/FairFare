@@ -348,7 +348,7 @@ describe("AppLockGate component", () => {
       expect(mockAppLock.disableAppLock).toHaveBeenCalled();
       expect(mockAppLock.clearAppLock).toHaveBeenCalled();
       // Observable side effects of handleSignOut: cookie removal
-      // (the `window.location.href = "/login"` line still executes for
+      // (the `window.location.href = "/log-in"` line still executes for
       // coverage, but the URL itself is not observable in jsdom).
       expect(mockCookiesRemove.mock.calls.length).toBeGreaterThan(cookiesRemoveBefore);
       expect(mockCookiesRemove).toHaveBeenCalledWith("id");

@@ -17,7 +17,7 @@ Check out my FairFare profile:
 ${profileLink}
 
 📧 Or use my email to add me manually:
-https://fairfare-beta.vercel.app/addFriend
+https://fairfare-beta.vercel.app/add-friend
 
 Username:
 ${username}

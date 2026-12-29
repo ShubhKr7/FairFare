@@ -33,8 +33,8 @@ const usePageTracking = () => {
 // Routes where the bottom navbar should NOT appear
 const PUBLIC_ROUTES = [
   "/",
-  "/login",
-  "/signup",
+  "/log-in",
+  "/sign-up",
   "/features",
   "/forgot-password",
   "/documentation",
@@ -51,7 +51,7 @@ const PUBLIC_ROUTES = [
 const isPublicRoute = (pathname) => {
   if (PUBLIC_ROUTES.includes(pathname)) return true;
   // Dynamic public routes
-  if (/^\/signup\/.+/.test(pathname)) return true;       // /signup/:referId
+  if (/^\/sign-up\/.+/.test(pathname)) return true;       // /sign-up/:referId
   if (/^\/public-profile\/.+/.test(pathname)) return true; // /public-profile/:userId
   if (/^\/transaction-history\/.+/.test(pathname)) return true; // /transaction-history/:id
   if (/^\/tripDetails\/.+/.test(pathname)) return true; // /tripDetails/:id
@@ -61,8 +61,8 @@ const isPublicRoute = (pathname) => {
 };
 
 // Routes that keep rendering (from cached data) while offline;
-// every other offline route is redirected to /dash.
-const OFFLINE_ROUTES = ["/dash", "/personal-expenses", "/friends"];
+// every other offline route is redirected to /dashboard.
+const OFFLINE_ROUTES = ["/dashboard", "/personal-expenses", "/friends"];
 // Match cached detail pages as well as their dashboard entry points.
 const isOfflineRoute = (pathname) =>
   OFFLINE_ROUTES.includes(pathname) ||
@@ -71,9 +71,9 @@ const isOfflineRoute = (pathname) =>
 
 const isAppLockExemptRoute = (pathname) =>
   pathname === "/" ||
-  pathname === "/login" ||
-  pathname === "/signup" ||
-  pathname.startsWith("/signup/") ||
+  pathname === "/log-in" ||
+  pathname === "/sign-up" ||
+  pathname.startsWith("/sign-up/") ||
   pathname === "/features" ||
   pathname === "/documentation" ||
   pathname === "/forgot-password";
@@ -203,7 +203,7 @@ const AppLayout = () => {
         >
           <span>You are offline. Please connect to the internet.</span>
         </div>
-        <Navigate to="/dash" replace />
+        <Navigate to="/dashboard" replace />
       </>
     );
   }

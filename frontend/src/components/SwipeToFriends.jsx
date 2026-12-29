@@ -60,7 +60,7 @@ const SwipeToFriends = () => {
 
         // push a unique state to ensure a new history entry
         navigate("/friends", {
-          state: { from: "/dash", navId: Date.now() },
+          state: { from: "/dashboard", navId: Date.now() },
           replace: false,
         });
 

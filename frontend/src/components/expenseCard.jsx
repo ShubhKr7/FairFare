@@ -95,8 +95,8 @@ const ExpenseCard = ({
     }
   }
   const allowEdit =
-    window.location.pathname !== "/dash" &&
-    (window.location.pathname !== "/allExpenses" || isPersonal);
+    window.location.pathname !== "/dashboard" &&
+    (window.location.pathname !== "/all-expenses" || isPersonal);
 
   const handleToggle = () => {
     setIsExpanded(!isExpanded);

@@ -170,7 +170,7 @@ const AllTripsPage = () => {
             className="flex items-center justify-between mb-8"
           >
             <button
-              onClick={() => navigate("/dash")}
+              onClick={() => navigate("/dashboard")}
               className="group flex items-center gap-2 px-4 py-2 rounded-full bg-zinc-900/50 border border-white/10 hover:border-indigo-500/50 hover:bg-indigo-500/10 backdrop-blur-md transition-all duration-300 active:scale-95 shadow-lg"
             >
               <ArrowLeft className="w-4 h-4 text-zinc-400 group-hover:text-indigo-400 transition-colors" />

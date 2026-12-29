@@ -9,18 +9,18 @@ const ProtectedRoute = ({ children }) => {
   if (typeof navigator !== "undefined" && !navigator.onLine) {
     if (!token) return null;
     const canRenderOffline =
-      location.pathname === "/dash" ||
+      location.pathname === "/dashboard" ||
       /^\/tripDetails\/[^/]+\/?$/.test(location.pathname) ||
       location.pathname === "/personal-expenses" ||
       location.pathname === "/friends" ||
       /^\/transaction-history\/[^/]+\/?$/.test(location.pathname);
     if (!canRenderOffline) {
-      return <Navigate to="/dash" replace />;
+      return <Navigate to="/dashboard" replace />;
     }
   }
 
   if (!token) {
-    return <Navigate to="/signup" replace />;
+    return <Navigate to="/sign-up" replace />;
   }
 
   return children;

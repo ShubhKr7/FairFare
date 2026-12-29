@@ -181,7 +181,7 @@ export default function Analytics() {
           transition={{ duration: 0.6, ease: "easeOut" }}
           className="flex items-center gap-4 mb-8"
         >
-          <Link to={group ? `/tripDetails/${group._id}` : "/dash"}>
+          <Link to={group ? `/tripDetails/${group._id}` : "/dashboard"}>
             <button className="group p-3 rounded-full bg-zinc-900/50 border border-white/10 hover:border-indigo-500/50 hover:bg-indigo-500/10 transition-all duration-300 backdrop-blur-md shadow-lg shadow-black/20">
               <ArrowLeft className="w-5 h-5 text-zinc-400 group-hover:text-indigo-400 transition-colors" />
             </button>

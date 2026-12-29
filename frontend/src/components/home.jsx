@@ -56,7 +56,7 @@ const LandingPage = () => {
       if (res) {
         const userId = Cookies.get("id");
         if (userId) {
-          navigate("/dash");
+          navigate("/dashboard");
         }
       }
     }, 500); // Try 300–500ms
@@ -365,7 +365,7 @@ const LandingPage = () => {
                 </p>
 
                 <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 animate-fade-in-up [animation-delay:300ms]">
-                  <Link to="/login" className="w-full sm:w-auto">
+                  <Link to="/log-in" className="w-full sm:w-auto">
                     <button className="w-full sm:w-auto px-8 py-4 rounded-xl bg-white text-slate-950 font-bold hover:bg-indigo-50 transition-all duration-300 hover:shadow-[0_0_40px_-10px_rgba(255,255,255,0.3)] hover:-translate-y-1">
                       Login
                     </button>

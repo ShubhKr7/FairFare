@@ -35,7 +35,7 @@ describe("useProfileActions", () => {
     );
     await result.current.handleTopRightClick();
 
-    expect(navigate).toHaveBeenCalledWith(expect.stringContaining("/login"));
+    expect(navigate).toHaveBeenCalledWith(expect.stringContaining("/log-in"));
   });
 
   it("handleTopRightClick should do nothing if request already sent", async () => {

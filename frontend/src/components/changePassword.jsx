@@ -121,7 +121,7 @@ const ChangePassword = () => {
         Cookies.remove("last4");
         // Don't clear localStorage completely - preserve app lock settings
         localStorage.removeItem("user");
-        navigate("/login"); // Redirect to login page after successful password change
+        navigate("/log-in"); // Redirect to login page after successful password change
       }
     } catch (error) {
       toast.error(error.response.data.message);

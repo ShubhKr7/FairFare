@@ -55,6 +55,120 @@ const uploadFromBuffer = (buffer, folder = "profile_photos") =>
     streamifier.createReadStream(buffer).pipe(uploadStream);
   });
 
+/**
+ * Helper: case-insensitive exact username match.
+ *
+ * MongoDB `username` is a case-sensitive string, so "stacy", "Stacy" and
+ * "STACY" would otherwise be three different users. This anchors a
+ * case-insensitive regex so all case variants of the same name resolve to
+ * one. (The bloom filter already canonicalizes to lowercase, so the filter
+ * and this DB check stay in agreement.)
+ */
+const findUsernameCaseInsensitive = (name) => {
+  const escaped = String(name).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return User.findOne({ username: new RegExp(`^${escaped}$`, "i") });
+};
+
+/**
+ * Helper: branded OTP email body (used by signup + password-recovery OTPs).
+ *
+ * Shared table-based layout so every OTP email looks consistent — gradient
+ * accent bar, "FF" mark, centered card, and a large monospace code block.
+ *
+ * @param {object}   o
+ * @param {number}   o.otp        plain OTP digits
+ * @param {string}   o.recipient  username/greeting line
+ * @param {string}   o.heading    main H1 inside the card
+ * @param {string}   o.intro      paragraph before the code (HTML allowed)
+ * @param {string}   o.warning    "if you didn't request this" paragraph
+ * @param {string}   o.footerNote small line in the card footer
+ */
+const buildOtpEmailHtml = ({
+  otp,
+  recipient,
+  heading,
+  intro,
+  warning,
+  footerNote,
+}) => `
+<!DOCTYPE html>
+<html lang="en">
+<body style="margin: 0; padding: 0; background-color: #f6f9fc; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased;">
+  <table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #f6f9fc; padding: 40px 0;">
+    <tr>
+      <td align="center">
+        <table border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 500px; background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 24px rgba(0, 0, 0, 0.04); border: 1px solid #eef2f6;">
+          <tr>
+            <td height="6" style="background: linear-gradient(90deg, #4f46e5 0%, #d946ef 100%);"></td>
+          </tr>
+          <tr>
+            <td align="center" style="padding: 32px 32px 16px 32px;">
+              <table border="0" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td align="center" style="background: linear-gradient(135deg, #4f46e5 0%, #d946ef 100%); border-radius: 12px; width: 44px; height: 44px; text-align: center; vertical-align: middle;">
+                    <span style="font-size: 18px; font-weight: 800; color: #ffffff; display: block; line-height: 44px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">FF</span>
+                  </td>
+                  <td style="font-size: 20px; font-weight: 700; color: #1f2937; padding-left: 12px; letter-spacing: -0.5px;">
+                    Fair Fare
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding: 20px 40px 32px 40px;">
+              <h1 style="font-size: 22px; font-weight: 700; color: #111827; margin: 0 0 16px 0; text-align: center; line-height: 1.3;">
+                ${heading}
+              </h1>
+              <table border="0" cellpadding="0" cellspacing="0" width="100%" style="margin-bottom: 24px;">
+                <tr>
+                  <td height="1" style="background-color: #e5e7eb;"></td>
+                </tr>
+              </table>
+              <p style="font-size: 15px; line-height: 1.6; color: #4b5563; margin: 0 0 24px 0;">
+                Hi ${recipient},
+              </p>
+              <p style="font-size: 15px; line-height: 1.6; color: #4b5563; margin: 0 0 24px 0;">
+                ${intro}
+              </p>
+              <table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #f9fafb; border-radius: 12px; border: 1px solid #f3f4f6; margin-bottom: 24px;">
+                <tr>
+                  <td style="padding: 24px; text-align: center;">
+                    <span style="font-size: 12px; font-weight: 600; color: #4f46e5; text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 12px;">
+                      Your OTP Code
+                    </span>
+                    <span style="font-size: 32px; font-weight: 800; color: #111827; letter-spacing: 6px; display: block; font-family: Courier, monospace;">
+                      ${otp}
+                    </span>
+                  </td>
+                </tr>
+              </table>
+              <p style="font-size: 14px; line-height: 1.6; color: #4b5563; margin: 0 0 16px 0;">
+                This code is valid for <strong>5 minutes</strong>.
+              </p>
+              <p style="font-size: 13px; line-height: 1.6; color: #9ca3af; margin: 0;">
+                ${warning}
+              </p>
+            </td>
+          </tr>
+          <tr>
+            <td style="background-color: #f9fafb; padding: 24px 40px; text-align: center; border-top: 1px solid #f3f4f6;">
+              <p style="font-size: 12px; line-height: 1.5; color: #6b7280; margin: 0 0 6px 0;">
+                <strong>Fair Fare</strong> — The smart way to split bills and track expenses.
+              </p>
+              <p style="font-size: 11px; line-height: 1.5; color: #9ca3af; margin: 0;">
+                ${footerNote}
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+`;
+
 // Send OTP to email
 
 const sendOtp = async (req, res) => {
@@ -77,7 +191,7 @@ const sendOtp = async (req, res) => {
     console.log(`🌸 [BloomFilter] Username check for "${username}" (send-otp): NOT in filter (Definitely Available) - DB check skipped.`);
   } else {
     console.log(`🔍 [BloomFilter] Username check for "${username}" (send-otp): IN filter (Possibly Taken) -> querying DB to verify.`);
-    existingUsername = await User.findOne({ username });
+    existingUsername = await findUsernameCaseInsensitive(username);
   }
 
   if (existingUsername) {
@@ -96,13 +210,17 @@ const sendOtp = async (req, res) => {
     await sendMail({
       to: email,
       subject: `Welcome Onboard ${username}`,
-      html: `
-        <h1>Hi ${username},</h1>
-        <p>Your OTP for signup is:</p>
-        <h2><strong>${otp}</strong></h2>
-        <p>This code is valid for 5 minutes.</p>
-        <p>Thanks, FairFare Team</p>
-      `,
+      html: buildOtpEmailHtml({
+        otp,
+        recipient: username,
+        heading: "Welcome to Fair Fare!",
+        intro:
+          "Thanks for signing up! Use the one-time password below to complete creating your account:",
+        warning:
+          "If you did not request this code, you can safely ignore this email — it will not create an account on its own.",
+        footerNote:
+          "This is an automated security notification regarding your account.",
+      }),
     });
 
     return res.status(200).json({
@@ -149,7 +267,7 @@ const verifyOtp = async (req, res) => {
       console.log(`🌸 [BloomFilter] Username check for "${username}" (verify-otp): NOT in filter (Definitely Available) - DB check skipped.`);
     } else {
       console.log(`🔍 [BloomFilter] Username check for "${username}" (verify-otp): IN filter (Possibly Taken) -> querying DB to verify.`);
-      existingUsername = await User.findOne({ username });
+      existingUsername = await findUsernameCaseInsensitive(username);
     }
 
     if (existingUsername) {
@@ -886,14 +1004,19 @@ const updateUserProfile = async (req, res) => {
 
     if (username) {
       const cleanUsername = String(username).trim();
-      if (cleanUsername !== existingUser.username) {
+      // Compare canonical (lowercase) forms so case-variant "changes"
+      // (e.g. "Stacy" -> "stacy") don't get misread as a real rename.
+      const sameCanonical =
+        cleanUsername.toLowerCase() ===
+        String(existingUser.username).trim().toLowerCase();
+      if (!sameCanonical) {
         // Check availability
         let taken = null;
         if (!bloomFilter.test(cleanUsername)) {
           console.log(`🌸 [BloomFilter] Username check for "${cleanUsername}" (update-profile): NOT in filter (Definitely Available) - DB check skipped.`);
         } else {
           console.log(`🔍 [BloomFilter] Username check for "${cleanUsername}" (update-profile): IN filter (Possibly Taken) -> querying DB to verify.`);
-          taken = await User.findOne({ username: cleanUsername });
+          taken = await findUsernameCaseInsensitive(cleanUsername);
         }
 
         if (taken) {
@@ -1690,84 +1813,17 @@ const forgotPassword = async (req, res) => {
     await sendMail({
       to: email,
       subject: "Account Recovery - Fair Fare",
-      html: `
-        <!DOCTYPE html>
-        <html lang="en">
-        <body style="margin: 0; padding: 0; background-color: #f6f9fc; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased;">
-          <table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #f6f9fc; padding: 40px 0;">
-            <tr>
-              <td align="center">
-                <table border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 500px; background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 24px rgba(0, 0, 0, 0.04); border: 1px solid #eef2f6;">
-                  <tr>
-                    <td height="6" style="background: linear-gradient(90deg, #4f46e5 0%, #d946ef 100%);"></td>
-                  </tr>
-                  <tr>
-                    <td align="center" style="padding: 32px 32px 16px 32px;">
-                      <table border="0" cellpadding="0" cellspacing="0">
-                        <tr>
-                          <td align="center" style="background: linear-gradient(135deg, #4f46e5 0%, #d946ef 100%); border-radius: 12px; width: 44px; height: 44px; text-align: center; vertical-align: middle;">
-                            <span style="font-size: 18px; font-weight: 800; color: #ffffff; display: block; line-height: 44px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">FF</span>
-                          </td>
-                          <td style="font-size: 20px; font-weight: 700; color: #1f2937; padding-left: 12px; letter-spacing: -0.5px;">
-                            Fair Fare
-                          </td>
-                        </tr>
-                      </table>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td style="padding: 20px 40px 32px 40px;">
-                      <h1 style="font-size: 22px; font-weight: 700; color: #111827; margin: 0 0 16px 0; text-align: center; line-height: 1.3;">
-                        Password Reset Requested
-                      </h1>
-                      <table border="0" cellpadding="0" cellspacing="0" width="100%" style="margin-bottom: 24px;">
-                        <tr>
-                          <td height="1" style="background-color: #e5e7eb;"></td>
-                        </tr>
-                      </table>
-                      <p style="font-size: 15px; line-height: 1.6; color: #4b5563; margin: 0 0 24px 0;">
-                        Hi ${user.username || "User"},
-                      </p>
-                      <p style="font-size: 15px; line-height: 1.6; color: #4b5563; margin: 0 0 24px 0;">
-                        We received a request to recover your account on the <strong>Fair Fare</strong> app. Please use the following One-Time Password (OTP) to complete your password reset:
-                      </p>
-                      <table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #f9fafb; border-radius: 12px; border: 1px solid #f3f4f6; margin-bottom: 24px;">
-                        <tr>
-                          <td style="padding: 24px; text-align: center;">
-                            <span style="font-size: 12px; font-weight: 600; color: #4f46e5; text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 12px;">
-                              Your OTP Code
-                            </span>
-                            <span style="font-size: 32px; font-weight: 800; color: #111827; letter-spacing: 6px; display: block; font-family: Courier, monospace;">
-                              ${otp}
-                            </span>
-                          </td>
-                        </tr>
-                      </table>
-                      <p style="font-size: 14px; line-height: 1.6; color: #4b5563; margin: 0 0 16px 0;">
-                        This code is valid for <strong>5 minutes</strong>.
-                      </p>
-                      <p style="font-size: 13px; line-height: 1.6; color: #9ca3af; margin: 0;">
-                        If you did not request this change, please ignore this email. Your password will remain secure and unchanged.
-                      </p>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td style="background-color: #f9fafb; padding: 24px 40px; text-align: center; border-top: 1px solid #f3f4f6;">
-                      <p style="font-size: 12px; line-height: 1.5; color: #6b7280; margin: 0 0 6px 0;">
-                        <strong>Fair Fare</strong> — The smart way to split bills and track expenses.
-                      </p>
-                      <p style="font-size: 11px; line-height: 1.5; color: #9ca3af; margin: 0;">
-                        This is an automated security notification regarding your account.
-                      </p>
-                    </td>
-                  </tr>
-                </table>
-              </td>
-            </tr>
-          </table>
-        </body>
-        </html>
-      `,
+      html: buildOtpEmailHtml({
+        otp,
+        recipient: user.username || "User",
+        heading: "Password Reset Requested",
+        intro:
+          "We received a request to recover your account on the <strong>Fair Fare</strong> app. Please use the following One-Time Password (OTP) to complete your password reset:",
+        warning:
+          "If you did not request this change, please ignore this email. Your password will remain secure and unchanged.",
+        footerNote:
+          "This is an automated security notification regarding your account.",
+      }),
     });
 
     console.log(`OTP email sent successfully to ${email}`);
@@ -2169,7 +2225,7 @@ const googleAuth = async (req, res) => {
     // Ensure unique username using Bloom Filter
     while (bloomFilter.test(uniqueUsername)) {
       console.log(`🔍 [BloomFilter] Username uniqueness loop check for "${uniqueUsername}" (google-auth): IN filter (Possibly Taken) -> querying DB to verify.`);
-      const exists = await User.findOne({ username: uniqueUsername });
+      const exists = await findUsernameCaseInsensitive(uniqueUsername);
       if (!exists) {
         break; // False positive, the username is actually available!
       }
@@ -2276,7 +2332,7 @@ const checkUsernameAvailability = async (req, res) => {
 
     // Bloom filter says it might exist, check DB
     console.log(`🔍 [BloomFilter] Public availability check for "${username}": IN filter (Possibly Taken) -> querying DB to verify.`);
-    const existing = await User.findOne({ username });
+    const existing = await findUsernameCaseInsensitive(username);
     if (existing) {
       return res.status(200).json({ available: false });
     }

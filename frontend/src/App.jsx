@@ -2,7 +2,7 @@ import { createBrowserRouter } from "react-router-dom";
 import Dashboard from "./components/DashBoard";
 import LandingPage from "./components/home";
 import Login from "./pages/Login";
-import SignUp from "./components/signup";
+import SignUp from "./pages/SignUp";
 import ReferralSignUp from "./pages/referralSignUp";
 import Features from "./components/features";
 import Profile from "./pages/Profile";

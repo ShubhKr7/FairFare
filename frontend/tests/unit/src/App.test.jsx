@@ -19,7 +19,7 @@ import React from "react";
 vi.mock("../../../src/components/DashBoard", () => ({ default: () => null }));
 vi.mock("../../../src/components/home", () => ({ default: () => null }));
 vi.mock("../../../src/pages/Login", () => ({ default: () => null }));
-vi.mock("../../../src/components/signup", () => ({ default: () => null }));
+vi.mock("../../../src/pages/SignUp", () => ({ default: () => null }));
 vi.mock("../../../src/components/referralSignUp", () => ({ default: () => null }));
 vi.mock("../../../src/components/features", () => ({ default: () => null }));
 vi.mock("../../../src/pages/Profile", () => ({ default: () => null }));

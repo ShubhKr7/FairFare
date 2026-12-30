@@ -155,6 +155,7 @@ function renderAt(initialPath) {
           <Route path="tripDetails/:tripId" element={<div data-testid="page-trip-details">trip details</div>} />
           <Route path="add-members/:groupId" element={<div data-testid="page-add-members">add members</div>} />
           <Route path="remove-members/:groupId" element={<div data-testid="page-remove-members">remove members</div>} />
+          <Route path="setup-profile" element={<div data-testid="page-setup-profile">setup profile</div>} />
         </Route>
       </Routes>
     </MemoryRouter>
@@ -223,6 +224,7 @@ describe("AppLayout", () => {
       ["/tripDetails/t1", "page-trip-details"],
       ["/add-members/g1", "page-add-members"],
       ["/remove-members/g1", "page-remove-members"],
+      ["/setup-profile", "page-setup-profile"],
     ])(
       "treats %s as a public route and hides the bottom navbar",
       (path, pageTestId) => {

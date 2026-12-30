@@ -97,7 +97,7 @@ const EXPECTED_CHILD_PATHS = [
   "FairAI",
   "setup-profile",
   "share-target",
-  "signup/:referId",
+  "sign-up/:referId",
   "sign-up",
   "log-in",
   "",

@@ -33,13 +33,36 @@ let mongo; // holds the in-memory replica set instance for teardown
  * (e.g. db/mongoDb.js) points at the test instance.
  */
 export async function connectTestDb() {
-  mongo = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
-  const uri = mongo.getUri();
+  const maxAttempts = 5;
+  let lastError;
 
-  process.env.MONGO_URI = uri; // redirect db/mongoDb.js to the test instance
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    let instance;
+    try {
+      instance = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
+      const uri = instance.getUri();
 
-  await mongoose.connect(uri);
-  return mongoose;
+      process.env.MONGO_URI = uri; // redirect db/mongoDb.js to the test instance
+
+      await mongoose.connect(uri);
+      mongo = instance;
+      return mongoose;
+    } catch (err) {
+      lastError = err;
+      if (instance) {
+        await filterEconnResetWarn(() =>
+          instance.stop({ doCleanup: true, force: true })
+        ).catch(() => {});
+      }
+      const msg = String(err?.message || "");
+      const isPortRace = /already in use|EADDRINUSE/i.test(msg);
+      if (!isPortRace || attempt === maxAttempts) {
+        throw err;
+      }
+    }
+  }
+
+  throw lastError;
 }
 
 /**
@@ -64,7 +87,9 @@ export async function disconnectTestDb() {
     // Stop under the ECONNRESET warn-filter: the shutdown race in MMS is
     // cosmetic (see filterEconnResetWarn), and its stray console.warn is
     // the only noise this teardown should be able to produce.
-    await filterEconnResetWarn(() => mongo.stop());
+    await filterEconnResetWarn(() =>
+      mongo.stop({ doCleanup: true, force: true })
+    );
     mongo = null;
   }
 }

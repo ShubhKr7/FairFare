@@ -355,4 +355,53 @@ describe("AppLockGate component", () => {
       expect(mockCookiesRemove).toHaveBeenCalledWith("authToken");
     });
   });
+
+  it("does not show PIN Setup Required when user has not opted in to fingerprint lock or PIN", async () => {
+    setCookies({ id: "user_123", authToken: "jwt_token_abc" });
+    mockAppLock.fetchAppLockState.mockResolvedValue({
+      appLockEnabled: true,
+      appLockCredentialId: null,
+      appLockPinEnc: null,
+    });
+    mockAppLock.isAppLockEnabledSync.mockReturnValue(true);
+    mockAppLock.isAppLockExpired.mockReturnValue(true);
+    mockAppLock.hasCredential.mockReturnValue(false);
+    mockAppLock.hasPinSet.mockReturnValue(false);
+
+    render(
+      <AppLockGate>
+        <div data-testid="protected-content">Dashboard Content</div>
+      </AppLockGate>
+    );
+
+    await waitFor(() => {
+      expect(mockAppLock.fetchAppLockState).toHaveBeenCalled();
+      expect(screen.getByTestId("protected-content")).toBeInTheDocument();
+    });
+    expect(screen.queryByText("PIN Setup Required")).not.toBeInTheDocument();
+  });
+
+  it("shows PIN Setup Required when fingerprint credential is enrolled without a PIN", async () => {
+    setCookies({ id: "user_123", authToken: "jwt_token_abc" });
+    mockAppLock.fetchAppLockState.mockResolvedValue({
+      appLockEnabled: true,
+      appLockCredentialId: "cred_123",
+      appLockPinEnc: null,
+    });
+    mockAppLock.isAppLockEnabledSync.mockReturnValue(true);
+    mockAppLock.isAppLockExpired.mockReturnValue(true);
+    mockAppLock.hasCredential.mockReturnValue(true);
+    mockAppLock.hasPinSet.mockReturnValue(false);
+
+    render(
+      <AppLockGate>
+        <div data-testid="protected-content">Dashboard Content</div>
+      </AppLockGate>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("PIN Setup Required")).toBeInTheDocument();
+    });
+    expect(screen.queryByTestId("protected-content")).not.toBeInTheDocument();
+  });
 });

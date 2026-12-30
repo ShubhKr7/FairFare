@@ -65,15 +65,21 @@ const AppLockGate = ({ children }) => {
       }
 
       if (state?.appLockEnabled === true || (state === null && wasEnabledLocally)) {
-        // A hard refresh must not bypass the lock: show the gate whenever
-        // the last activity (restored from the backend or stored locally)
-        // is older than the configured timeout. Fails closed on unknown
-        // activity, so a fresh load locks unless the user was just active.
-        if (isAppLockExpired()) {
-          lockNow();
+        // Only lock when the user actually has an auth method enrolled
+        // (fingerprint credential or PIN). Otherwise a stale/enabled flag
+        // with no fingerprint opted in would trap the user on the mandatory
+        // PIN setup screen on every reload.
+        if (hasCredential() || hasPinSet()) {
+          // A hard refresh must not bypass the lock: show the gate whenever
+          // the last activity (restored from the backend or stored locally)
+          // is older than the configured timeout. Fails closed on unknown
+          // activity, so a fresh load locks unless the user was just active.
+          if (isAppLockExpired()) {
+            lockNow();
+          }
+          // Start idle-timeout tracking from now if no timestamp exists yet.
+          if (!localStorage.getItem(LAST_ACTIVE_KEY)) await updateLastActive();
         }
-        // Start idle-timeout tracking from now if no timestamp exists yet.
-        if (!localStorage.getItem(LAST_ACTIVE_KEY)) await updateLastActive();
       }
     };
 
@@ -83,7 +89,12 @@ const AppLockGate = ({ children }) => {
   // When the user disables the lock from the settings page, drop the gate.
   useEffect(() => {
     const sync = () => {
-      if (!isAppLockEnabledSync() || !Cookies.get("id") || !Cookies.get("authToken")) {
+      if (
+        !isAppLockEnabledSync() ||
+        (!hasCredential() && !hasPinSet()) ||
+        !Cookies.get("id") ||
+        !Cookies.get("authToken")
+      ) {
         setLocked(false);
         setUnlocked(false);
       }
@@ -275,9 +286,12 @@ const AppLockGate = ({ children }) => {
   // Gate is active when locked and user is not yet unlocked
   if (!gateActive) return children;
 
-  // If app lock is enabled but no PIN is set, show mandatory PIN setup popup
-  // (user has biometric but no PIN fallback)
-  if (!hasPinSet()) {
+  // Never block the user if they have neither a fingerprint credential nor a PIN enrolled
+  if (!hasCredential() && !hasPinSet()) return children;
+
+  // If app lock is enabled with a fingerprint credential but no PIN is set,
+  // show mandatory PIN setup popup (user has biometric but no PIN fallback)
+  if (hasCredential() && !hasPinSet()) {
     return (
       <div className="fixed inset-0 z-[200] flex items-center justify-center bg-zinc-950 overflow-hidden">
         {/* Background FX — matches the dashboard theme */}

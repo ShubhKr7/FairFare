@@ -35,6 +35,10 @@ module.exports = {
   // MongoMemoryReplSet in parallel.
   testTimeout: 60000,
 
+  // Prevent parallel workers from racing on MongoMemoryReplSet ephemeral ports
+  // (e.g. "Port already in use" / "Replication is being shut down" in CI).
+  maxWorkers: 1,
+
   // Only treat files under backend/tests as tests.
   // Stops Jest from running scripts/backfillExpenseDates.js etc.
   roots: ["<rootDir>/tests"],

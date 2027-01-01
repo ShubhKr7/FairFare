@@ -147,7 +147,7 @@ describe("useHandleLoginSubmit", () => {
       expect(event.preventDefault).toHaveBeenCalled();
       expect(axiosPostMock).toHaveBeenCalledTimes(1);
       expect(axiosPostMock).toHaveBeenCalledWith(
-        expect.stringContaining("/user/log-in"),
+        expect.stringContaining("/user/login"),
         { email: "user@example.com", password: "secret" }
       );
       expect(cookieSetMock).toHaveBeenCalledWith("id", "user_123", {
